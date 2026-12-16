@@ -565,7 +565,6 @@ export default function Home() {
                   alt={`Category ${idx + 1}`}
                   fill
                   sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, (max-width: 1024px) 22vw, 288px"
-                  sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, (max-width: 1024px) 22vw, 288px"
                   className="object-contain"
                 />
               </div>

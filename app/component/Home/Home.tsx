@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Circle, CircleDot } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { marineCategories, toCategorySlug } from './marineCategories';
 
 
 // Category Data for Icon Grid - Individual size control for each icon
@@ -68,6 +69,7 @@ export default function Home() {
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const [productName, setProductName] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
+  const [categorySearch, setCategorySearch] = useState('');
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const videoContainerRef = useRef<HTMLDivElement>(null);
@@ -236,168 +238,14 @@ export default function Home() {
     setMobileNumber('');
   };
 
-  const productSections = [
-    {
-      leftHeading: "Cement Varieties",
-      rightHeading: "Aggregates & Sand",
-      cards: [
-        {
-          bigImage: "/images/cement-bags.jpg",
-          services: ["OPC 53 Grade", "PPC Cement", "Slag Cement"],
-          products: ["20mm Aggregate", "M-Sand", "Plaster Sand"]
-        },
-        {
-          bigImage: "/images/ready-mix.jpg",
-          services: ["RMC M20-M50", "Self Compacting", "Fiber Concrete"],
-          products: ["Concrete Pump", "Boom Placer", "Transit Mixer"]
-        }
-      ]
-    },
-    {
-      leftHeading: "Brick Types",
-      rightHeading: "Paving Solutions",
-      cards: [
-        {
-          bigImage: "/images/red-bricks.jpg",
-          services: ["Table Moulded Bricks", "Wire Cut Bricks", "Exposed Bricks"],
-          products: ["Fly Ash Bricks", "AAC Blocks", "Clay Tiles"]
-        },
-        {
-          bigImage: "/images/paver-blocks.jpg",
-          services: ["Interlocking Pavers", "Shot Blasted", "Grass Pavers"],
-          products: ["Kerb Stones", "Designer Tiles", "Chequered Tiles"]
-        }
-      ]
-    },
-    {
-      leftHeading: "TMT Bars",
-      rightHeading: "Steel Sections",
-      cards: [
-        {
-          bigImage: "/images/tmt-saria.jpg",
-          services: ["TMT Fe550D CRS", "TMT Fe600", "Epoxy Coated Bars"],
-          products: ["8mm - 32mm", "Cut & Bend", "Stirrups"]
-        },
-        {
-          bigImage: "/images/steel-beams.jpg",
-          services: ["RSJ Beams", "H-Beams", "I-Section"],
-          products: ["MS Plates", "Chequered Plates", "GI Sheets"]
-        }
-      ]
-    },
-    {
-      leftHeading: "Plywood Types",
-      rightHeading: "Door Solutions",
-      cards: [
-        {
-          bigImage: "/images/marine-ply.jpg",
-          services: ["BWP 710 Grade", "Marine Plywood", "Film Face Shuttering"],
-          products: ["Gurjan", "Kerala Hardwood", "Calibrated Ply"]
-        },
-        {
-          bigImage: "/images/door-factory.jpg",
-          services: ["Membrane Doors", "Laminated Doors", "Solid Panel Doors"],
-          products: ["Skin Doors", "FRP Doors", "WPC Doors"]
-        }
-      ]
-    },
-    {
-      leftHeading: "Floor Tiles",
-      rightHeading: "Wall Tiles",
-      cards: [
-        {
-          bigImage: "/images/vitrified.jpg",
-          services: ["800x800 Vitrified", "Double Charge", "Full Body"],
-          products: ["Nano Polished", "PGVT", "GVT"]
-        },
-        {
-          bigImage: "/images/wall-tiles.jpg",
-          services: ["Digital Wall Tiles", "Elevation Tiles", "Kitchen Tiles"],
-          products: ["300x600mm", "Glossy", "Matt Finish"]
-        }
-      ]
-    },
-    {
-      leftHeading: "Sanitaryware",
-      rightHeading: "CP Fittings",
-      cards: [
-        {
-          bigImage: "/images/sanitaryware.jpg",
-          services: ["One Piece WC", "Wall Hung", "Table Top Basin"],
-          products: ["Jaquar", "Hindware", "Parryton"]
-        },
-        {
-          bigImage: "/images/cp-fitting.jpg",
-          services: ["Quarter Turn Faucets", "Sensor Taps", "Rain Showers"],
-          products: ["Concealed Cistern", "Angle Valves", "Health Faucet"]
-        }
-      ]
-    },
-    {
-      leftHeading: "Paints",
-      rightHeading: "Waterproofing",
-      cards: [
-        {
-          bigImage: "/images/asian-paints.jpg",
-          services: ["Royale Luxury", "Apex Ultima", "Tractor Emulsion"],
-          products: ["Texture", "Designer Finish", "Enamel"]
-        },
-        {
-          bigImage: "/images/waterproofing.jpg",
-          services: ["Dr Fixit Roofseal", "Pidiproof LW+", "Crystalline Coating"],
-          products: ["Terrace Waterproofing", "Basement", "Bathroom"]
-        }
-      ]
-    },
-    {
-      leftHeading: "Wires & Cables",
-      rightHeading: "Switchgear",
-      cards: [
-        {
-          bigImage: "/images/wires.jpg",
-          services: ["Polycab FR-LSH", "Havells Life Line", "RR Kabel"],
-          products: ["1.5 - 10 sqmm", "Multicore", "Submersible"]
-        },
-        {
-          bigImage: "/images/modular-switch.jpg",
-          services: ["Anchor Roma", "Legrand Mylinc", "Goldmedal"],
-          products: ["Modular Switches", "MCB Box", "Fan Regulator"]
-        }
-      ]
-    },
-    {
-      leftHeading: "Glass Solutions",
-      rightHeading: "UPVC Windows",
-      cards: [
-        {
-          bigImage: "/images/toughened.jpg",
-          services: ["12mm Toughened", "DGU Units", "Curved Glass"],
-          products: ["Spider Glazing", "Patch Fittings", "Shower Cubicles"]
-        },
-        {
-          bigImage: "/images/upvc.jpg",
-          services: ["UPVC Windows", "Sliding Series", "Casement System"],
-          products: ["Soundproof", "Mosquito Mesh", "Villa Windows"]
-        }
-      ]
-    },
-    {
-      leftHeading: "Heavy Machinery",
-      rightHeading: "Scaffolding",
-      cards: [
-        {
-          bigImage: "/images/jcb.jpg",
-          services: ["JCB 3DX", "Excavator", "Backhoe Loader"],
-          products: ["Hydra Crane", "Forklift", "Wheel Loader"]
-        },
-        {
-          bigImage: "/images/scaffolding.jpg",
-          services: ["Cuplock System", "H-Frame", "Adjustable Props"],
-          products: ["MS Pipes", "Acrow Span", "Wall Form"]
-        }
-      ]
-    },
-  ];
+  const normalizedCategoryQuery = categorySearch.trim().toLowerCase();
+  const filteredCategories = normalizedCategoryQuery
+    ? marineCategories.filter(
+        (cat) =>
+          cat.name.toLowerCase().includes(normalizedCategoryQuery) ||
+          cat.services.some((s) => s.toLowerCase().includes(normalizedCategoryQuery))
+      )
+    : marineCategories;
 
   return (
     <div className="w-full min-h-screen bg-gray-100">
@@ -573,69 +421,101 @@ export default function Home() {
         </div>
       </div>
 
-      {/* PRODUCT SECTIONS - SYMMETRICAL CARDS */}
+      {/* MARITIME CATEGORY SECTIONS */}
       <div className="bg-gray-50 py-12 md:py-16">
         <div className="max-w-[1400px] mx-auto px-4 md:px-6">
-          {productSections.map((section, sectionIndex) => (
-            <div key={sectionIndex} className="mb-12 md:mb-16 last:mb-0">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
-                {section.cards.map((card, cardIndex) => (
-                  <div key={cardIndex} className="flex flex-col">
-                    <h3 className="text-xl md:text-2xl font-bold text-blue-900 mb-4 text-center md:text-left">
-                      {cardIndex === 0 ? section.leftHeading : section.rightHeading}
-                    </h3>
-                    
-                    <div className="flex flex-col md:flex-row gap-4 h-full">
-                      <div className="w-full md:w-[60%] h-[300px] md:h-[420px] relative rounded-xl overflow-hidden group">
-                        <Image
-                          src={card.bigImage}
-                          alt="Product"
-                          fill
-                          className="object-cover"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-4 md:p-6">
-                          {card.services.map((service, i) => (
-                            <p 
-                              key={i} 
-                              className="text-white font-bold text-sm md:text-base mb-1 drop-shadow-lg"
-                            >
-                              {service}
-                            </p>
-                          ))}
-                        </div>
-                      </div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
+            <h2 className="text-2xl md:text-3xl font-bold text-blue-900">
+              Maritime Categories &amp; Services
+            </h2>
+            <input
+              type="search"
+              value={categorySearch}
+              onChange={(e) => setCategorySearch(e.target.value)}
+              placeholder="Search category or service"
+              aria-label="Search categories"
+              className="w-full sm:w-80 md:w-96 px-4 py-2.5 border border-gray-300 rounded-lg bg-white text-sm text-gray-800 focus:border-blue-600 focus:outline-none shadow-sm"
+            />
+          </div>
 
-                      <div className="w-full md:w-[40%] flex flex-col gap-3">
-                        {card.products.map((product, i) => (
-                          <div 
-                            key={i} 
-                            className="flex items-center border border-gray-200 rounded-lg overflow-hidden bg-white hover:shadow-md transition-shadow h-[96px] md:h-[132px]"
+          {filteredCategories.length === 0 ? (
+            <p className="text-center text-gray-500 py-12">
+              No matching maritime categories or services found.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
+              {filteredCategories.map((category) => (
+                <div key={category.name} className="flex flex-col">
+                  <h3 className="text-xl md:text-2xl font-bold text-blue-900 mb-4 text-center md:text-left">
+                    {category.name}
+                  </h3>
+
+                  <div className="flex flex-col md:flex-row gap-4">
+                    <div className="w-full md:w-[60%] h-[300px] md:h-[420px] relative rounded-xl overflow-hidden group">
+                      <Image
+                        src={category.bigImage}
+                        alt={category.name}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 420px"
+                        className="object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-4 md:p-6">
+                        {category.services.slice(0, 3).map((service, i) => (
+                          <p
+                            key={i}
+                            className="text-white font-bold text-sm md:text-base mb-1 drop-shadow-lg"
                           >
-                            <div className="w-24 md:w-32 h-full relative flex-shrink-0">
-                              <Image
-                                src={`/images/small-${sectionIndex}-${cardIndex}-${i}.jpg`}
-                                alt={product}
-                                fill
-                                className="object-cover"
-                              />
-                            </div>
-                            <div className="px-3 md:px-4 flex-1 min-w-0">
-                              <Link 
-                                href={`/machine/${product.toLowerCase().replace(/ /g, '-')}`}
-                                className="text-sm md:text-base font-bold text-gray-900 hover:text-blue-600 line-clamp-2"
-                              >
-                                {product}
-                              </Link>
-                            </div>
-                          </div>
+                            {service}
+                          </p>
                         ))}
                       </div>
                     </div>
+
+                    <div className="w-full md:w-[40%] flex flex-col gap-3">
+                      {category.services.slice(3, 6).map((service, i) => (
+                        <div
+                          key={i}
+                          className="flex items-center border border-gray-200 rounded-lg overflow-hidden bg-white hover:shadow-md transition-shadow h-[96px] md:h-[132px]"
+                        >
+                          <div className="w-24 md:w-32 h-full relative flex-shrink-0">
+                            <Image
+                              src={category.smallImages[i]}
+                              alt={service}
+                              fill
+                              sizes="128px"
+                              className="object-cover"
+                            />
+                          </div>
+                          <div className="px-3 md:px-4 flex-1 min-w-0">
+                            <Link
+                              href={`/machine/${toCategorySlug(service)}`}
+                              className="text-sm md:text-base font-bold text-gray-900 hover:text-blue-600 line-clamp-2"
+                            >
+                              {service}
+                            </Link>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ))}
-              </div>
+
+                  {category.services.length > 6 && (
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      {category.services.slice(6).map((extra, i) => (
+                        <Link
+                          key={i}
+                          href={`/machine/${toCategorySlug(extra)}`}
+                          className="bg-white border border-slate-300 rounded-full px-3 py-1 text-xs md:text-sm text-gray-700 hover:border-blue-500 hover:text-blue-600 transition-colors"
+                        >
+                          {extra}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
       </div>
 

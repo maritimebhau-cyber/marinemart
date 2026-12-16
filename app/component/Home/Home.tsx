@@ -59,7 +59,7 @@ const sizeMap = {
   small: 'w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 lg:w-36 lg:h-36',    // 96-144px
   medium: 'w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56',   // 128-224px
   large: 'w-40 h-40 sm:w-48 sm:h-48 md:w-56 md:h-56 lg:w-64 lg:h-64',    // 160-256px
-  xlarge: 'w-full max-w-[288px] aspect-square',                           // Responsive up to 288px (5 per row on desktop)
+  xlarge: 'w-full max-w-[288px] aspect-square',                           // Responsive up to 288px (6 per row on desktop)
 };
 
 export default function Home() {
@@ -551,8 +551,8 @@ export default function Home() {
           Browse Categories
         </h2>
         
-        {/* Grid layout: 5 icons per row on desktop */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6 max-w-[1520px] mx-auto justify-items-center items-center">
+        {/* Grid layout: 6 icons per row on desktop */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-6 max-w-[1600px] mx-auto justify-items-center items-center">
           {iconCategories.map((cat, idx) => (
             <div
               key={idx}
@@ -564,7 +564,7 @@ export default function Home() {
                   src={cat.image}
                   alt={`Category ${idx + 1}`}
                   fill
-                  sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, (max-width: 1024px) 22vw, 288px"
+                  sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, (max-width: 1024px) 22vw, 256px"
                   className="object-contain"
                 />
               </div>

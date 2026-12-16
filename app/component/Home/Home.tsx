@@ -9,28 +9,28 @@ import Link from 'next/link';
 // Category Data for Icon Grid - Individual size control for each icon
 // sizeClass options: 'small' (120px), 'medium' (160px), 'large' (200px), 'xlarge' (240px)
 const iconCategories = [
-  { image: '/icon/1.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/2.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/3.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/4.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/5.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/6.png', sizeClass: 'large' },
-  { image: '/icon/7.REE.png', sizeClass: 'xlarge' },
-  { image: '/icon/8.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/9.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/10.RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/1_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/2_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/3_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/4_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/5_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/6_.png', sizeClass: 'xlarge' },
+  { image: '/icon/7_REE.png', sizeClass: 'xlarge' },
+  { image: '/icon/8_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/9_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/10_RE.png', sizeClass: 'xlarge' },
   { image: '/icon/11.png', sizeClass: 'xlarge' },
-  { image: '/icon/12.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/13.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/14.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/15.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/16.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/17.RE.png', sizeClass: 'large' },
-  { image: '/icon/18.RE.png', sizeClass: 'large' },
-  { image: '/icon/19.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/20.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/21.RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/22.RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/12_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/13_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/14_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/15_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/16_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/17_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/18_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/19_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/20_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/21_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/22_RE.png', sizeClass: 'xlarge' },
   { image: '/icon/23.png', sizeClass: 'xlarge' },
   { image: '/icon/24.png', sizeClass: 'xlarge' },
   { image: '/icon/25.png', sizeClass: 'xlarge' },
@@ -51,7 +51,7 @@ const iconCategories = [
   { image: '/icon/40.png', sizeClass: 'xlarge' },
   { image: '/icon/41.png', sizeClass: 'xlarge' },
   { image: '/icon/42.png', sizeClass: 'xlarge' },
-  { image: '/icon/generated-image.png', sizeClass: 'xlarge' }
+  { image: '/icon/generated-image__2_.png', sizeClass: 'xlarge' }
 ];
 
 // Size mapping object
@@ -59,7 +59,7 @@ const sizeMap = {
   small: 'w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 lg:w-36 lg:h-36',    // 96-144px
   medium: 'w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56',   // 128-224px
   large: 'w-40 h-40 sm:w-48 sm:h-48 md:w-56 md:h-56 lg:w-64 lg:h-64',    // 160-256px
-  xlarge: 'w-48 h-48 sm:w-56 sm:h-56 md:w-64 md:h-64 lg:w-72 lg:h-72',   // 192-288px
+  xlarge: 'w-full max-w-[288px] aspect-square',                           // Responsive up to 288px (5 per row on desktop)
 };
 
 export default function Home() {
@@ -551,8 +551,8 @@ export default function Home() {
           Browse Categories
         </h2>
         
-        {/* Flexbox layout for variable sizes with alignment */}
-        <div className="flex flex-wrap justify-center gap-6 md:gap-8 lg:gap-10 max-w-[1600px] mx-auto items-center">
+        {/* Grid layout: 5 icons per row on desktop */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6 max-w-[1520px] mx-auto justify-items-center items-center">
           {iconCategories.map((cat, idx) => (
             <div
               key={idx}
@@ -564,6 +564,8 @@ export default function Home() {
                   src={cat.image}
                   alt={`Category ${idx + 1}`}
                   fill
+                  sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, (max-width: 1024px) 22vw, 288px"
+                  sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, (max-width: 1024px) 22vw, 288px"
                   className="object-contain"
                 />
               </div>

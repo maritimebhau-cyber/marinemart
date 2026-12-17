@@ -12,47 +12,46 @@ import { marineCategories, toCategorySlug } from './marineCategories';
 const iconCategories = [
   { image: '/icon/1_RE.png', sizeClass: 'xlarge' },
   { image: '/icon/2_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/3_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/4_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/5_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/6_.png', sizeClass: 'xlarge' },
-  { image: '/icon/7_REE.png', sizeClass: 'xlarge' },
   { image: '/icon/8_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/9_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/10_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/11.png', sizeClass: 'xlarge' },
-  { image: '/icon/12_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/13_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/14_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/15_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/16_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/17_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/18_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/19_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/20_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/21_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/22_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/23.png', sizeClass: 'xlarge' },
   { image: '/icon/24.png', sizeClass: 'xlarge' },
+  { image: '/icon/9_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/28.png', sizeClass: 'xlarge' },
+  { image: '/icon/39.png', sizeClass: 'xlarge' },
+  { image: '/icon/27.png', sizeClass: 'xlarge' },
+  { image: '/icon/13_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/32.png', sizeClass: 'xlarge' },
+  { image: '/icon/12_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/42.png', sizeClass: 'xlarge' },
+  { image: '/icon/3_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/7_REE.png', sizeClass: 'xlarge' },
+  { image: '/icon/4_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/20_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/19_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/18_RE.png', sizeClass: 'xlarge' },
   { image: '/icon/25.png', sizeClass: 'xlarge' },
   { image: '/icon/26.png', sizeClass: 'xlarge' },
-  { image: '/icon/27.png', sizeClass: 'xlarge' },
-  { image: '/icon/28.png', sizeClass: 'xlarge' },
+  { image: '/icon/15_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/14_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/41.png', sizeClass: 'xlarge' },
+  { image: '/icon/16_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/6_.png', sizeClass: 'xlarge' },
+  { image: '/icon/5_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/21_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/22_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/marine-surveying.png', sizeClass: 'xlarge' },
+  { image: '/icon/maritime-finance.png', sizeClass: 'xlarge' },
+  { image: '/icon/10_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/17_RE.png', sizeClass: 'xlarge' },
+  { image: '/icon/11.png', sizeClass: 'xlarge' },
+  { image: '/icon/36.png', sizeClass: 'xlarge' },
+  { image: '/icon/35.png', sizeClass: 'xlarge' },
+  { image: '/icon/33.png', sizeClass: 'xlarge' },
+  { image: '/icon/31.png', sizeClass: 'xlarge' },
   { image: '/icon/29.png', sizeClass: 'xlarge' },
   { image: '/icon/30.png', sizeClass: 'xlarge' },
-  { image: '/icon/31.png', sizeClass: 'xlarge' },
-  { image: '/icon/32.png', sizeClass: 'xlarge' },
-  { image: '/icon/33.png', sizeClass: 'xlarge' },
-  { image: '/icon/34.png', sizeClass: 'xlarge' },
-  { image: '/icon/35.png', sizeClass: 'xlarge' },
-  { image: '/icon/36.png', sizeClass: 'xlarge' },
-  { image: '/icon/37.png', sizeClass: 'xlarge' },
-  { image: '/icon/38.png', sizeClass: 'xlarge' },
-  { image: '/icon/39.png', sizeClass: 'xlarge' },
+  { image: '/icon/23.png', sizeClass: 'xlarge' },
   { image: '/icon/40.png', sizeClass: 'xlarge' },
-  { image: '/icon/41.png', sizeClass: 'xlarge' },
-  { image: '/icon/42.png', sizeClass: 'xlarge' },
-  { image: '/icon/generated-image__2_.png', sizeClass: 'xlarge' }
+  { image: '/icon/37.png', sizeClass: 'xlarge' },
 ];
 
 // Size mapping object
@@ -422,8 +421,8 @@ export default function Home() {
       </div>
 
       {/* MARITIME CATEGORY SECTIONS */}
-      <div className="bg-gray-50 py-12 md:py-16">
-        <div className="max-w-[1400px] mx-auto px-4 md:px-6">
+      <div className="bg-slate-50 py-12 md:py-16">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
             <h2 className="text-2xl md:text-3xl font-bold text-blue-900">
               Maritime Categories &amp; Services
@@ -443,76 +442,45 @@ export default function Home() {
               No matching maritime categories or services found.
             </p>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-11">
               {filteredCategories.map((category) => (
-                <div key={category.name} className="flex flex-col">
-                  <h3 className="text-xl md:text-2xl font-bold text-blue-900 mb-4 text-center md:text-left">
+                <section key={category.name}>
+                  <h3 className="text-lg font-bold text-blue-900 mb-3">
                     {category.name}
                   </h3>
 
-                  <div className="flex flex-col md:flex-row gap-4">
-                    <div className="w-full md:w-[60%] h-[300px] md:h-[420px] relative rounded-xl overflow-hidden group">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+                    <div className="relative min-h-[220px] sm:min-h-[210px] rounded-xl overflow-hidden flex items-end">
                       <Image
-                        src={category.bigImage}
+                        src={category.image}
                         alt={category.name}
                         fill
-                        sizes="(max-width: 768px) 100vw, 420px"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
                         className="object-cover"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-4 md:p-6">
-                        {category.services.slice(0, 3).map((service, i) => (
-                          <p
-                            key={i}
-                            className="text-white font-bold text-sm md:text-base mb-1 drop-shadow-lg"
-                          >
-                            {service}
-                          </p>
-                        ))}
+                      <div className="relative z-10 w-full pt-9 px-3 pb-2.5 pl-7 text-white font-bold bg-gradient-to-t from-black/85 via-black/45 to-transparent">
+                        <ul className="list-disc m-0 space-y-1 text-sm md:text-[15px] marker:text-white">
+                          {category.services.slice(0, 3).map((service, i) => (
+                            <li key={i}>{service}</li>
+                          ))}
+                        </ul>
                       </div>
                     </div>
 
-                    <div className="w-full md:w-[40%] flex flex-col gap-3">
-                      {category.services.slice(3, 6).map((service, i) => (
-                        <div
-                          key={i}
-                          className="flex items-center border border-gray-200 rounded-lg overflow-hidden bg-white hover:shadow-md transition-shadow h-[96px] md:h-[132px]"
-                        >
-                          <div className="w-24 md:w-32 h-full relative flex-shrink-0">
-                            <Image
-                              src={category.smallImages[i]}
-                              alt={service}
-                              fill
-                              sizes="128px"
-                              className="object-cover"
-                            />
-                          </div>
-                          <div className="px-3 md:px-4 flex-1 min-w-0">
-                            <Link
-                              href={`/machine/${toCategorySlug(service)}`}
-                              className="text-sm md:text-base font-bold text-gray-900 hover:text-blue-600 line-clamp-2"
-                            >
-                              {service}
-                            </Link>
-                          </div>
-                        </div>
+                    <ul className="list-disc pl-5 m-0 text-blue-900 marker:text-black space-y-1.5 text-sm md:text-[15px]">
+                      {category.services.slice(3).map((service, i) => (
+                        <li key={i}>
+                          <Link
+                            href={`/machine/${toCategorySlug(service)}`}
+                            className="hover:underline"
+                          >
+                            {service}
+                          </Link>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   </div>
-
-                  {category.services.length > 6 && (
-                    <div className="flex flex-wrap gap-2 mt-3">
-                      {category.services.slice(6).map((extra, i) => (
-                        <Link
-                          key={i}
-                          href={`/machine/${toCategorySlug(extra)}`}
-                          className="bg-white border border-slate-300 rounded-full px-3 py-1 text-xs md:text-sm text-gray-700 hover:border-blue-500 hover:text-blue-600 transition-colors"
-                        >
-                          {extra}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                </section>
               ))}
             </div>
           )}

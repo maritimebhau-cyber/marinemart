@@ -1,0 +1,191 @@
+'use client';
+
+import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Download, Eye, ListFilter, Pencil, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
+import Image from 'next/image';
+import { directory, type Section, type Row } from './model';
+import { useWorkspace } from './workspace';
+import { Avatar, Badge, Dialog, PageTitle, Warning } from './ui';
+import RecordDialog, {type Editor} from './RecordDialog';
+import { downloadCsv, readProducts } from './csv';
+
+export default function RecordsPage({ section }: { section:Section }) {
+  const params=useSearchParams();
+  return <List key={params.toString()} section={section} record={params.get('record')} adding={params.has('new')} status={params.get('status') || ''} />;
+}
+
+function List({section,record,adding,status}: {section:Section; record:string|null; adding:boolean; status:string}) {
+  const {data, update, refresh, busy}=useWorkspace();
+  const config=directory[section];
+  const rows=data.records[section];
+  const [search,setSearch]=useState('');
+  const [filter,setFilter]=useState(config.statuses.includes(status)?status:'');
+  const [category,setCategory]=useState('');
+  const [days,setDays]=useState('');
+  const [page,setPage]=useState(0);
+  const [sort,setSort]=useState({key:'',asc:true});
+  const [selected,setSelected]=useState<string[]>([]);
+  const [editor,setEditor]=useState<Editor | undefined>(adding?{mode:'add',ids:[]}:record && rows.some(r=>r.id===record)?{mode:'view',ids:[record]}:undefined);
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+  const [importing,setImporting]=useState(false);
+  const [csv,setCsv]=useState<Record<string,string>[]>([]);
+  const [csvError,setCsvError]=useState('');
+  const size=Number(data.settings.pageSize);
+  const query=search.trim().toLowerCase();
+  const isProduct=section==='products';
+  const filtered=rows.filter(row=>{
+    if(filter && filter!==row.status) return false;
+    if(category && category!==row.category) return false;
+    if(days) {
+      const cutoff=new Date();
+      cutoff.setHours(0,0,0,0);
+      cutoff.setDate(cutoff.getDate()-Number(days)+1);
+      if(!row.date || new Date(row.date+'T00:00:00')<cutoff) return false;
+    }
+    return !query || Object.values(row).some(value=>value.toLowerCase().includes(query));
+  });
+  if(sort.key) filtered.sort((a,b)=>(a[sort.key]||'').localeCompare(b[sort.key]||'',undefined,{numeric:true})*(sort.asc?1:-1));
+  const pages=Math.max(Math.ceil(filtered.length/size),1);
+  const activePage=Math.min(page,pages-1);
+  const visible=filtered.slice(activePage*size,(activePage+1)*size);
+  const checked=visible.length>0 && visible.every(row=>selected.includes(row.id));
+  function resetPage(){setPage(0);setSelected([]);}
+  function clear(){setSearch('');setFilter('');setCategory('');setDays('');resetPage();}
+  function open(mode:Editor['mode'],row?:Row) {
+    setMessage('');setError('');setEditor({mode,ids:row?[row.id]:[]});
+  }
+  function close(saved?:string) {
+    setEditor(undefined);
+    if(adding||record) window.history.replaceState(null,'',config.url);
+    if(saved) {setMessage(saved);clear();}
+  }
+  async function changeStatus(ids:string[], value:string) {
+    if(!value) return;
+    try {
+      await update({op:'status',section,ids,fields:{status:value}});
+      setSelected([]);setMessage('Status updated.');setError('');
+    } catch(reason) {setError(reason instanceof Error?reason.message:'Status update failed.');}
+  }
+  const displayColumns=['name',...config.columns];
+  const activeFilters=Boolean(query||filter||category||days);
+  return <div className="mm-page">
+    <PageTitle title={config.title} description={config.subtitle}>
+      <button className="mm-icon" aria-label="Refresh records" onClick={async()=>{await refresh();setSelected([]);}} disabled={busy}><RefreshCw size={17}/></button>
+      {isProduct && <button className="mm-secondary" onClick={()=>{setCsvError('');setCsv([]);setImporting(true);}}><Upload size={16}/> Import</button>}
+      <button className="mm-secondary" onClick={()=>downloadCsv(section,filtered)} disabled={!filtered.length}><Download size={16}/> Export CSV</button>
+      <button className="mm-primary" onClick={()=>open('add')}><Plus size={17}/> Add {config.singular}</button>
+    </PageTitle>
+    {message && <p role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-teal-50 px-4 py-2 text-sm font-medium text-teal-800">
+      <CheckCircle2 size={17}/>{message}<button className="ml-auto p-1" aria-label="Dismiss" onClick={()=>setMessage('')}><X size={16}/></button>
+    </p>}
+    <Warning message={error}/>
+    <div className="mm-card overflow-hidden">
+      <div className="flex gap-5 overflow-x-auto border-b border-slate-200 px-5">
+        {['',...config.statuses].map(value=><button key={value} aria-pressed={filter===value} onClick={()=>{setFilter(value);resetPage();}}
+          className={'flex shrink-0 items-center gap-2 border-b-2 py-4 text-sm font-semibold '+(filter===value?'border-teal-700 text-teal-700':'border-transparent text-slate-500 hover:text-slate-900')}>
+          {value||'All'} <span className={'rounded-md px-1.5 py-0.5 text-xs '+(filter===value?'bg-teal-50':'bg-slate-100')}>{value?rows.filter(r=>r.status===value).length:rows.length}</span>
+        </button>)}
+      </div>
+      <div className="flex flex-wrap items-center gap-3 p-4">
+        <div className="relative w-full sm:max-w-sm">
+          <Search className="absolute left-3 top-3 text-slate-400" size={17}/>
+          <input type="search" aria-label={'Search '+config.title.toLowerCase()} value={search} onChange={e=>{setSearch(e.target.value);resetPage();}}
+            placeholder={'Search '+config.title.toLowerCase()} className="mm-input !pl-10"/>
+        </div>
+        {isProduct && <>
+          <select aria-label="Category" className="mm-input !w-auto max-w-full sm:max-w-52" value={category} onChange={event=>{setCategory(event.target.value);resetPage();}}>
+            <option value="">All categories</option>
+            {Array.from(new Set(rows.map(r=>r.category))).map(value=><option key={value}>{value}</option>)}
+          </select>
+          <select aria-label="Date range" className="mm-input !w-auto" value={days} onChange={event=>{setDays(event.target.value);resetPage();}}>
+            <option value="">All dates</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option>
+          </select>
+        </>}
+        {activeFilters && <button className="flex items-center gap-1 text-sm font-medium text-teal-700" onClick={clear}><ListFilter size={15}/> Clear filters</button>}
+      </div>
+      {isProduct && selected.length>0 && <div className="flex flex-wrap items-center gap-3 bg-slate-100 px-4 py-3 text-sm">
+        <b>{selected.length} selected</b>
+        <select disabled={busy} className="mm-input !w-auto" value="" aria-label="Bulk status" onChange={e=>changeStatus(selected,e.target.value)}>
+          <option value="">Change status</option>{config.statuses.map(v=><option key={v}>{v}</option>)}
+        </select>
+        <button className="font-semibold text-rose-700" onClick={()=>setEditor({mode:'delete',ids:selected})}>Delete selected</button>
+        <button className="ml-auto" onClick={()=>setSelected([])}>Clear selection</button>
+      </div>}
+      <div className="overflow-x-auto">
+        <table className="mm-table mm-responsive">
+          <thead><tr>
+            {[...displayColumns,'status'].map(column=><th key={column} aria-sort={sort.key===column?sort.asc?'ascending':'descending':'none'}>
+              <div className="flex items-center gap-3">
+                {column==='name' && isProduct && <input type="checkbox" aria-label="Select all on page" checked={checked} onChange={()=>setSelected(checked?selected.filter(id=>!visible.some(r=>r.id===id)):Array.from(new Set([...selected,...visible.map(r=>r.id)])))}/>}
+                <button className="flex items-center gap-1" onClick={()=>{setSort({key:column,asc:column!==sort.key||!sort.asc});setPage(0);}}>
+                  {column==='status'?'Status':config.fields.find(f=>f.key===column)?.label}
+                  {sort.key===column && (sort.asc?<ArrowUp size={14}/>:<ArrowDown size={14}/>)}
+                </button>
+              </div>
+            </th>)}<th className="text-right">Actions</th>
+          </tr></thead>
+          <tbody>{visible.map(row=><tr key={row.id}>
+            <td>
+              <div className="flex min-w-0 items-center gap-3">
+                {isProduct && <input type="checkbox" className="shrink-0" aria-label={'Select '+row.name} checked={selected.includes(row.id)} onChange={()=>setSelected(selected.includes(row.id)?selected.filter(id=>id!==row.id):[...selected,row.id])}/>}
+                {isProduct && row.image?<Image unoptimized src={'/api/admin/files/'+row.image} width={36} height={36} className="size-9 shrink-0 rounded-lg object-cover" alt=""/>:<Avatar name={row.name}/>}
+                <button onClick={()=>open('view',row)} className="min-w-0 text-left">
+                  <span className="block font-semibold text-slate-900 hover:text-teal-700">{row.name}</span>
+                  <span className="block max-w-[205px] truncate text-xs text-slate-500">{row[config.secondary]}</span>
+                </button>
+              </div>
+            </td>
+            {config.columns.map(key=><td key={key} data-label={config.fields.find(f=>f.key===key)?.label}>
+              {key==='phone' && row.phone?<a className="whitespace-nowrap hover:text-teal-700" href={'tel:'+row.phone}>{row.phone}</a>:row[key]||'—'}
+            </td>)}
+            <td data-label="Status">
+              <div className="relative inline-block">
+                <Badge status={row.status}/>
+                <select className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={'Status for '+row.name} value={row.status} disabled={busy} onChange={e=>changeStatus([row.id],e.target.value)}>
+                  {config.statuses.map(v=><option key={v}>{v}</option>)}
+                </select>
+              </div>
+            </td>
+            <td className="mm-actions">
+              <div className="flex justify-end">
+                <button className="mm-icon" aria-label={'View '+row.name} title="View" onClick={()=>open('view',row)}><Eye size={16}/></button>
+                <button className="mm-icon" aria-label={'Edit '+row.name} title="Edit" onClick={()=>open('edit',row)}><Pencil size={16}/></button>
+                <button className="mm-icon hover:!text-rose-700" aria-label={'Delete '+row.name} title="Delete" onClick={()=>open('delete',row)}><Trash2 size={16}/></button>
+              </div>
+            </td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      {!visible.length && <div className="p-10 text-center text-sm text-slate-600">
+        <p className="mb-3 font-semibold">{activeFilters?'No matching records':'No '+config.title.toLowerCase()+' yet'}</p>
+        <button className="text-teal-700 underline" onClick={()=>activeFilters?clear():open('add')}>{activeFilters?'Clear filters':'Add '+config.singular}</button>
+      </div>}
+      <footer className="flex items-center justify-between gap-2 px-4 py-3 text-xs text-slate-500">
+        <span>{filtered.length?activePage*size+1:0}–{Math.min((activePage+1)*size,filtered.length)} of {filtered.length} records</span>
+        <div className="flex items-center gap-1"><button aria-label="Previous page" disabled={!activePage} className="mm-icon" onClick={()=>setPage(activePage-1)}><ChevronLeft size={17}/></button>
+          {activePage+1} / {pages}
+          <button aria-label="Next page" disabled={activePage+1>=pages} className="mm-icon" onClick={()=>setPage(activePage+1)}><ChevronRight size={17}/></button>
+        </div>
+      </footer>
+    </div>
+    {editor && <RecordDialog editor={editor} section={section} change={setEditor} close={close}/>}
+    {importing && <Dialog title="Import products" close={()=>{if(!busy)setImporting(false);}}>
+      <div className="space-y-4 p-5 text-sm">
+        <p>Choose a CSV file with up to 1,000 products. Each row creates a new listing.</p>
+        <button className="font-semibold text-teal-700" onClick={()=>downloadCsv('products',[])}>Download CSV template</button>
+        <input type="file" className="block max-w-full" accept=".csv" aria-label="Product CSV" onChange={async e=>{
+          const file=e.target.files?.[0];setCsv([]);setCsvError('');
+          if(!file)return;
+          try{setCsv(await readProducts(file));}catch(reason){setCsvError(reason instanceof Error?reason.message:'Invalid CSV.');}
+        }}/>
+        <Warning message={csvError}/>
+        <button className="mm-primary" disabled={!csv.length||busy} onClick={async()=>{
+          try {await update({op:'import',section,rows:csv});setImporting(false);clear();setMessage(csv.length+' products imported.');}
+          catch(reason){setCsvError(reason instanceof Error?reason.message:'Import failed.');}
+        }}>Import {csv.length||''} products</button>
+      </div>
+    </Dialog>}
+  </div>;
+}

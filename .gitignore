@@ -19,6 +19,7 @@
 
 # production
 /build
+/.marinemart/
 
 # misc
 .DS_Store

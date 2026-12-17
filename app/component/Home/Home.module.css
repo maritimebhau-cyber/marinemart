@@ -1,20 +1,16 @@
 .carousel {
   /* Reserve the header, category heading and one row of square category tiles. */
   --row-height: min(100vw / var(--columns), 17.5rem);
-  height: calc(100svh - 7rem - var(--row-height));
-  min-height: 23rem;
+  height: calc(100svh - 5rem - var(--row-height));
+  min-height: 25rem;
   container: carousel / size;
 }
 
 .categoryHeading {
-  padding-block: 1.5rem 1rem;
+  padding-block: 1.25rem 0.75rem;
 }
 
 @media (max-height: 45rem) {
-  .carousel {
-    height: calc(100svh - 5.5rem - var(--row-height));
-  }
-
   .categoryHeading {
     padding-block: 0.75rem 0.25rem;
   }

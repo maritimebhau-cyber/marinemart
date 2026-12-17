@@ -1,3 +1,4 @@
-export default function AdminSidebarPage() {
-  return null; // or actual page if needed
+import { redirect } from 'next/navigation';
+export default function SidebarPage() {
+  redirect('/admin');
 }

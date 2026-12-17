@@ -16,6 +16,30 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Homepage category editor
+
+Open [Admin → Maritime Categories](http://localhost:3000/admin/maritime-categories).
+Choose a category and edit the heading, name, services or media. Saving the
+section heading affects the whole section. The first three services appear
+on the media and the rest appear as links. Switching media types keeps the
+last saved image and video for that category.
+
+The editor accepts JPEG, PNG, WebP, GIF, MP4 and WebM files up to 512 MB each.
+There is no duration limit. Use a video codec supported by the intended browsers.
+
+### Server configuration
+
+- Set `MARINEMART_ADMIN_KEY` to a long random secret on the server. Enter it in
+  the editor to save changes. The demo admin login does not authorize writes.
+  Without a key, only localhost origins in development can save. Keep a
+  keyless development server bound to the loopback interface.
+- Run the app on one Node server with persistent writable storage. Set
+  `MARINEMART_DATA_DIR` to the absolute path of that storage or use the default
+  `.marinemart` directory in the project root. Back up `categories.json` and
+  `media/` together. Files on temporary hosting storage disappear on redeploy.
+- For deployment, use HTTPS and allow the upload size and timeout you need
+  at the reverse proxy. Preserve the public Host header for same-origin saves.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

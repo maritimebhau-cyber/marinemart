@@ -4,6 +4,24 @@ export interface MarineCategory {
   services: string[];
 }
 
+export type EditableCategory = MarineCategory & {
+  id: string;
+  mediaType: 'image' | 'video';
+  video?: string;
+};
+
+export interface MaritimeContent {
+  heading: string;
+  revision: string;
+  categories: EditableCategory[];
+}
+
+export const categoryUploadLimit = 512 * 1024 * 1024;
+export const categoryMediaTypes = {
+  image: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+  video: ['video/mp4', 'video/webm'],
+};
+
 export function toCategorySlug(label: string): string {
   return label
     .toLowerCase()

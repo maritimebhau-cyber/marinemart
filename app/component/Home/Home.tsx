@@ -8,8 +8,9 @@ import {
 import RequirementForm from './RequirementForm';
 import styles from './Home.module.css';
 import Image from 'next/image';
-import Link from 'next/link';
-import { marineCategories, toCategorySlug } from './marineCategories';
+import { useRouter } from 'next/navigation';
+import CategoryCard from './CategoryCard';
+import type { MaritimeContent } from './marineCategories';
 
 
 // Category Data for Icon Grid - Individual size control for each icon
@@ -97,12 +98,21 @@ const quoteSteps = [
   { icon: Handshake, description: 'Seal the', emphasis: 'Deal' },
 ];
 
-export default function Home() {
+export default function Home({ content }: { content: MaritimeContent }) {
+  const router = useRouter();
+  const marineCategories = content.categories;
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isUserScrolled, setIsUserScrolled] = useState(false);
   const [isFormFocused, setIsFormFocused] = useState(false);
   const [categorySearch, setCategorySearch] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel('maritime-categories');
+    channel.onmessage = () => router.refresh();
+    return () => channel.close();
+  }, [router]);
 
   const features = [
     {
@@ -325,11 +335,11 @@ export default function Home() {
       </div>
 
       {/* MARITIME CATEGORY SECTIONS */}
-      <div className="bg-slate-50 py-12 md:py-16">
+      <div id="maritime-categories" className="scroll-mt-14 bg-slate-50 py-12 md:py-16">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
-            <h2 className="text-2xl md:text-3xl font-bold text-blue-900">
-              Maritime Categories &amp; Services
+            <h2 className="min-w-0 break-words text-2xl md:text-3xl font-bold text-blue-900">
+              {content.heading}
             </h2>
             <input
               type="search"
@@ -348,43 +358,7 @@ export default function Home() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-11">
               {filteredCategories.map((category) => (
-                <section key={category.name}>
-                  <h3 className="text-lg font-bold text-blue-900 mb-3">
-                    {category.name}
-                  </h3>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
-                    <div className="relative min-h-[220px] sm:min-h-[210px] rounded-xl overflow-hidden flex items-end">
-                      <Image
-                        src={category.image}
-                        alt={category.name}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
-                        className="object-cover"
-                      />
-                      <div className="relative z-10 w-full pt-9 px-3 pb-2.5 pl-7 text-white font-bold bg-gradient-to-t from-black/85 via-black/45 to-transparent">
-                        <ul className="list-disc m-0 space-y-1 text-sm md:text-[15px] marker:text-white">
-                          {category.services.slice(0, 3).map((service, i) => (
-                            <li key={i}>{service}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-
-                    <ul className="list-disc pl-5 m-0 text-blue-900 marker:text-black space-y-1.5 text-sm md:text-[15px]">
-                      {category.services.slice(3).map((service, i) => (
-                        <li key={i}>
-                          <Link
-                            href={`/machine/${toCategorySlug(service)}`}
-                            className="hover:underline"
-                          >
-                            {service}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </section>
+                <CategoryCard key={category.id} category={category} />
               ))}
             </div>
           )}

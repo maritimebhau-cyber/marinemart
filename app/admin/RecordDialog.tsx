@@ -1,0 +1,134 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { Download, LoaderCircle, Pencil, Save, Trash2 } from 'lucide-react';
+import { directory, isTeam, type Row, type Section } from './model';
+import { Badge, Dialog, Warning } from './ui';
+import { useWorkspace } from './workspace';
+
+export type Editor = { mode:'add'|'view'|'edit'|'delete'; ids:string[] };
+const filePath = (file: string) => '/api/admin/files/' + file;
+
+export default function RecordDialog({ section, editor, close, change }: {
+  section:Section; editor:Editor; close:(message?:string)=>void; change:(value:Editor)=>void;
+}) {
+  const { data, update, busy } = useWorkspace();
+  const config = directory[section];
+  const { mode, ids } = editor;
+  const row = data.records[section].find(item=>item.id===ids[0]);
+  const [error,setError] = useState('');
+  const [changed,setChanged] = useState(false);
+  const { settings } = data;
+  const today = new Date().toISOString().slice(0,10);
+  const initial: Record<string,string> = {
+    date:today, dateTime:new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}),
+    uploadedBy:data.user.name, spamScore:'0', enquiries:'0',
+  };
+  const label = config.singular;
+  const title = mode==='delete' ? 'Delete ' + (ids.length>1 ? ids.length+' records' : label) + '?' :
+    mode==='view' ? config.title + ' / Details' : (mode==='add'?'Add ':'Edit ')+label;
+  function cancel() {
+    if (!busy && (!changed || window.confirm('Discard unsaved changes?'))) close();
+  }
+  async function save(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    try {
+      if (mode==='delete') {
+        await update({section,op:'delete',ids});
+        close(ids.length>1?'Records deleted.':'Record deleted.');
+        return;
+      }
+      const fields: Record<string,string> = {};
+      const files = new FormData();
+      let password = '';
+      new FormData(event.currentTarget).forEach((value,key)=>{
+        if (key==='password') password=String(value);
+        else if (typeof value === 'string' && !key.startsWith('remove-')) fields[key]=value;
+        else if (typeof value==='string'||value.size) files.append(key,value);
+      });
+      await update({op:'save',section,fields,ids,password},files);
+      close(fields.name+' saved.');
+    } catch (reason) { setError(reason instanceof Error ? reason.message:'Save failed.'); }
+  }
+  const categories = Array.from(new Set([...data.categories.map(c=>c.name), ...data.records.products.map(r=>r.category),
+    'Safety Equipment','Fire Safety','Electrical Safety','Chemical Safety']));
+  const current = row || ({} as Row);
+  return <Dialog title={title} close={cancel}>
+    {mode==='view' && row ? <>
+      <div className="p-5">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="break-words text-xl font-semibold">{row.name}</h3><Badge status={row.status}/>
+        </div>
+        <dl className="grid gap-4 sm:grid-cols-2">
+          {config.fields.filter(f=>f.key!=='name' && row[f.key]).map(f=>{
+            const value=row[f.key];
+            return <div key={f.key} className={f.type==='textarea'?'sm:col-span-2':'min-w-0'}>
+              <dt className="mb-1 text-xs font-semibold text-slate-500">{f.label}</dt>
+              <dd className="whitespace-pre-wrap break-words text-sm">
+                {f.type==='file'? <a className="inline-flex items-center gap-2 font-semibold text-teal-700" href={filePath(value)} download={f.key+'.'+value.split('.').pop()}><Download size={15}/> Download</a> :
+                f.type==='email'||f.type==='tel'?<a className="text-teal-700 hover:underline" href={(f.type==='email'?'mailto:':'tel:')+value}>{value}</a>:value}
+              </dd>
+            </div>;
+          })}
+        </dl>
+      </div>
+      <div className="flex justify-end gap-2 border-t p-4">
+        <button className="mm-secondary" onClick={cancel}>Close</button>
+        <button className="mm-primary" onClick={()=>change({mode:'edit',ids})}><Pencil size={15}/> Edit {label}</button>
+      </div>
+    </> : <form onSubmit={save} onChange={()=>setChanged(true)}>
+      <fieldset disabled={busy} className="min-w-0">
+        <div className="p-5">
+          {mode==='delete' ? <p className="break-words text-sm leading-6">This will permanently remove <strong>{ids.length===1?current.name:ids.length+' selected records'}</strong> and any attached files.</p> :
+            <div className="grid gap-4 sm:grid-cols-2">
+              {config.fields.map(f=>{
+                const value = row ? row[f.key] : initial[f.key];
+                const attributes = {name:f.key,required:f.required,defaultValue:value || ''};
+                if (f.type==='file') return <div className="space-y-2 sm:col-span-2" key={f.key}>
+                  <label className="mm-field">{f.label}{f.required?' *':''}
+                    <input type="file" name={f.key} required={f.required && !value} accept={section==='products'?'.jpg,.jpeg,.png':'.jpg,.jpeg,.png,.pdf'}/>
+                  </label>
+                  <p className="text-xs text-slate-500">JPEG or PNG{section==='sellers'?' or PDF':''}, up to 5 MB.</p>
+                  {value && <div className="flex flex-wrap items-center gap-4 text-xs">
+                    <a className="text-teal-700 underline" href={filePath(value)} download>Download current file</a>
+                    {!f.required && <label className="flex items-center gap-1"><input type="checkbox" name={'remove-'+f.key}/> Remove file</label>}
+                  </div>}
+                </div>;
+                return <label key={f.key} className={'mm-field '+(f.type==='textarea'?'sm:col-span-2':'')}>
+                  {f.label}{f.required?' *':''}
+                  {f.choices ? <select {...attributes}><option value="">Select one</option>{f.choices.map(choice=><option key={choice}>{choice}</option>)}</select> :
+                    f.type==='textarea'? <textarea rows={3} maxLength={5000} {...attributes}/> :
+                    <input {...attributes} type={f.type||'text'} autoComplete="off" maxLength={f.key==='gstin'?15:250}
+                      min={f.key==='yearEstablished'?1800:0}
+                      max={f.key==='spamScore'?100:f.key==='yearEstablished'?new Date().getFullYear():undefined}
+                      list={f.key==='category'?'category-options':f.key==='subCategory'?'service-options':undefined}/>}
+                </label>;
+              })}
+              <datalist id="category-options">{categories.map(category=><option key={category} value={category}/>)}</datalist>
+              <datalist id="service-options">{Array.from(new Set(data.records.products.map(item=>item.subCategory))).map(value=><option key={value} value={value}/>)}</datalist>
+              <label className="mm-field">Status
+                <select name="status" defaultValue={row?.status||config.statuses[0]}>{config.statuses.map(status=><option key={status}>{status}</option>)}</select>
+              </label>
+              {isTeam(section) && <>
+                <label className="mm-field">{row?'New password':'Password'}<input name="password" type="password" autoComplete="new-password" minLength={settings.minPassword} maxLength={72} /></label>
+                <p className="text-xs leading-5 text-slate-600 sm:col-span-2">
+                  {row?'Leave blank to keep current credentials.':'Set a password to enable staff sign-in.'} Use {settings.minPassword}+ characters
+                  {settings.requireNumbers?', a number':''}{settings.requireUppercase?', an uppercase letter':''}{settings.requireSpecial?', a symbol':''}.
+                  {data.user.local?' Local development uses automatic admin access.':''}
+                </p>
+              </>}
+            </div>}
+          <Warning message={error}/>
+        </div>
+        <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t bg-white p-4">
+          <button type="button" className="mm-secondary" onClick={cancel}>Cancel</button>
+          <button className={mode==='delete'?'mm-danger':'mm-primary'} type="submit">
+            {busy?<LoaderCircle className="animate-spin" size={16}/>:mode==='delete'?<Trash2 size={16}/>:<Save size={16}/>}
+            {mode==='delete'?'Delete':mode==='add'?'Add '+label:'Save changes'}
+          </button>
+        </div>
+      </fieldset>
+    </form>}
+  </Dialog>;
+}

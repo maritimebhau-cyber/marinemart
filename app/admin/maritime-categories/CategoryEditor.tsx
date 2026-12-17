@@ -1,0 +1,248 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useWorkspace } from '../workspace';
+import { ExternalLink, ImageIcon, LoaderCircle, Save, Upload, Video } from 'lucide-react';
+import CategoryCard from '../../component/Home/CategoryCard';
+import {
+  categoryMediaTypes, categoryUploadLimit, marineCategories, type EditableCategory, type MaritimeContent,
+} from '../../component/Home/marineCategories';
+
+const field = 'mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100';
+const panel = 'min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6';
+const label = 'block text-sm font-semibold text-slate-800';
+
+function editFields(heading: string, category: EditableCategory) {
+  return {
+    heading, name: category.name, services: category.services.join('\n'),
+    mediaType: category.mediaType, originalImage: false,
+  };
+}
+
+export default function CategoryEditor({ initialContent }: { initialContent: MaritimeContent }) {
+  const selected = useSearchParams().get('category');
+  const start = Math.max(0, initialContent.categories.findIndex(item => item.id === selected));
+  return <Editor key={start} initialContent={initialContent} start={start} />;
+}
+
+function Editor({ initialContent, start }: {
+  initialContent: MaritimeContent;
+  start: number;
+}) {
+  const { refresh } = useWorkspace();
+  const [content, setContent] = useState(initialContent);
+  const [index, setIndex] = useState(start);
+  const category = content.categories[index];
+  const [draft, setDraft] = useState(() => editFields(content.heading, category));
+  const [upload, setUpload] = useState<{ file: File; url: string }>();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const isVideo = draft.mediaType === 'video';
+  const dirty = Boolean(upload) || JSON.stringify(draft) !== JSON.stringify(editFields(content.heading, category));
+  const services = draft.services.split('\n').map(line => line.trim()).filter(Boolean);
+  const preview: EditableCategory = {
+    ...category,
+    name: draft.name.trim() || 'Category name',
+    services,
+    mediaType: draft.mediaType,
+    image: draft.originalImage ? marineCategories[index].image : category.image,
+  };
+  if (upload) preview[draft.mediaType] = upload.url;
+
+  useEffect(() => () => {
+    if (upload) URL.revokeObjectURL(upload.url);
+  }, [upload]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  function reset(nextIndex: number) {
+    setIndex(nextIndex);
+    setDraft(editFields(content.heading, content.categories[nextIndex]));
+    setUpload(undefined);
+    setError('');
+    setSaved(false);
+  }
+
+  function change(values: Partial<typeof draft>) {
+    setDraft({ ...draft, ...values });
+    setSaved(false);
+    setError('');
+  }
+
+  function chooseFile(file: File) {
+    if (!categoryMediaTypes[draft.mediaType].includes(file.type)) {
+      setError(isVideo ? 'Choose an MP4 or WebM video.' : 'Choose a JPEG, PNG, WebP or GIF image.');
+      return;
+    }
+    if (!file.size || file.size > categoryUploadLimit) {
+      setError('Choose a non-empty file up to 512 MB.');
+      return;
+    }
+    setUpload({ file, url: URL.createObjectURL(file) });
+    change({ originalImage: false });
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft.heading.trim() || !draft.name.trim() || !services.length) {
+      setError('Enter a section heading, category name and at least one service.');
+      return;
+    }
+    if (services.length > 100 || services.some(service => service.length > 250)) {
+      setError('Use up to 100 services with at most 250 characters per line.');
+      return;
+    }
+    if (isVideo && !preview.video) {
+      setError('Choose a video before saving.');
+      return;
+    }
+    const form = new FormData();
+    form.set('edit', JSON.stringify({ ...draft, services, id: category.id, revision: content.revision }));
+    if (upload) form.set('media', upload.file);
+    setSaving(true);
+    setError('');
+    setSaved(false);
+    try {
+      const response = await fetch('/api/admin/maritime-categories', {
+        method: 'POST', body: form,
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setError(result.error || 'Could not save this category.');
+        return;
+      }
+      const updated: MaritimeContent = result;
+      setContent(updated);
+      setDraft(editFields(updated.heading, updated.categories[index]));
+      setUpload(undefined);
+      setSaved(true);
+      void refresh();
+      if (typeof BroadcastChannel !== 'undefined') {
+        const channel = new BroadcastChannel('maritime-categories');
+        channel.postMessage(updated.revision);
+        channel.close();
+      }
+    } catch {
+      setError('Could not confirm the save. Check your connection and reload to verify the changes.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mm-media">
+      <div className="mm-page">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="mb-1 text-xs font-bold uppercase tracking-widest text-indigo-600">Homepage</p>
+            <h1 className="mm-title">Maritime Categories &amp; Services</h1>
+          </div>
+          <a href="/#maritime-categories" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm font-semibold text-indigo-700 hover:underline">
+            View homepage <ExternalLink size={16} />
+          </a>
+        </div>
+
+        <form onSubmit={save}>
+          <fieldset disabled={saving} className="min-w-0">
+            <div className={`${panel} mb-5 grid gap-5 sm:grid-cols-2`}>
+              <label className={label}>
+                Select category
+                <select className={field} value={index} onChange={event => {
+                  if (!dirty || window.confirm('Discard unsaved changes and switch categories?')) {
+                    reset(Number(event.target.value));
+                  }
+                }}>
+                  {content.categories.map((item, i) => <option key={item.id} value={i}>{item.name}</option>)}
+                </select>
+              </label>
+              <label className={label}>
+                Section heading
+                <input className={field} value={draft.heading} required maxLength={160} onChange={event => change({ heading: event.target.value })} />
+              </label>
+            </div>
+
+            <div className="grid items-start gap-5 xl:grid-cols-[1.35fr_1fr]">
+              <div className={`${panel} space-y-5`}>
+                <label className={label}>
+                  Category name
+                  <input className={field} value={draft.name} required maxLength={160} onChange={event => change({ name: event.target.value })} />
+                </label>
+                <div>
+                  <label className={label} htmlFor="services">Services</label>
+                  <p id="service-hint" className="mt-1 text-xs leading-5 text-slate-600">
+                    Enter one per line. The first three appear over the media. The rest appear as links.
+                  </p>
+                  <textarea id="services" aria-describedby="service-hint" className={`${field} leading-6`} rows={7} required value={draft.services} onChange={event => change({ services: event.target.value })} />
+                </div>
+                <div>
+                  <h2 className={label}>Category media</h2>
+                  <div className="my-3 flex gap-2">
+                    {(['image', 'video'] as const).map(type => (
+                      <button
+                        type="button" key={type} aria-pressed={draft.mediaType === type}
+                        className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 py-2 text-sm font-semibold text-slate-600 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-50 aria-pressed:text-indigo-700"
+                        onClick={() => {
+                          if (type === draft.mediaType) return;
+                          if (upload && !window.confirm('Discard the selected file and change media type?')) return;
+                          setUpload(undefined);
+                          change({ mediaType: type, originalImage: false });
+                        }}
+                      >
+                        {type === 'image' ? <><ImageIcon size={17} /> Image</> : <><Video size={17} /> Video</>}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500">
+                    <Upload size={20} className="mb-1 text-indigo-600" />
+                    <span className="text-sm font-semibold text-indigo-700">Choose {isVideo ? 'video' : 'image'}</span>
+                    <span className="text-xs text-slate-600">{isVideo ? 'MP4 or WebM · Any duration' : 'JPEG, PNG, WebP or GIF'} · Up to 512 MB</span>
+                    <input type="file" className="sr-only" accept={categoryMediaTypes[draft.mediaType].join(',')} onChange={event => {
+                      const file = event.target.files?.[0];
+                      if (file) chooseFile(file);
+                      event.target.value = '';
+                    }} />
+                  </label>
+                  {upload && (
+                    <div className="mt-2 flex justify-between gap-3 text-sm">
+                      <span className="truncate">{upload.file.name}</span>
+                      <button className="font-semibold text-indigo-700" type="button" onClick={() => { setUpload(undefined); setError(''); }}>Remove</button>
+                    </div>
+                  )}
+                  {!isVideo && preview.image !== marineCategories[index].image && !upload && (
+                    <button className="mt-2 text-sm font-semibold text-indigo-700" type="button" onClick={() => change({ originalImage: true })}>Use original image</button>
+                  )}
+                </div>
+                {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+                {saved && !error && <p role="status" className="rounded-lg bg-teal-50 p-3 text-sm font-medium text-teal-800">Changes saved to the homepage.</p>}
+                <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-4 text-sm font-semibold">
+                  <button type="button" disabled={!dirty} onClick={() => reset(index)} className="rounded-lg px-3 py-2.5 text-slate-700 hover:bg-slate-100 disabled:opacity-50">Discard changes</button>
+                  <button type="submit" disabled={!dirty} className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-white hover:bg-indigo-700 disabled:opacity-50">
+                    {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
+                    {saving ? 'Saving…' : 'Save changes'}
+                  </button>
+                </div>
+              </div>
+              <div className={`${panel} xl:sticky xl:top-20`}>
+                <h2 className="mb-4 border-b border-slate-200 pb-3 text-sm font-semibold text-slate-600">Category preview</h2>
+                {isVideo && !preview.video ? (
+                  <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-xl bg-slate-100 p-4 text-center text-sm text-slate-600">
+                    <Video size={30} /> Choose a video to preview it here.
+                  </div>
+                ) : (
+                  <CategoryCard key={preview.video || preview.image} category={preview} preview />
+                )}
+              </div>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+    </div>
+  );
+}

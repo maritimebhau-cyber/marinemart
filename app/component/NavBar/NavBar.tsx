@@ -918,7 +918,7 @@ export default function Navbar() {
                     <button 
                       onClick={() => {
                         toggleMobileMenu();
-                        router.push('/adminlogin');
+                        router.push('/component/adminlogin');
                       }}
                       className="w-full flex items-center gap-3 px-3 py-3 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
                     >

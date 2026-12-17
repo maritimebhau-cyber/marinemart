@@ -1,5 +1,4 @@
-import Navbar from "./component/NavBar/NavBar";
-import Footer from "./component/Footer/Footer";
+import StorefrontHeader from "./component/NavBar/StorefrontHeader";
 import "./globals.css";
 export default function RootLayout({
   children,
@@ -9,9 +8,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body style={{ margin: 0, padding: 0, boxSizing: "border-box" }}>
-        <Navbar />
+        <StorefrontHeader />
         <main>{children}</main>
-        {/* <Footer /> */}
       </body>
     </html>
   );

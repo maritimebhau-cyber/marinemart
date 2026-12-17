@@ -1,0 +1,261 @@
+{
+  "orders": [
+    { "id": "1", "reference": "#12345", "name": "John Doe", "date": "2024-01-15", "status": "Completed", "amount": "120.00" },
+    { "id": "2", "reference": "#12346", "name": "Sarah Smith", "date": "2024-01-14", "status": "Processing", "amount": "80.00" },
+    { "id": "3", "reference": "#12347", "name": "Mike Johnson", "date": "2024-01-14", "status": "Shipped", "amount": "250.00" },
+    { "id": "4", "reference": "#12348", "name": "Emily Brown", "date": "2024-01-13", "status": "Completed", "amount": "150.00" }
+  ],
+  "admins": [
+    {
+      "id": "admins-1",
+      "email": "john@company.com",
+      "role": "Admin",
+      "designation": "IT Manager",
+      "status": "Active",
+      "name": "John Doe",
+      "phone": "9876543210"
+    },
+    {
+      "id": "admins-2",
+      "email": "jane@company.com",
+      "role": "Admin",
+      "designation": "Operations Head",
+      "status": "Active",
+      "name": "Jane Smith",
+      "phone": "9876543211"
+    }
+  ],
+  "subadmins": [
+    {
+      "id": "subadmins-1",
+      "name": "John Smith",
+      "email": "john.smith@example.com",
+      "phone": "+91 9876543210",
+      "createdAt": "2024-01-15",
+      "lastActive": "2 hours ago",
+      "role": "Manager",
+      "designation": "Operations",
+      "status": "Active"
+    },
+    {
+      "id": "subadmins-2",
+      "name": "Sarah Wilson",
+      "email": "sarah.wilson@example.com",
+      "phone": "+91 9876543211",
+      "createdAt": "2024-02-20",
+      "lastActive": "1 day ago",
+      "role": "Supervisor",
+      "designation": "Sales",
+      "status": "Active"
+    },
+    {
+      "id": "subadmins-3",
+      "name": "Mike Johnson",
+      "email": "mike.johnson@example.com",
+      "phone": "+91 9876543212",
+      "createdAt": "2023-12-10",
+      "lastActive": "1 week ago",
+      "role": "Coordinator",
+      "designation": "Support",
+      "status": "Inactive"
+    },
+    {
+      "id": "subadmins-4",
+      "name": "Emily Davis",
+      "email": "emily.davis@example.com",
+      "phone": "+91 9876543213",
+      "createdAt": "2024-03-05",
+      "lastActive": "5 minutes ago",
+      "role": "Team Lead",
+      "designation": "Marketing",
+      "status": "Active"
+    },
+    {
+      "id": "subadmins-5",
+      "name": "Robert Brown",
+      "email": "robert.brown@example.com",
+      "phone": "+91 9876543214",
+      "createdAt": "2024-01-28",
+      "lastActive": "3 hours ago",
+      "role": "Assistant Manager",
+      "designation": "Operations",
+      "status": "Active"
+    }
+  ],
+  "buyers": [
+    {
+      "id": "1",
+      "name": "Priya Sharma",
+      "email": "priya.sharma@gmail.com",
+      "phone": "+91 98765 43210",
+      "enquiries": "24",
+      "lastActive": "2 hours ago",
+      "location": "Mumbai, Maharashtra",
+      "spamScore": "10",
+      "status": "Active"
+    },
+    {
+      "id": "2",
+      "name": "Amit Patel",
+      "email": "amit.patel@company.in",
+      "phone": "+91 87654 32109",
+      "enquiries": "15",
+      "lastActive": "1 day ago",
+      "location": "Ahmedabad, Gujarat",
+      "spamScore": "5",
+      "status": "Active"
+    },
+    {
+      "id": "3",
+      "name": "Suspicious User",
+      "email": "spam@tempmail.com",
+      "phone": "+91 76543 21098",
+      "enquiries": "85",
+      "lastActive": "30 minutes ago",
+      "location": "Unknown",
+      "spamScore": "85",
+      "status": "Flagged"
+    },
+    {
+      "id": "4",
+      "name": "Blocked User Account",
+      "email": "blocked@example.com",
+      "phone": "+91 65432 10987",
+      "enquiries": "12",
+      "lastActive": "2 weeks ago",
+      "location": "Delhi, NCR",
+      "spamScore": "95",
+      "status": "Blocked"
+    }
+  ],
+  "sellers": [],
+  "products": [
+    {
+      "id": "1",
+      "name": "Industrial Safety Helmet",
+      "category": "Safety Equipment",
+      "subCategory": "Head Protection",
+      "minOrder": "100 Pieces",
+      "status": "Active",
+      "uploadedBy": "admin@company.com",
+      "date": "2026-01-15",
+      "description": "High-quality industrial safety helmet with adjustable straps",
+      "price": "$25.00",
+      "stock": "500"
+    },
+    {
+      "id": "2",
+      "name": "Heavy Duty Gloves",
+      "category": "Safety Equipment",
+      "subCategory": "Hand Protection",
+      "minOrder": "500 Pairs",
+      "status": "Active",
+      "uploadedBy": "subadmin@company.com",
+      "date": "2026-01-14",
+      "description": "Cut-resistant heavy duty work gloves",
+      "price": "$12.50",
+      "stock": "1000"
+    },
+    {
+      "id": "3",
+      "name": "Fire Extinguisher 5kg",
+      "category": "Fire Safety",
+      "subCategory": "Extinguishers",
+      "minOrder": "50 Units",
+      "status": "Pending",
+      "uploadedBy": "subadmin@company.com",
+      "date": "2026-01-18",
+      "description": "ABC type fire extinguisher, 5kg capacity",
+      "price": "$45.00",
+      "stock": "200"
+    },
+    {
+      "id": "4",
+      "name": "Safety Goggles",
+      "category": "Safety Equipment",
+      "subCategory": "Eye Protection",
+      "minOrder": "200 Pieces",
+      "status": "Active",
+      "uploadedBy": "admin@company.com",
+      "date": "2026-01-12",
+      "description": "Anti-fog safety goggles with UV protection",
+      "price": "$8.99",
+      "stock": "750"
+    },
+    {
+      "id": "5",
+      "name": "Reflective Jacket",
+      "category": "Safety Equipment",
+      "subCategory": "Body Protection",
+      "minOrder": "300 Pieces",
+      "status": "Inactive",
+      "uploadedBy": "admin@company.com",
+      "date": "2026-01-10",
+      "description": "High-visibility reflective safety jacket",
+      "price": "$18.00",
+      "stock": "0"
+    }
+  ],
+  "leads": [
+    {
+      "id": "1",
+      "phone": "+91 98765 43210",
+      "email": "rajesh.kumar@example.com",
+      "product": "Industrial Safety Helmet",
+      "category": "Safety Equipment",
+      "requirement": "Need bulk order of 500 safety helmets for construction project. Please share best price.",
+      "dateTime": "20 Jan, 09:30 am",
+      "status": "New",
+      "notes": "",
+      "name": "Rajesh Kumar"
+    },
+    {
+      "id": "2",
+      "phone": "+91 87654 32109",
+      "email": "priya.s@business.com",
+      "product": "Fire Extinguisher",
+      "category": "Fire Safety",
+      "requirement": "Looking for ABC type fire extinguishers, 5kg capacity. Need 100 units.",
+      "dateTime": "20 Jan, 08:15 am",
+      "status": "Contacted",
+      "notes": "Called at 10am, requested quotation",
+      "name": "Priya Sharma"
+    },
+    {
+      "id": "3",
+      "phone": "+91 76543 21098",
+      "email": "amit.patel@factory.in",
+      "product": "Safety Goggles",
+      "category": "Safety Equipment",
+      "requirement": "Required for factory workers. Need anti-fog coating. Quantity: 200 pairs.",
+      "dateTime": "19 Jan, 04:45 pm",
+      "status": "In Progress",
+      "notes": "Sent samples, waiting for approval",
+      "name": "Amit Patel"
+    },
+    {
+      "id": "4",
+      "phone": "+91 65432 10987",
+      "email": "sneha.reddy@corp.in",
+      "product": "Reflective Safety Jacket",
+      "category": "Safety Equipment",
+      "requirement": "Need high-visibility jackets for night shift workers. Size: L and XL preferred.",
+      "dateTime": "19 Jan, 02:20 pm",
+      "status": "Closed",
+      "notes": "Order confirmed, payment received",
+      "name": "Sneha Reddy"
+    },
+    {
+      "id": "5",
+      "phone": "+91 54321 09876",
+      "email": "vikram.s@industry.com",
+      "product": "Industrial Gloves",
+      "category": "Safety Equipment",
+      "requirement": "Heavy duty gloves for welding work. Heat resistant required.",
+      "dateTime": "19 Jan, 11:00 am",
+      "status": "Lost",
+      "notes": "Went with competitor due to price",
+      "name": "Vikram Singh"
+    }
+  ]
+}

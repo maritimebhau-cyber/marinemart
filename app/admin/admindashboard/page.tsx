@@ -1,207 +1,121 @@
 'use client';
-import React, { useState } from 'react';
-import { BarChart3, Users, ShoppingCart, DollarSign, TrendingUp, Search, Bell, Settings, Menu, Home, Package, FileText, MessageSquare, Calendar, LogOut, X } from 'lucide-react';
 
+import Link from 'next/link';
+import Image from 'next/image';
+import { ArrowRight, ArrowUpRight, ContactRound, Package, Plus, Store, Users, Video } from 'lucide-react';
+import { useWorkspace } from '../workspace';
+import { directory } from '../model';
+import { Avatar, Badge, PageTitle } from '../ui';
 
+const metrics = [
+  { key: 'buyers', icon: Users, color: 'bg-sky-50 text-sky-700', detail: 'Active' },
+  { key: 'sellers', icon: Store, color: 'bg-violet-50 text-violet-700', detail: 'Pending' },
+  { key: 'products', icon: Package, color: 'bg-amber-50 text-amber-700', detail: 'Active' },
+  { key: 'leads', icon: ContactRound, color: 'bg-teal-50 text-teal-700', detail: 'New' },
+] as const;
+const colors = ['#07847c','#4299df','#f3ab4e','#31516d','#e48183'];
 
-// Main Dashboard Component
-const AdminDashboard: React.FC = () => {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('overview');
-
-  
-
-  const stats = [
-    { title: 'Total Revenue', value: '$45,231', change: '+20.1%', icon: <DollarSign size={24} />, isPositive: true },
-    { title: 'Total Users', value: '2,345', change: '+15.3%', icon: <Users size={24} />, isPositive: true },
-    { title: 'Total Orders', value: '1,234', change: '-5.2%', icon: <ShoppingCart size={24} />, isPositive: false },
-    { title: 'Conversion Rate', value: '3.24%', change: '+8.1%', icon: <TrendingUp size={24} />, isPositive: true },
-  ];
-
-  const recentActivity = [
-    { id: 1, user: 'John Doe', action: 'Placed a new order #12345', time: '2 mins ago', avatar: 'JD' },
-    { id: 2, user: 'Sarah Smith', action: 'Updated profile information', time: '15 mins ago', avatar: 'SS' },
-    { id: 3, user: 'Mike Johnson', action: 'Cancelled order #12344', time: '1 hour ago', avatar: 'MJ' },
-    { id: 4, user: 'Emily Brown', action: 'Left a 5-star review', time: '2 hours ago', avatar: 'EB' },
-  ];
-
-  const orders = [
-    { id: '#12345', customer: 'John Doe', date: '2024-01-23', status: 'Completed', amount: '$299.00' },
-    { id: '#12346', customer: 'Sarah Smith', date: '2024-01-23', status: 'Processing', amount: '$159.00' },
-    { id: '#12347', customer: 'Mike Johnson', date: '2024-01-22', status: 'Shipped', amount: '$449.00' },
-    { id: '#12348', customer: 'Emily Brown', date: '2024-01-22', status: 'Completed', amount: '$89.00' },
-  ];
-
-  const handleLogout = () => {
-    console.log('Logout functionality here');
-    alert('Logout clicked!');
-  };
-
-  return (
-    <div className="flex h-screen bg-gray-50">
-      {/* Using the Sidebar Component */}
-     
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
-        <header className="bg-white shadow-sm">
-          <div className="flex items-center justify-between p-4">
-            <div className="flex items-center space-x-4">
-              <button 
-                onClick={() => setSidebarOpen(true)}
-                className="lg:hidden p-2 rounded-lg hover:bg-gray-100"
-              >
-                <Menu size={24} />
-              </button>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-                <input
-                  type="text"
-                  placeholder="Search..."
-                  className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-64"
-                />
-              </div>
-            </div>
-            
-            <div className="flex items-center space-x-4">
-              <button className="relative p-2 rounded-lg hover:bg-gray-100">
-                <Bell size={24} className="text-gray-600" />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-              </button>
-              <button className="p-2 rounded-lg hover:bg-gray-100">
-                <Settings size={24} className="text-gray-600" />
-              </button>
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center text-white font-medium">
-                  AD
-                </div>
-                <div className="hidden md:block">
-                  <p className="text-sm font-medium text-gray-900">Admin User</p>
-                  <p className="text-xs text-gray-500">admin@example.com</p>
-                </div>
-              </div>
-            </div>
+export default function Overview() {
+  const { data } = useWorkspace();
+  const { records, categories, user } = data;
+  const leads = records.leads;
+  const sales = records.orders.filter(order => order.status === 'Completed').reduce((cents, order) =>
+    cents + Math.round(Number(order.amount) * 100), 0) / 100;
+  const segments = directory.leads.statuses.map((status,i) => ({
+    status, count: leads.filter(lead => lead.status === status).length, color: colors[i],
+  }));
+  let progress = 0;
+  const gradient = segments.map(({ color, count }) => {
+    const from = progress;
+    progress += 100 * count / (leads.length || 1);
+    return color + ' ' + from + '% ' + progress + '%';
+  }).join(',');
+  return <div className="mm-page">
+    <PageTitle title="Marketplace overview" description={data.sample ? 'Local workspace with sample records and your saved changes.' : 'Track enquiries, manage listings and review recent changes.'}>
+      <Link href="/admin/product?new=1" className="mm-secondary"><Plus size={16}/> Add product</Link>
+      <Link href="/admin/lead?new=1" className="mm-primary"><Plus size={16}/> Add lead</Link>
+    </PageTitle>
+    <div className="mb-5 grid grid-cols-2 gap-3 md:gap-5 xl:grid-cols-4">
+      {metrics.map(({ key, color, icon:Icon, detail }) => (
+        <Link key={key} href={directory[key].url} className="mm-card group p-4 transition hover:border-teal-400 sm:p-5">
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-slate-600">
+            <span className={'grid size-9 place-items-center rounded-xl '+color}><Icon size={19}/></span>
+            {directory[key].title}<ArrowUpRight size={16} className="ml-auto hidden text-slate-400 group-hover:text-teal-700 sm:inline"/>
           </div>
-        </header>
-
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="mb-6">
-            <h1 className="text-3xl font-bold text-gray-900">Dashboard Overview</h1>
-            <p className="text-gray-500 mt-1">Welcome back! Here's what's happening today.</p>
+          <div className="mt-4 flex flex-wrap items-baseline gap-x-3">
+            <strong className="text-3xl tracking-tight">{records[key].length.toLocaleString()}</strong>
+            <span className="text-xs text-slate-500">{records[key].filter(row=>row.status===detail).length} {detail.toLowerCase()}</span>
           </div>
-
-       
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-white rounded-lg shadow p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-gray-900">Revenue Overview</h2>
-                <select className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                  <option>Last 7 days</option>
-                  <option>Last 30 days</option>
-                  <option>Last 3 months</option>
-                </select>
-              </div>
-              <div className="h-64 flex items-end justify-between space-x-2">
-                {[40, 65, 45, 80, 55, 70, 85].map((height, index) => (
-                  <div key={index} className="flex-1 flex flex-col items-center">
-                    <div 
-                      className="w-full bg-blue-500 rounded-t hover:bg-blue-600 transition-colors"
-                      style={{ height: `${height}%` }}
-                    ></div>
-                    <span className="text-xs text-gray-500 mt-2">
-                      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index]}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-white rounded-lg shadow p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-6">Recent Activity</h2>
-              <div className="space-y-4">
-                {recentActivity.map((activity) => (
-                  <div key={activity.id} className="flex items-start space-x-3">
-                    <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white text-sm font-medium flex-shrink-0">
-                      {activity.avatar}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900">{activity.user}</p>
-                      <p className="text-sm text-gray-500 truncate">{activity.action}</p>
-                      <p className="text-xs text-gray-400 mt-1">{activity.time}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-6 bg-white rounded-lg shadow p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-gray-900">Recent Orders</h2>
-              <button className="px-4 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
-                View All
-              </button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-gray-200">
-                    <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Order ID</th>
-                    <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Customer</th>
-                    <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Date</th>
-                    <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Status</th>
-                    <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.map((order) => (
-                    <tr key={order.id} className="border-b border-gray-100 hover:bg-gray-50">
-                      <td className="py-3 px-4 text-sm text-gray-900">{order.id}</td>
-                      <td className="py-3 px-4 text-sm text-gray-900">{order.customer}</td>
-                      <td className="py-3 px-4 text-sm text-gray-500">{order.date}</td>
-                      <td className="py-3 px-4">
-                        <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                          order.status === 'Completed' ? 'bg-green-100 text-green-800' :
-                          order.status === 'Processing' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-blue-100 text-blue-800'
-                        }`}>
-                          {order.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-sm font-medium text-gray-900">{order.amount}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-                    <div className="mt-6 bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-bold text-gray-900 mb-6">Quick Actions</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <button className="bg-teal-500 hover:bg-teal-600 text-white font-medium py-4 px-6 rounded-lg transition-colors">
-                Add Admin
-              </button>
-              <button className="bg-teal-500 hover:bg-teal-600 text-white font-medium py-4 px-6 rounded-lg transition-colors">
-                Add Sub-Admin
-              </button>
-              <button className="bg-teal-500 hover:bg-teal-600 text-white font-medium py-4 px-6 rounded-lg transition-colors">
-                Add Buyer
-              </button>
-              <button className="bg-teal-500 hover:bg-teal-600 text-white font-medium py-4 px-6 rounded-lg transition-colors">
-                Add User
-              </button>
-              <button className="bg-white hover:bg-gray-50 text-gray-900 font-medium py-4 px-6 rounded-lg border border-gray-300 transition-colors">
-                View Users
-              </button>
-            </div>
-          </div>
-
-        </main>
-      </div>
+        </Link>
+      ))}
     </div>
-  );
-};
-
-export default AdminDashboard;
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1.9fr)_minmax(305px,1fr)]">
+      <section className="mm-card overflow-hidden">
+        <div className="flex items-center justify-between p-5">
+          <h2 className="text-lg font-bold">Recent leads</h2>
+          <Link href="/admin/lead" className="flex items-center gap-1 text-sm font-semibold text-teal-700">View all <ArrowRight size={15}/></Link>
+        </div>
+        {leads.length ? <div className="overflow-auto"><table className="mm-table">
+          <thead><tr><th>Buyer</th><th className="hidden sm:table-cell">Enquiry</th><th>Status</th></tr></thead>
+          <tbody>{leads.slice(0,5).map(lead => <tr key={lead.id}>
+            <td><Link href={'/admin/lead?record='+lead.id} className="flex items-center gap-3 text-slate-900 hover:text-teal-700">
+              <Avatar name={lead.name}/><span className="min-w-0"><span className="block truncate font-semibold">{lead.name}</span><span className="block text-xs text-slate-500">{lead.dateTime}</span></span>
+            </Link></td>
+            <td className="hidden sm:table-cell">{lead.product}</td><td><Badge status={lead.status}/></td>
+          </tr>)}</tbody>
+        </table></div> : <div className="p-10 text-center text-sm text-slate-500">Add a lead to start tracking enquiries.</div>}
+      </section>
+      <section className="mm-card p-5">
+        <h2 className="text-lg font-bold">Lead status</h2>
+        <div className="mx-auto my-5 grid size-[148px] place-items-center rounded-full" style={{background:leads.length?'conic-gradient('+gradient+')':'#e8eef2'}}>
+          <div className="grid size-[112px] place-content-center rounded-full bg-white text-center">
+            <span className="text-3xl font-bold">{leads.length}</span><span className="text-xs text-slate-500">Total leads</span>
+          </div>
+        </div>
+        {segments.map(item => <Link key={item.status} href={'/admin/lead?status='+encodeURIComponent(item.status)} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+          <span className="size-2.5 rounded-full" style={{backgroundColor:item.color}}/>{item.status}
+          <strong className="ml-auto text-slate-800">{item.count}</strong>
+        </Link>)}
+      </section>
+      {user.role==='admin' && <section className="mm-card p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold">Maritime categories</h2>
+          <Link href="/admin/maritime-categories" className="flex items-center gap-1 text-sm font-semibold text-teal-700">Manage all {categories.length} <ArrowRight size={15}/></Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {categories.slice(0,3).map(item => <Link key={item.id} href={'/admin/maritime-categories?category='+item.id} className="group min-w-0">
+            <div className="relative mb-2 aspect-[1.8] overflow-hidden rounded-lg bg-slate-100">
+              <Image src={item.image} unoptimized={item.image.startsWith('/api/')} alt="" fill sizes="240px" className="object-cover transition group-hover:scale-105"/>
+              {item.mediaType==='video' && <Video className="absolute right-2 top-2 rounded-md bg-black/60 p-1 text-white"/>}
+            </div>
+            <p className="truncate text-sm font-medium group-hover:text-teal-700">{item.name}</p>
+          </Link>)}
+        </div>
+      </section>}
+      <section className="mm-card p-5">
+        <h2 className="mb-3 text-lg font-bold">Recent activity</h2>
+        {data.activity.length ? data.activity.slice(0,4).map((entry,index) => <div className="border-t border-slate-100 py-2" key={index}>
+          <p className="truncate text-sm font-medium">{entry.action}</p>
+          <p className="text-xs text-slate-500">{new Date(entry.at).toLocaleString()}</p>
+        </div>) : <p className="text-sm leading-6 text-slate-500">Changes to team and marketplace records will appear here.</p>}
+      </section>
+      <section className="mm-card p-5 xl:col-span-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold">Orders</h2>
+          <Link href="/admin/orders" className="flex items-center gap-2 text-sm font-semibold text-teal-700">View orders <ArrowRight size={15}/></Link>
+        </div>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div><p className="text-sm text-slate-500">Revenue</p><strong className="text-xl">{sales.toLocaleString('en-US',{style:'currency',currency:'USD'})}</strong></div>
+          {['Processing','Shipped','Completed'].map(status=><Link key={status} href={'/admin/orders?status='+status}>
+            <p className="text-sm text-slate-500">{status}</p><strong className="text-xl">{records.orders.filter(row=>row.status===status).length}</strong>
+          </Link>)}
+        </div>
+      </section>
+    </div>
+    <section className="mm-card mt-5 flex flex-wrap items-center gap-3 p-5">
+      <h2 className="mr-3 font-semibold">Quick actions</h2>
+      {(['buyers','sellers','products','leads','admins','subadmins'] as const).filter(key=>user.role==='admin'||!['admins','subadmins'].includes(key)).map(key=>
+        <Link key={key} href={directory[key].url+'?new=1'} className="mm-secondary"><Plus size={15}/> Add {directory[key].singular}</Link>)}
+    </section>
+  </div>;
+}

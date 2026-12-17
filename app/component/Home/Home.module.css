@@ -1,0 +1,92 @@
+.carousel {
+  /* Reserve the header, category heading and one row of square category tiles. */
+  --row-height: min(100vw / var(--columns), 17.5rem);
+  height: calc(100svh - 7rem - var(--row-height));
+  min-height: 23rem;
+  container: carousel / size;
+}
+
+.categoryHeading {
+  padding-block: 1.5rem 1rem;
+}
+
+@media (max-height: 45rem) {
+  .carousel {
+    height: calc(100svh - 5.5rem - var(--row-height));
+  }
+
+  .categoryHeading {
+    padding-block: 0.75rem 0.25rem;
+  }
+}
+
+@container carousel (max-height: 28rem) {
+  .slideCopy h2 {
+    font-size: clamp(1.5rem, 3.5vw, 2.75rem);
+    line-height: 1.1;
+  }
+}
+
+/* Keep the form above the carousel controls on shorter screens. */
+@container carousel (max-height: 37rem) {
+  .slideForm h2 {
+    margin-bottom: 2cqh;
+    font-size: min(5cqh, 1.75rem);
+  }
+
+  .slideForm form {
+    padding-block: 3cqh;
+  }
+
+  .slideForm h3 {
+    margin-bottom: 1.5cqh;
+    line-height: 1.5rem;
+  }
+
+  .slideForm label {
+    margin-bottom: 1cqh;
+  }
+
+  .slideForm form > div + label {
+    margin-top: 1.5cqh;
+  }
+
+  .slideForm form > div,
+  .slideForm button {
+    height: min(9.75cqh, 3rem);
+  }
+
+  .slideForm p {
+    margin-block: 0.75cqh;
+    line-height: 1rem;
+  }
+
+  .slideForm button {
+    margin-top: 2cqh;
+  }
+}
+
+@container carousel (max-height: 31rem) {
+  .slideForm h2 {
+    font-size: min(5cqh, 5.5vw);
+  }
+
+  .slideForm br {
+    display: none;
+  }
+}
+
+@container carousel (height < 26rem) {
+  .slideForm form {
+    padding-block: 0.5rem;
+  }
+
+  .slideForm h3 {
+    margin-bottom: 0.25rem;
+    line-height: 1.375rem;
+  }
+
+  .slideForm label {
+    line-height: 1rem;
+  }
+}

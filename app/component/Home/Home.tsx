@@ -1,7 +1,12 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, Circle, CircleDot } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import {
+  ChevronLeft, ChevronRight, Circle, CircleDot, Handshake, MessagesSquare,
+  Send, ShieldCheck, ShoppingCart, UsersRound,
+} from 'lucide-react';
+import RequirementForm from './RequirementForm';
+import styles from './Home.module.css';
 import Image from 'next/image';
 import Link from 'next/link';
 import { marineCategories, toCategorySlug } from './marineCategories';
@@ -59,34 +64,45 @@ const sizeMap = {
   small: 'w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 lg:w-36 lg:h-36',    // 96-144px
   medium: 'w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56',   // 128-224px
   large: 'w-40 h-40 sm:w-48 sm:h-48 md:w-56 md:h-56 lg:w-64 lg:h-64',    // 160-256px
-  xlarge: 'w-full max-w-[288px] aspect-square',                           // Responsive up to 288px (6 per row on desktop)
+  xlarge: 'w-full max-w-[clamp(136px,100svh-488px,288px)] aspect-square',
 };
+
+const carouselItems = [
+  {
+    type: 'video',
+    url: '/images/boatimage.mp4',
+    title: 'FIND VERIFIED MARINE SUPPLIERS AND SERVICES WORLDWIDE',
+    subtitle: "MarineMart is the world's largest online marketplace, connecting buyers with suppliers.",
+  },
+  {
+    type: 'image',
+    url: '/images/connectivity.png',
+    alt: 'Industrial equipment',
+    title: 'MARINE SUPPLIERS WORLDWIDE, ONE SEARCH AWAY',
+    subtitle: 'Every Port. Every Service. One Marketplace.',
+  },
+  { type: 'requirement' },
+] as const;
+
+const buyerBenefits = [
+  { icon: ShoppingCart, label: 'Convenience of Purchase' },
+  { icon: MessagesSquare, label: 'Competitive quotes' },
+  { icon: ShieldCheck, label: 'Direct Supplier Contact' },
+  { icon: UsersRound, label: '1 Million+ Users' },
+];
+
+const quoteSteps = [
+  { icon: Send, description: 'Tell us what', emphasis: 'You Need' },
+  { icon: MessagesSquare, description: 'Receive free quotes', emphasis: 'from sellers' },
+  { icon: Handshake, description: 'Seal the', emphasis: 'Deal' },
+];
 
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isUserScrolled, setIsUserScrolled] = useState(false);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
-  const [productName, setProductName] = useState('');
-  const [mobileNumber, setMobileNumber] = useState('');
+  const [isFormFocused, setIsFormFocused] = useState(false);
   const [categorySearch, setCategorySearch] = useState('');
-  
   const videoRef = useRef<HTMLVideoElement>(null);
-  const videoContainerRef = useRef<HTMLDivElement>(null);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-
-  const brands = [
-    "hyundai.png",
-    "sany.png",
-    "atlascopco.png",
-    "canon.png",
-    "jaquar.png",
-    "abb.png",
-    "airtel.png",
-    "bharatbenz.png",
-    "cummins.png",
-    "stanley.png",
-    "bosch.png",
-  ];
 
   const features = [
     {
@@ -115,83 +131,27 @@ export default function Home() {
     },
   ];
 
-  const carouselItems = [
-    {
-      type: 'video',
-      url: '/images/boatimage.mp4',
-      alt: 'We connect Buyers & Sellers',
-      title: 'Premium Construction Materials',
-      subtitle: 'MarineMart is India\'s largest online B2B marketplace, connecting buyers with suppliers.',
-      hasForm: false,
-    },
-    {
-      type: 'image',
-      url: '/images/connectivity.png',
-      alt: 'Industrial equipment',
-      title: 'Industrial Equipment & Machinery',
-      subtitle: 'State-of-the-art machinery for modern construction',
-      hasForm: false,
-    },
-    {
-      type: 'image',
-      url: '/images/homebanner.png',
-      alt: 'Building solutions',
-      hasForm: true,
-    },
-  ];
-
-  // Clear interval helper
-  const clearCarouselInterval = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-  }, []);
-
-  // Start auto-play - cycles through all slides slowly
-  const startAutoPlay = useCallback(() => {
-    clearCarouselInterval();
-    intervalRef.current = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % carouselItems.length);
-    }, 6000);
-  }, [clearCarouselInterval, carouselItems.length]);
-
-  // Handle scroll detection
   useEffect(() => {
-    let lastScrollTop = 0;
-    
     const handleScroll = () => {
-      const st = window.pageYOffset || document.documentElement.scrollTop;
-      
-      if (st > 100 && !isUserScrolled) {
+      if (window.scrollY > 100) {
         setIsUserScrolled(true);
-        setIsAutoPlaying(false);
-        clearCarouselInterval();
-      } else if (st < 50 && isUserScrolled) {
+      } else if (window.scrollY < 50 && isUserScrolled) {
         setIsUserScrolled(false);
-        setIsAutoPlaying(true);
-        setCurrentSlide(0);
+        if (!isFormFocused) setCurrentSlide(0);
       }
-      
-      lastScrollTop = st <= 0 ? 0 : st;
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      clearCarouselInterval();
-    };
-  }, [isUserScrolled, clearCarouselInterval]);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [isUserScrolled, isFormFocused]);
 
-  // Manage auto-play state
   useEffect(() => {
-    if (isAutoPlaying && !isUserScrolled) {
-      startAutoPlay();
-    } else {
-      clearCarouselInterval();
-    }
-    return () => clearCarouselInterval();
-  }, [isAutoPlaying, isUserScrolled, startAutoPlay, clearCarouselInterval]);
+    if (isUserScrolled || isFormFocused) return;
+    const timer = window.setTimeout(() => {
+      setCurrentSlide((currentSlide + 1) % carouselItems.length);
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [currentSlide, isUserScrolled, isFormFocused]);
 
   // Handle video play when slide becomes active
   useEffect(() => {
@@ -211,32 +171,6 @@ export default function Home() {
     }
   }, [currentSlide]);
 
-  const nextSlide = () => {
-    clearCarouselInterval();
-    setCurrentSlide((prev) => (prev + 1) % carouselItems.length);
-    if (isAutoPlaying) startAutoPlay();
-  };
-
-  const prevSlide = () => {
-    clearCarouselInterval();
-    setCurrentSlide((prev) => (prev - 1 + carouselItems.length) % carouselItems.length);
-    if (isAutoPlaying) startAutoPlay();
-  };
-
-  const goToSlide = (index: number) => {
-    clearCarouselInterval();
-    setCurrentSlide(index);
-    if (isAutoPlaying) startAutoPlay();
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log('Form submitted:', { productName, mobileNumber });
-    alert('Requirement submitted successfully!');
-    setProductName('');
-    setMobileNumber('');
-  };
-
   const normalizedCategoryQuery = categorySearch.trim().toLowerCase();
   const filteredCategories = normalizedCategoryQuery
     ? marineCategories.filter(
@@ -247,129 +181,99 @@ export default function Home() {
     : marineCategories;
 
   return (
-    <div className="w-full min-h-screen bg-gray-100">
+    <div className="w-full min-h-screen bg-gray-100 [--columns:2] sm:[--columns:3] md:[--columns:4] lg:[--columns:6]">
       {/* HERO CAROUSEL */}
-      <div className="relative w-full h-[70vh] md:h-[90vh] overflow-hidden bg-black">
-        <div 
-          className="flex h-full transition-transform ease-in-out duration-[2000ms]"
-          style={{ 
-            transform: `translateX(-${currentSlide * 100}%)`,
-          }}
+      <div className={`${styles.carousel} relative w-full overflow-hidden bg-black`}>
+        <div
+          className="flex h-full transition-transform ease-in-out duration-[2000ms] motion-reduce:transition-none"
+          style={{ transform: `translateX(-${currentSlide * 100}%)` }}
         >
           {carouselItems.map((item, index) => (
-            <div key={index} className="relative min-w-full h-full">
-              {item.type === 'video' ? (
-                <div ref={videoContainerRef} className="w-full h-full">
-                  <video
-                    ref={videoRef}
-                    src={item.url}
-                    className="w-full h-full object-cover"
-                    muted
-                    loop
-                    playsInline
-                    preload="auto"
-                    autoPlay={index === 0}
-                  />
+            <div key={item.type} inert={index !== currentSlide} className="relative h-full min-w-full">
+              {item.type === 'requirement' ? (
+                <div className="flex h-full items-center bg-[#eef0f1] px-3 pb-14 pt-2 sm:px-20 md:px-24">
+                  <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-8 lg:grid-cols-2 xl:gap-16">
+                    <ul className="hidden grid-cols-2 lg:grid">
+                      {buyerBenefits.map(({ icon: Icon, label }) => (
+                        <li
+                          key={label}
+                          className="flex flex-col items-center gap-4 border-gray-300 px-3 py-[min(5cqh,2rem)] text-center text-lg font-bold uppercase leading-tight text-gray-900 odd:border-r [&:nth-child(-n+2)]:border-b xl:text-xl"
+                        >
+                          <Icon aria-hidden="true" className="size-14 text-indigo-900" strokeWidth={1.75} />
+                          <span className="max-w-44 text-balance">{label}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div
+                      className={styles.slideForm}
+                      onFocus={() => setIsFormFocused(true)}
+                      onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) setIsFormFocused(false);
+                      }}
+                    >
+                      <RequirementForm />
+                    </div>
+                  </div>
                 </div>
               ) : (
-                <img
-                  src={item.url}
-                  alt={item.alt}
-                  className="w-full h-full object-cover"
-                />
-              )}
+                <>
+                  {item.type === 'video' ? (
+                    <video
+                      ref={videoRef}
+                      src={item.url}
+                      className="h-full w-full object-cover"
+                      muted
+                      loop
+                      playsInline
+                      preload="auto"
+                      autoPlay
+                    />
+                  ) : (
+                    <Image src={item.url} alt={item.alt} fill sizes="100vw" className="object-cover" />
+                  )}
 
-              <div className={`absolute top-1/2 left-1/2 md:left-[37%] transform -translate-x-1/2 md:translate-x-0 -translate-y-1/2 text-white max-w-[90%] md:max-w-[800px] w-full flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-12 text-center md:text-left ${item.hasForm ? 'md:flex-row' : 'md:flex-col'}`}>
-                
-                <div className={`${item.hasForm ? 'flex-1 max-w-[400px]' : ''}`}>
-                  <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4 drop-shadow-lg" style={{ textShadow: '3px 3px 6px #000' }}>
-                    {item.title}
-                  </h2>
-                  <p className="text-base sm:text-lg md:text-xl lg:text-2xl font-light mb-6 drop-shadow-md" style={{ textShadow: '2px 2px 4px #000' }}>
-                    {item.subtitle}
-                  </p>
-                  {!item.hasForm && (
-                    <button 
-                      onClick={() => console.log('Explore clicked')}
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 sm:px-8 sm:py-4 text-lg font-bold rounded-lg transition-all hover:-translate-y-0.5 hover:shadow-xl"
+                  <div className={`${styles.slideCopy} absolute top-[46%] left-1/2 md:left-[37%] -translate-x-1/2 md:translate-x-0 -translate-y-1/2 text-white w-[90%] sm:w-[calc(100%-9rem)] md:w-[calc(63%-6rem)] max-w-[800px] text-center md:text-left`}>
+                    <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4 drop-shadow-lg" style={{ textShadow: '3px 3px 6px #000' }}>
+                      {item.title}
+                    </h2>
+                    <p className="text-base sm:text-lg md:text-xl lg:text-2xl font-light mb-6 drop-shadow-md" style={{ textShadow: '2px 2px 4px #000' }}>
+                      {item.subtitle}
+                    </p>
+                    <a
+                      href="#browse-categories"
+                      className="inline-block bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 sm:px-8 sm:py-4 text-lg font-bold rounded-lg transition-all hover:-translate-y-0.5 hover:shadow-xl"
                     >
                       Explore Now
-                    </button>
-                  )}
-                </div>
-
-                {item.hasForm && (
-                  <form 
-                    onSubmit={handleSubmit}
-                    className="flex-1 max-w-[400px] w-full bg-white/10 backdrop-blur-md p-6 rounded-lg"
-                  >
-                    <h3 className="text-xl font-semibold text-teal-600 mb-4">
-                      Submit Your Requirement
-                    </h3>
-                    <div className="flex flex-col gap-4">
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1 font-medium">
-                          Enter Product / Service name
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="What are you looking for?"
-                          value={productName}
-                          onChange={(e) => setProductName(e.target.value)}
-                          required
-                          className="w-full px-4 py-2 border border-gray-300 rounded focus:border-blue-600 focus:outline-none bg-white"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1 font-medium">
-                          Enter your mobile
-                        </label>
-                        <div className="flex">
-                          <span className="flex items-center px-3 bg-gray-100 border border-r-0 border-gray-300 rounded-l text-teal-600 font-medium">
-                            🇮🇳 +91
-                          </span>
-                          <input
-                            type="tel"
-                            placeholder="Enter your mobile number"
-                            value={mobileNumber}
-                            onChange={(e) => setMobileNumber(e.target.value)}
-                            required
-                            className="flex-1 px-4 py-2 border border-gray-300 rounded-r focus:border-blue-600 focus:outline-none bg-white"
-                          />
-                        </div>
-                      </div>
-                      <button
-                        type="submit"
-                        className="w-full bg-teal-600 hover:bg-teal-700 text-white py-3 font-semibold rounded-lg transition-all hover:-translate-y-0.5 hover:shadow-lg"
-                      >
-                        Submit Requirement
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
+                    </a>
+                  </div>
+                </>
+              )}
             </div>
           ))}
         </div>
 
         <button
-          onClick={prevSlide}
-          className="absolute top-1/2 left-4 md:left-8 -translate-y-1/2 bg-white/90 hover:bg-white w-10 h-10 md:w-14 md:h-14 rounded-full flex items-center justify-center transition-all hover:scale-110 shadow-lg"
+          aria-label="Previous slide"
+          onClick={() => setCurrentSlide((currentSlide - 1 + carouselItems.length) % carouselItems.length)}
+          className="absolute bottom-4 left-4 sm:bottom-auto sm:top-1/2 md:left-8 sm:-translate-y-1/2 bg-white/90 hover:bg-white w-10 h-10 md:w-14 md:h-14 rounded-full flex items-center justify-center transition-all hover:scale-110 shadow-lg"
         >
           <ChevronLeft className="w-5 h-5 md:w-7 md:h-7 text-gray-800" />
         </button>
         <button
-          onClick={nextSlide}
-          className="absolute top-1/2 right-4 md:right-8 -translate-y-1/2 bg-white/90 hover:bg-white w-10 h-10 md:w-14 md:h-14 rounded-full flex items-center justify-center transition-all hover:scale-110 shadow-lg"
+          aria-label="Next slide"
+          onClick={() => setCurrentSlide((currentSlide + 1) % carouselItems.length)}
+          className="absolute bottom-4 right-4 sm:bottom-auto sm:top-1/2 md:right-8 sm:-translate-y-1/2 bg-white/90 hover:bg-white w-10 h-10 md:w-14 md:h-14 rounded-full flex items-center justify-center transition-all hover:scale-110 shadow-lg"
         >
           <ChevronRight className="w-5 h-5 md:w-7 md:h-7 text-gray-800" />
         </button>
 
-        <div className="absolute bottom-6 md:bottom-10 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-black/40 px-4 py-2 rounded-full backdrop-blur-sm">
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-black/40 px-4 py-2 rounded-full backdrop-blur-sm">
           {carouselItems.map((_, idx) => (
             <button
               key={idx}
-              onClick={() => goToSlide(idx)}
+              aria-label={`Go to slide ${idx + 1}`}
+              aria-current={idx === currentSlide ? 'true' : undefined}
+              onClick={() => setCurrentSlide(idx)}
               className="flex items-center justify-center w-4 h-4"
             >
               {idx === currentSlide ? (
@@ -379,7 +283,7 @@ export default function Home() {
               )}
             </button>
           ))}
-          <span className="text-white text-sm ml-2 pl-2 border-l border-white/30 font-medium">
+          <span className="whitespace-nowrap text-white text-sm ml-2 pl-2 border-l border-white/30 font-medium">
             {currentSlide + 1} / {carouselItems.length}
           </span>
         </div>
@@ -393,13 +297,13 @@ export default function Home() {
       </div>
 
       {/* CATEGORY ICON GRID - INDIVIDUAL SIZE CONTROL */}
-      <div className="px-4 sm:px-6 lg:px-12 py-16 bg-white">
-        <h2 className="text-3xl md:text-4xl font-bold text-center mb-16 text-blue-600">
+      <div id="browse-categories" className="scroll-mt-14 px-4 sm:px-6 lg:px-12 pb-16 bg-white">
+        <h2 className={`${styles.categoryHeading} text-3xl md:text-4xl font-bold text-center text-blue-600`}>
           Browse Categories
         </h2>
         
         {/* Grid layout: 6 icons per row on desktop */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-6 max-w-[1600px] mx-auto justify-items-center items-center">
+        <div className="grid grid-cols-[repeat(var(--columns),minmax(0,1fr))] gap-4 md:gap-6 max-w-[1600px] mx-auto justify-items-center items-center">
           {iconCategories.map((cat, idx) => (
             <div
               key={idx}
@@ -487,113 +391,32 @@ export default function Home() {
         </div>
       </div>
 
-      {/* REQUIREMENT SECTION */}
-      <div className="bg-gray-100 p-6 md:p-8">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-          
-          <div>
-            <h2 className="text-3xl md:text-4xl font-medium leading-tight mb-8">
-              Get <b>free</b> quotes from <br /> multiple sellers
+      <section className="bg-[#eef0f1] px-3 py-10 sm:px-8 lg:py-14">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 lg:grid-cols-2 xl:gap-16">
+          <div className="text-center text-gray-900">
+            <h2 className="mb-8 text-[clamp(24px,8vw,30px)] font-medium leading-tight md:text-4xl">
+              Get <strong>free</strong> quotes from <br /> multiple sellers
             </h2>
 
-            <div className="grid grid-cols-3 gap-4 mt-4">
-              <div className="text-center">
-                <div className="w-20 h-20 mx-auto relative">
-                  <Image
-                    src="/icons/paperplane.png"
-                    alt="icon"
-                    fill
-                    className="object-contain"
-                  />
-                </div>
-                <p className="mt-2 text-sm">Tell us what</p>
-                <p className="font-semibold">You Need</p>
-              </div>
-
-              <div className="text-center">
-                <div className="w-20 h-20 mx-auto relative">
-                  <Image
-                    src="/icons/message.png"
-                    alt="icon"
-                    fill
-                    className="object-contain"
-                  />
-                </div>
-                <p className="mt-2 text-sm">Receive free quotes</p>
-                <p className="font-semibold">from sellers</p>
-              </div>
-
-              <div className="text-center">
-                <div className="w-20 h-20 mx-auto relative">
-                  <Image
-                    src="/icons/handshake.png"
-                    alt="icon"
-                    fill
-                    className="object-contain"
-                  />
-                </div>
-                <p className="mt-2 text-sm">Seal the</p>
-                <p className="font-semibold">Deal</p>
-              </div>
-            </div>
+            <ol className="mx-auto grid max-w-xl grid-cols-3 gap-2 sm:gap-4">
+              {quoteSteps.map(({ icon: Icon, description, emphasis }) => (
+                <li key={emphasis}>
+                  <div className="mx-auto mb-3 flex size-16 items-center justify-center rounded-full bg-white text-teal-700 sm:size-20">
+                    <Icon aria-hidden="true" className="size-8 sm:size-10" strokeWidth={1.75} />
+                  </div>
+                  <p className="text-sm">{description}</p>
+                  <p className="font-semibold">{emphasis}</p>
+                </li>
+              ))}
+            </ol>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold mb-4">
-              Tell us your Requirement
-            </h3>
-
-            <input
-              type="text"
-              placeholder="Enter Product / Service name"
-              className="w-full px-4 py-2 mb-4 border border-gray-300 rounded bg-white focus:border-blue-600 focus:outline-none"
-            />
-
-            <div className="flex mb-4">
-              <input
-                type="text"
-                value="+91"
-                readOnly
-                className="w-20 px-4 py-2 border border-gray-300 rounded-l bg-gray-100 text-center"
-              />
-              <input
-                type="tel"
-                placeholder="Enter your mobile"
-                className="flex-1 px-4 py-2 border border-l-0 border-gray-300 rounded-r bg-white focus:border-blue-600 focus:outline-none"
-              />
-            </div>
-
-            <button className="bg-teal-700 hover:bg-teal-800 text-white px-6 py-2 rounded text-lg font-medium transition-colors">
-              Submit Requirement
-            </button>
-          </div>
+          <RequirementForm />
         </div>
-      </div>
+      </section>
 
-      {/* BRANDS & FEATURES SECTION */}
+      {/* FEATURES SECTION */}
       <div className="w-full bg-white mt-8">
-        
-        <div className="px-6 py-8">
-          <h2 className="text-2xl font-semibold mb-6">
-            Explore products from Premium Brands
-          </h2>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 justify-items-center">
-            {brands.map((logo, index) => (
-              <div key={index} className="w-[130px] h-[60px] relative">
-                <Image
-                  src={`/brands/${logo}`}
-                  alt="brand"
-                  fill
-                  className="object-contain"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="w-full h-0.5 bg-gray-200 my-4" />
-
         <div className="px-6 py-8">
           <h2 className="text-2xl font-semibold mb-8">
             More for You

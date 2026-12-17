@@ -194,8 +194,6 @@ const pastSearches: PastSearchGroup[] = [
   ]},
 ];
 
-const brands = ["hyundai.png", "sany.png", "atlascopco.png", "canon.png", "jaquar.png", "abb.png", "airtel.png", "bharatbenz.png", "cummins.png", "stanley.png", "bosch.png"];
-
 const commonServices = [
   { name: "Accounting Software", active: true },
   { name: "Logistic Services", active: false },
@@ -1452,27 +1450,6 @@ export default function MarineKmartDashboard() {
                 >
                   View All Categories
                 </button>
-              </div>
-            </div>
-
-            {/* Premium Brands */}
-            <div className="w-full bg-white mt-8 py-8 mb-16">
-              <div className="w-full px-6">
-                <h2 className="text-2xl font-bold mb-6 text-gray-800 font-sans">
-                  Explore products from Premium Brands
-                </h2>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 justify-items-center">
-                  {brands.map((logo, index) => (
-                    <div key={index} className="w-32 h-16 relative grayscale hover:grayscale-0 transition-all duration-300">
-                      <Image
-                        src={`/brands/${logo}`}
-                        alt="brand"
-                        fill
-                        className="object-contain"
-                      />
-                    </div>
-                  ))}
-                </div>
               </div>
             </div>
           </>

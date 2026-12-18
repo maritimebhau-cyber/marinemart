@@ -30,7 +30,7 @@ export function useWorkspace() {
 }
 
 function Login({ onLogin }: { onLogin: () => Promise<void> }) {
-  const [owner, setOwner] = useState(false);
+  const [owner, setOwner] = useState(true);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   return (
@@ -40,7 +40,7 @@ function Login({ onLogin }: { onLogin: () => Promise<void> }) {
           <Anchor className="text-teal-700" /> MarineMart
         </Link>
         <h1 className="mb-2 mt-8 text-2xl font-bold">Admin sign in</h1>
-        <p className="mb-6 text-sm text-slate-600">{owner ? 'Use the admin key configured on this server.' : 'Use the email and password assigned to your staff account.'}</p>
+        <p className="mb-6 text-sm text-slate-600">{owner ? 'Sign in with the administrator username and password.' : 'Use the email and password assigned to your staff account.'}</p>
         <form className="space-y-5" onSubmit={async event => {
           event.preventDefault();
           const body = Object.fromEntries(new FormData(event.currentTarget));
@@ -52,13 +52,15 @@ function Login({ onLogin }: { onLogin: () => Promise<void> }) {
           } catch { setMessage('Could not connect. Try again.'); }
           finally { setBusy(false); }
         }}>
-          {!owner && <label className="mm-field">Email address<input type="email" autoComplete="username" name="email" required /></label>}
-          <label className="mm-field">{owner ? 'Admin key' : 'Password'}<input key={String(owner)} name="password" type="password" autoComplete="current-password" required /></label>
+          {owner
+            ? <label className="mm-field">Username<input autoComplete="username" name="username" required /></label>
+            : <label className="mm-field">Email address<input type="email" autoComplete="username" name="email" required /></label>}
+          <label className="mm-field">Password<input key={String(owner)} name="password" type="password" autoComplete="current-password" required /></label>
           {message && <p role="alert" className="text-sm text-red-700">{message}</p>}
           <button disabled={busy} type="submit" className="mm-primary w-full">Sign in <ArrowRight size={16} /></button>
         </form>
         <button className="mt-6 text-sm font-semibold text-teal-700 hover:underline" onClick={() => { setOwner(!owner); setMessage(''); }}>
-          {owner ? 'Use staff sign-in' : 'Sign in with admin key'}
+          {owner ? 'Use staff sign-in' : 'Sign in as administrator'}
         </button>
       </div>
     </div>

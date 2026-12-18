@@ -29,8 +29,9 @@ There is no duration limit. Use a video codec supported by the intended browsers
 
 ### Server configuration
 
-- Set `MARINEMART_ADMIN_KEY` to a long random secret on the server. Enter it in
-  the editor to save changes. The demo admin login does not authorize writes.
+- Set `MARINEMART_ADMIN_KEY` to a long random secret on the server. The owner
+  signs in with username `admin` and this password. Keep the key private; it is
+  also used to sign admin sessions and authorize category media changes.
   Without a key, only localhost origins in development can save. Keep a
   keyless development server bound to the loopback interface.
 - Run the app on one Node server with persistent writable storage. Set

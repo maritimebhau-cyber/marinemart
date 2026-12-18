@@ -3,8 +3,9 @@
 import Image from 'next/image';
 import Boat from '../../../public/images/boat.png';
 import { useState } from 'react';
-import Link from 'next/link'
-
+import Link from 'next/link';
+import { ChartLine, ChevronDown, CirclePercent, CircleSlash, FileText, Gift, LayoutGrid } from 'lucide-react';
+import { marineCategories } from '../Home/marineCategories';
 
 // SVG Flag Components for better desktop visibility
 const FlagIcon = ({ countryCode }: { countryCode: string }) => {
@@ -165,272 +166,182 @@ const countries = [
   { code: 'NZ', name: 'New Zealand', dialCode: '+64' },
 ];
 
-export default function HomePage() {
+const stats = [
+  { value: marineCategories.length, label: 'Marine Categories', icon: LayoutGrid },
+  { value: 'Free', label: 'Listing', icon: Gift },
+  { value: 'Zero', label: 'Commission', icon: CirclePercent },
+];
+
+const benefits = [
+  { title: 'Grow your Business', description: 'Sell to buyers anytime, anywhere', icon: ChartLine },
+  { title: 'Zero Cost', description: 'No commission or transaction fee', icon: CircleSlash },
+  { title: 'Manage your Business Better', description: 'Lead management and other features', icon: FileText },
+];
+
+const steps = [
+  { title: 'Create Account', description: 'Add your name and phone number or email to get started.' },
+  { title: 'Add Business', description: 'Add name, address and email of your company or business.' },
+  { title: 'Add Products / Services', description: 'Minimum 3 listings needed. Vessel supplies, repair, crewing, legal and more.' },
+];
+
+export default function SellerPage() {
+  return (
+    <div className="min-h-[calc(100svh-3.5rem)] bg-[#f4f5f6] px-4 py-6 text-[#191919] sm:px-[4.5%] sm:py-8">
+      <div className="mx-auto max-w-7xl space-y-8 lg:space-y-10">
+        <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_38%] lg:gap-[4%]">
+          <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center sm:gap-8 lg:mt-4 lg:items-start lg:justify-start lg:gap-[min(4.5vw,4rem)]">
+            <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden sm:size-40 lg:mt-3">
+              <Image
+                src={Boat}
+                alt=""
+                className="h-auto w-[205%] max-w-none shrink-0"
+                sizes="(min-width: 640px) 328px, 197px"
+                priority
+              />
+            </div>
+
+            <div className="text-center sm:text-left">
+              <h1 className="max-w-[390px] text-[clamp(21px,6.5vw,24px)] font-bold leading-tight sm:text-[27px] lg:text-[clamp(24px,2.4vw,28px)]">
+                Sell Free on MarineMart, the Global Marine Marketplace
+              </h1>
+              <dl className="mt-6 flex justify-center gap-6 text-center sm:justify-start sm:gap-[34px]">
+                {stats.map(({ value, label, icon: Icon }) => (
+                  <div key={label} className="flex flex-col-reverse items-center">
+                    <dt className="text-xs leading-[18px] text-gray-600">{label}</dt>
+                    <dd className="text-[19px] font-bold leading-6">
+                      <Icon aria-hidden="true" className="mx-auto mb-3 size-9 text-blue-600" strokeWidth={1.75} />
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+
+          <SellerRegistration />
+        </section>
+
+        <section className="grid gap-6 lg:grid-cols-[1fr_1.94fr]">
+          <div className="rounded-xl bg-white p-5 lg:min-h-[244px]">
+            <h2 className="mb-[18px] text-[19px] font-bold leading-[26px]">Sell on MarineMart</h2>
+            <ul className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+              {benefits.map(({ title, description, icon: Icon }) => (
+                <li key={title} className="flex items-start gap-3">
+                  <Icon aria-hidden="true" className="size-[26px] shrink-0 text-blue-600" strokeWidth={1.6} />
+                  <div>
+                    <h3 className="text-sm text-blue-600">{title}</h3>
+                    <p className="text-xs leading-[17px] text-gray-600">{description}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h2 className="mb-3.5 text-balance text-[19px] font-bold leading-[26px]">Get a free listing in 3 simple steps</h2>
+            <ol className="grid gap-3.5 text-center sm:grid-cols-3">
+              {steps.map(({ title, description }, index) => (
+                <li key={title} className="rounded-lg border border-gray-200 bg-white px-3 py-[19px]">
+                  <span className="mx-auto mb-2.5 grid size-9 place-items-center rounded-full bg-indigo-900 font-bold text-white">
+                    {index + 1}
+                  </span>
+                  <h3 className="mb-1 font-semibold leading-[22px] text-indigo-800 lg:text-[clamp(14px,1.4vw,16px)]">{title}</h3>
+                  <p className="mx-auto max-w-[180px] text-xs leading-[18px] text-gray-600">{description}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function SellerRegistration() {
   const [selectedCountry, setSelectedCountry] = useState(countries[0]);
   const [isOpen, setIsOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
-
   const displayedCountries = showAll ? countries : countries.slice(0, 5);
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="mx-auto w-full max-w-md rounded-xl bg-white p-4 sm:p-[22px] lg:max-w-none">
+      <h2 className="mb-[9px] text-[19px] font-bold leading-[26px]">Free Registration / Sign In</h2>
 
-      {/* TOP SECTION */}
-      <section className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-        {/* IMAGE */}
-        <div className="flex justify-center lg:justify-start">
-          <Image
-            src={Boat}
-            alt="Seller Top Image"
-            className="w-full max-w-xs h-auto"
-            priority
+      <div
+        className="relative"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setIsOpen(false);
+        }}
+      >
+        <div className="flex h-[42px] overflow-hidden rounded-md border border-gray-300 focus-within:border-teal-700">
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-label={`Country code: ${selectedCountry.name} ${selectedCountry.dialCode}`}
+            onClick={() => setIsOpen(!isOpen)}
+            className="flex w-24 shrink-0 items-center justify-between border-r border-gray-300 bg-gray-100 pl-3 text-[13px] hover:bg-gray-200"
+          >
+            {selectedCountry.code} {selectedCountry.dialCode}
+            <ChevronDown aria-hidden="true" className="size-4" />
+          </button>
+          <input
+            type="tel"
+            autoComplete="tel-national"
+            aria-label="Mobile number"
+            placeholder="Enter mobile number"
+            className="min-w-0 flex-1 px-3 text-base outline-none placeholder:text-[13px] placeholder:text-neutral-500 sm:text-[13px]"
+            maxLength={10}
           />
         </div>
 
-        {/* CENTER CONTENT */}
-        <div className="space-y-6 flex flex-col justify-center">
-          <h1 className="text-2xl font-semibold text-gray-900 leading-tight">
-            <span className="font-bold">Sell for free</span> on India's largest online B2B marketplace
-          </h1>
-
-          <div className="flex flex-col md:flex-row gap-6">
-            <Stat value="21.9 crore+" label="Buyers" icon="chart" />
-            <Stat value="86 lakh+" label="Suppliers" icon="rupee" />
-            <Stat value="12.4 crore+" label="Products & Services" icon="box" />
+        {isOpen && (
+          <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-md border border-gray-200 bg-white shadow-lg">
+            {displayedCountries.map((country) => (
+              <button
+                key={country.code}
+                type="button"
+                onClick={() => {
+                  setSelectedCountry(country);
+                  setIsOpen(false);
+                }}
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-gray-50"
+              >
+                <FlagIcon countryCode={country.code} />
+                <span className="text-gray-700">{country.name}</span>
+                <span className="ml-auto text-gray-500">{country.dialCode}</span>
+              </button>
+            ))}
+            {!showAll && countries.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className="w-full border-t border-gray-100 px-4 py-2 text-right text-sm text-gray-500 hover:text-gray-700"
+              >
+                Show More
+              </button>
+            )}
           </div>
-        </div>
-
-        {/* LOGIN CARD */}
-        <div className="bg-gray-100 rounded-lg p-5 relative">
-          <h2 className="text-lg font-semibold mb-4 text-gray-800">
-            Free Registration/Sign In
-          </h2>
-
-          <div className="border border-teal-500 rounded flex items-center bg-white overflow-hidden relative z-10">
-            <button 
-              onClick={() => setIsOpen(!isOpen)}
-              className="flex items-center gap-2 px-3 py-2 border-r border-gray-300 bg-gray-50 hover:bg-gray-100 transition-colors"
-            >
-              <FlagIcon countryCode={selectedCountry.code} />
-              <span className="text-xs text-gray-500">▼</span>
-            </button>
-            <span className="px-3 text-gray-700 text-sm font-medium">{selectedCountry.dialCode}</span>
-            <input
-              type="tel"
-              placeholder="Enter 10 digit mobile number"
-              className="w-full outline-none text-gray-700 text-sm py-2 pr-3"
-              maxLength={10}
-            />
-          </div>
-
-          {/* Country Dropdown */}
-          {isOpen && (
-            <div className="absolute left-5 right-5 top-[88px] bg-white border border-gray-200 rounded shadow-lg z-20 max-h-60 overflow-y-auto">
-              {displayedCountries.map((country) => (
-                <button
-                  key={country.code}
-                  onClick={() => {
-                    setSelectedCountry(country);
-                    setIsOpen(false);
-                  }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 text-left text-sm"
-                >
-                  <FlagIcon countryCode={country.code} />
-                  <span className="text-gray-700">{country.name}</span>
-                  <span className="text-gray-500 ml-auto">{country.dialCode}</span>
-                </button>
-              ))}
-              {!showAll && countries.length > 5 && (
-                <button
-                  onClick={() => setShowAll(true)}
-                  className="w-full text-right px-4 py-2 text-sm text-gray-500 hover:text-gray-700 border-t border-gray-100"
-                >
-                  Show More
-                </button>
-              )}
-            </div>
-          )}
-<Link href="/sellerdashboard/gstverifyform">
-            <button className="w-full mt-3 bg-teal-500 hover:bg-teal-600 text-white py-2.5 rounded text-sm font-semibold flex items-center justify-center gap-2">
-              Start Selling
-              <span>→</span>
-            </button>
-          </Link>
-        </div>
-      </section>
-
-      {/* SELL ON PLATFORM */}
-      <section className="max-w-7xl mx-auto px-4 pb-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-        {/* LEFT INFO */}
-        <div className="bg-gray-50 rounded-lg p-5">
-          <h2 className="text-lg font-semibold text-gray-800 mb-5">Sell on IndiaMART</h2>
-          <div className="space-y-5">
-            <Info title="Grow your Business" desc="Sell to buyers anytime, anywhere" icon="chart" />
-            <Info title="Zero Cost" desc="No commission or transaction fee" icon="rupee" />
-            <Info
-              title="Manage your Business Better"
-              desc="Lead Management System & other features"
-              icon="hands"
-            />
-          </div>
-        </div>
-
-        {/* STEPS */}
-        <div className="lg:col-span-2">
-          <h2 className="text-lg font-semibold mb-6 text-gray-800">
-            Get a free listing in 3 simple steps:
-          </h2>
-
-          <div className="relative bg-gray-100 rounded-lg overflow-hidden">
-            {/* Background diagonal stripes */}
-            <div className="absolute inset-0 flex">
-              <div className="w-1/3 bg-gray-100"></div>
-              <div className="w-1/3 bg-white transform -skew-x-12 origin-top-left translate-x-6"></div>
-              <div className="w-1/3 bg-gray-50 transform -skew-x-12 origin-top-left translate-x-6"></div>
-            </div>
-
-            <div className="relative p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Step
-                step="1"
-                title="Create Account"
-                desc="Add your name and phone number to get started"
-                icon="edit"
-              />
-              <Step
-                step="2"
-                title="Add Business"
-                desc="Add name, address & e-mail of your company, store/ business."
-                icon="location"
-              />
-              <Step
-                step="3"
-                title="Add Products/ Services"
-                desc="Minimum 3 products/ services needed for your free listing page."
-                icon="store"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-/* ---------- COMPONENTS ---------- */
-
-function Stat({ value, label, icon }: { value: string; label: string; icon: string }) {
-  const iconSvg = {
-    chart: (
-      <svg className="w-12 h-12 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-        <path d="M3 3v18h18" />
-        <path d="M7 14l4-4 3 3 5-6" />
-        <path d="M17 4v6h-6" />
-      </svg>
-    ),
-    rupee: (
-      <svg className="w-12 h-12 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M8 7h6M8 11h6M8 15h6M9 7l3 3-3 3" />
-      </svg>
-    ),
-    box: (
-      <svg className="w-12 h-12 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-        <path d="M12 2L2 7l10 5 10-5-10-5z" />
-        <path d="M2 17l10 5 10-5" />
-        <path d="M2 12l10 5 10-5" />
-        <path d="M12 12v10" />
-      </svg>
-    ),
-  };
-
-  return (
-    <div className="text-center">
-      <div className="flex justify-center mb-1">{iconSvg[icon as keyof typeof iconSvg]}</div>
-      <p className="text-lg font-bold text-gray-900">{value}</p>
-      <p className="text-xs text-gray-600">{label}</p>
-    </div>
-  );
-}
-
-function Info({ title, desc, icon }: { title: string; desc: string; icon: string }) {
-  const iconSvg = {
-    chart: (
-      <svg className="w-8 h-8 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-        <path d="M3 3v18h18" />
-        <path d="M7 14l4-4 3 3 5-6" />
-        <path d="M17 4v6h-6" />
-      </svg>
-    ),
-    rupee: (
-      <svg className="w-8 h-8 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M8 7h6M8 11h6M8 15h6M9 7l3 3-3 3" />
-      </svg>
-    ),
-    hands: (
-      <svg className="w-8 h-8 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-        <path d="M12 2a3 3 0 0 0-3 3v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3V5a3 3 0 0 0-3-3z" />
-        <path d="M12 11v6" />
-        <path d="M9 14h6" />
-      </svg>
-    ),
-  };
-
-  return (
-    <div className="flex items-start gap-3">
-      <div className="flex-shrink-0">{iconSvg[icon as keyof typeof iconSvg]}</div>
-      <div>
-        <h3 className="text-blue-600 font-semibold text-sm">{title}</h3>
-        <p className="text-xs text-gray-600">{desc}</p>
+        )}
       </div>
-    </div>
-  );
-}
 
-function Step({
-  step,
-  title,
-  desc,
-  icon,
-}: {
-  step: string;
-  title: string;
-  desc: string;
-  icon: string;
-}) {
-  const iconSvg = {
-    edit: (
-      <svg className="w-5 h-5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-      </svg>
-    ),
-    location: (
-      <svg className="w-5 h-5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-        <circle cx="12" cy="10" r="3" />
-      </svg>
-    ),
-    store: (
-      <svg className="w-5 h-5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-        <polyline points="9 22 9 12 15 12 15 22" />
-      </svg>
-    ),
-  };
-
-  return (
-    <div className="text-center">
-      <div className="w-12 h-12 mx-auto mb-2 rounded-full border border-blue-600 flex items-center justify-center bg-white relative">
-        <span className="absolute -top-1 -left-1 w-4 h-4 bg-blue-600 text-white rounded-full text-[10px] flex items-center justify-center font-bold">
-          {step}
-        </span>
-        {iconSvg[icon as keyof typeof iconSvg]}
-      </div>
-      <h3 className="text-blue-600 font-semibold text-sm">{title}</h3>
-      <p className="text-xs text-gray-600 mt-1 leading-relaxed">{desc}</p>
+      <p className="py-2 text-center text-[13px] font-bold leading-5 text-gray-600">OR</p>
+      <input
+        type="email"
+        autoComplete="email"
+        aria-label="Email address"
+        placeholder="Enter your email"
+        className="h-[42px] w-full rounded-md border border-gray-300 px-3 text-base outline-none placeholder:text-[13px] placeholder:text-neutral-500 focus:border-teal-700 sm:text-[13px]"
+      />
+      <Link
+        href="/sellerdashboard/gstverifyform"
+        className="mt-[9px] flex h-[42px] items-center justify-center gap-1 rounded-md bg-teal-700 text-sm font-bold text-white hover:bg-teal-800"
+      >
+        Start Selling <span aria-hidden="true">→</span>
+      </Link>
+      <p className="mt-[9px] text-center text-[11.5px] leading-[17px] text-gray-600">No commission · Free listing</p>
     </div>
   );
 }

@@ -239,7 +239,7 @@ const Header = ({ currentPage, setPage, notificationCount }: HeaderProps) => (
           M
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-red-700 font-bold text-2xl">IndiaMART</span>
+          <span className="text-red-700 font-bold text-2xl">MarineMart</span>
           <span className="text-slate-300">|</span>
           <span className="text-orange-600 font-bold text-xl">DealHub</span>
         </div>

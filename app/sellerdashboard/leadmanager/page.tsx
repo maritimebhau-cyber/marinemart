@@ -72,7 +72,7 @@ const CHAT_DATA: ChatItem[] = [
     id: '5',
     companyName: 'Ratan Ecom Solutions',
     location: 'Lucknow, Uttar Pradesh',
-    message: 'Please find my catalog link: https://www.indiamart.com/ratan',
+    message: 'Which products would you like to see in our MarineMart catalog?',
     unreadCount: 2,
     date: '19/2/26',
     avatarUrl: 'https://placehold.co/48/d1d5db/6b7280?text=R',
@@ -233,7 +233,7 @@ export default function MessagesPage() {
                 Welcome, <span className="text-[#00a699]">Ritik</span>
               </h2>
               <p className="text-base text-gray-600 mb-12">
-                Connect With Suppliers Seamlessly On IndiaMART
+                Connect With Suppliers Seamlessly On MarineMart
               </p>
 
               <div className="relative w-80 h-80">

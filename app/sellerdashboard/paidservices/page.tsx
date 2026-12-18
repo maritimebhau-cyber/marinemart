@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Head from 'next/head';
+import Image from 'next/image';
 import { 
   Check, 
   X, 
@@ -13,7 +14,6 @@ import {
   LayoutGrid, 
   Headphones, 
   PhoneCall, 
-  Play 
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -112,7 +112,7 @@ const FEATURES = [
   {
     icon: Headphones,
     title: 'Dedicated Account Manager',
-    description: 'Get 24x7 priority support from a specialist to maximize your IndiaMART success.',
+    description: 'Get 24x7 priority support from a specialist to maximize your MarineMart success.',
   },
   {
     icon: PhoneCall,
@@ -121,22 +121,16 @@ const FEATURES = [
   },
 ];
 
-const SUCCESS_STORIES = [
+const sellerGuides = [
   {
-    id: 1,
-    thumbnail: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&h=400&fit=crop',
-    name: 'Danish Warsi',
-    company: 'Dua Metal',
-    location: 'Uttar Pradesh',
-    testimonial: 'Partnering with IndiaMART boosted our growth by 30%, helping us reach new markets. Quality, innovation, and customer trust drive our success.',
+    title: 'Make your listings easier to find',
+    image: '/images/categories/cat-27-0.jpg',
+    description: 'Choose a MarineMart category and include the manufacturer, model and part number in each equipment listing.',
   },
   {
-    id: 2,
-    thumbnail: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&h=400&fit=crop',
-    name: 'Madhavi Kadam',
-    company: 'Robust Enterprises',
-    location: 'Pune',
-    testimonial: 'I have been associated with IndiaMART for 5 years now. And today, 95% of my business happens through IndiaMART only.',
+    title: 'Respond to service enquiries',
+    image: '/images/categories/cat-1-0.jpg',
+    description: 'Check the port and service dates before quoting. List labour, travel and materials separately so the buyer can compare costs.',
   },
 ];
 
@@ -254,31 +248,6 @@ const FeatureCard = ({ icon: Icon, title, description }: typeof FEATURES[0]) => 
   </div>
 );
 
-const SuccessStoryCard = ({ thumbnail, name, company, location, testimonial }: typeof SUCCESS_STORIES[0]) => (
-  <div className="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 flex flex-col h-full">
-    {/* Video Thumbnail */}
-    <div className="relative group cursor-pointer bg-gray-900">
-      <img 
-        src={thumbnail} 
-        alt={name}
-        className="w-full h-64 object-cover opacity-90 group-hover:opacity-75 transition-opacity"
-      />
-      <div className="absolute inset-0 flex items-center justify-center">
-        <div className="w-16 h-16 bg-red-500 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-          <Play className="w-7 h-7 text-white ml-1" fill="white" />
-        </div>
-      </div>
-    </div>
-    
-    {/* Content */}
-    <div className="p-6 flex-1 flex flex-col">
-      <h3 className="text-xl font-bold text-gray-900 mb-1">{name}</h3>
-      <p className="text-blue-600 text-sm mb-4">{company}, {location}</p>
-      <p className="text-gray-600 text-sm leading-relaxed flex-1">"{testimonial}"</p>
-    </div>
-  </div>
-);
-
 const StickyFooter = ({ selectedPlan }: { selectedPlan: PricingPlan }) => {
   return (
     <div className="fixed bottom-0 left-0 right-0 bg-teal-100 border-t border-teal-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] z-50 ml-[8em]  rounded-lg  mx-auto">
@@ -384,13 +353,17 @@ export default function PricingPage() {
           </div>
         </div>
 
-        {/* Success Stories Section */}
         <div className="mt-20">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2 text-center">Success Stories from Our Sellers</h2>
-          <p className="text-gray-500 text-center mb-8">See how IndiaMART has transformed businesses across India</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto items-stretch">
-            {SUCCESS_STORIES.map((story) => (
-              <SuccessStoryCard key={story.id} {...story} />
+          <h2 className="mb-8 text-center text-2xl font-bold text-gray-900">Selling on MarineMart</h2>
+          <div className="mx-auto grid max-w-5xl gap-8 md:grid-cols-2">
+            {sellerGuides.map(({ title, description, image }) => (
+              <article key={title} className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
+                <Image src={image} alt="" width={500} height={256} className="h-64 w-full object-cover" />
+                <div className="p-6">
+                  <h3 className="mb-2 text-xl font-bold text-gray-900">{title}</h3>
+                  <p className="text-sm leading-relaxed text-gray-600">{description}</p>
+                </div>
+              </article>
             ))}
           </div>
         </div>

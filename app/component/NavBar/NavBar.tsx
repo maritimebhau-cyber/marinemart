@@ -31,8 +31,7 @@ import {
   Folder,
   FilePlus,
   AlertCircle,
-  Mail,
-  Phone,
+  Ticket,
   GraduationCap,
   ChevronRight,
   Bell,
@@ -74,47 +73,39 @@ const CustomerSupportMenu: React.FC<{ onClose: () => void }> = ({ onClose }) => 
       </div>
 
       <div className="py-1">
-        <Link href="/buying" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
+        <Link href="/#get-quotes" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
           <ShoppingCart className="w-4 h-4 sm:w-[1.1rem] sm:h-[1.1rem] text-teal-600 mr-3 flex-shrink-0" />
           <span className="text-xs sm:text-sm text-gray-900">For Buying</span>
         </Link>
 
-        <Link href="/selling" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
+        <Link href="/component/seller" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
           <Store className="w-4 h-4 sm:w-[1.1rem] sm:h-[1.1rem] text-teal-600 mr-3 flex-shrink-0" />
           <span className="text-xs sm:text-sm text-gray-900">For Selling</span>
         </Link>
 
-        <Link href="/feedback" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
+        <Link href="/dashboard/mytickets" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
           <MessageCircle className="w-4 h-4 sm:w-[1.1rem] sm:h-[1.1rem] text-teal-600 mr-3 flex-shrink-0" />
           <span className="text-xs sm:text-sm text-gray-900">Share your Feedback</span>
         </Link>
 
-        <Link href="/complaint" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
+        <Link href="/dashboard/mytickets" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
           <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5 text-teal-600 mr-3 flex-shrink-0" />
           <span className="text-xs sm:text-sm text-gray-900">Raise a Complaint</span>
         </Link>
 
-        <div className="flex items-start px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors">
-          <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-teal-600 mr-3 mt-0.5 flex-shrink-0" />
-          <div className="min-w-0">
-            <p className="text-xs sm:text-sm text-gray-900 font-medium">Email us on</p>
-            <p className="text-xs sm:text-sm text-gray-900 truncate">customercare@indiamart.com</p>
-          </div>
-        </div>
+        <Link href="/dashboard/mytickets" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
+          <Ticket className="w-4 h-4 sm:w-5 sm:h-5 text-teal-600 mr-3 flex-shrink-0" />
+          <span className="text-xs sm:text-sm text-gray-900">MarineMart support tickets</span>
+        </Link>
 
-        <div className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors">
-          <Phone className="w-4 h-4 sm:w-5 sm:h-5 text-teal-600 mr-3 flex-shrink-0" />
-          <span className="text-xs sm:text-sm text-gray-900">Call us at 096-9696-9696</span>
-        </div>
-
-        <Link href="/chat" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
+        <Link href="/component/messages" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
           <MessageSquare className="w-4 h-4 sm:w-[1.1rem] sm:h-[1.1rem] text-teal-600 mr-3 flex-shrink-0" />
           <span className="text-xs sm:text-sm text-gray-900">Chat With us</span>
         </Link>
 
-        <Link href="/seller-academy" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
+        <Link href="/component/seller#listing-steps" className="flex items-center px-4 sm:px-5 py-2.5 sm:py-3 hover:bg-gray-50 transition-colors" onClick={onClose}>
           <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5 text-teal-600 mr-3 flex-shrink-0" />
-          <span className="text-xs sm:text-sm text-gray-900">Seller Academy</span>
+          <span className="text-xs sm:text-sm text-gray-900">How to start selling</span>
         </Link>
       </div>
     </div>
@@ -407,7 +398,7 @@ export default function Navbar() {
   };
 
   const BrandLogo = ({ className = "" }: { className?: string }) => (
-    <Link href={isSellerPage ? "/dashboard/seller" : "/"} className={`flex items-center gap-2 ${className}`}>
+    <Link href="/" className={`flex items-center gap-2 ${className}`}>
       <div className="relative flex items-center justify-center flex-shrink-0">
         <div className="absolute w-7 h-7 sm:w-8 sm:h-8 bg-white rounded-lg"></div>
         <img
@@ -421,7 +412,7 @@ export default function Navbar() {
         />
       </div>
       <h1 className="font-bold text-white text-lg sm:text-xl lg:text-2xl tracking-tight whitespace-nowrap hover:opacity-90 transition-opacity drop-shadow-md">
-        marinemart
+        MarineMart
       </h1>
     </Link>
   );
@@ -449,7 +440,7 @@ export default function Navbar() {
               Sign In
             </button>
             <p className="text-xs text-gray-600 mt-3 text-center">
-              New to IndiaMART?{' '}
+              New to MarineMart?{' '}
               <Link href="/join" className="text-blue-600 font-medium underline">
                 Join Now
               </Link>
@@ -496,7 +487,7 @@ export default function Navbar() {
           </nav>
 
           <div className="border-t border-gray-200 px-4 py-3">
-            <h3 className="text-gray-900 font-medium text-sm">Ship With IndiaMART</h3>
+            <h3 className="text-gray-900 font-medium text-sm">Ship with MarineMart</h3>
             <p className="text-xs text-gray-500 mt-1">Easy booking of transport</p>
           </div>
 
@@ -612,9 +603,9 @@ export default function Navbar() {
           </div>
 
           <div className="border-t border-gray-100">
-            <Link href="/ship" className="flex flex-col px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition-colors">
+            <Link href="/component/shipwitheim" className="flex flex-col px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition-colors">
               <div className="flex items-center">
-                <span className="text-sm font-medium">Ship With IndiaMART</span>
+                <span className="text-sm font-medium">Ship with MarineMart</span>
               </div>
               <span className="text-xs text-gray-500 mt-0.5">Easy booking of transport</span>
             </Link>
@@ -778,7 +769,7 @@ export default function Navbar() {
           )}
           {isSellerPage && (
             <button className="w-full bg-white hover:bg-gray-100 text-indigo-900 font-semibold py-2.5 rounded-lg transition-colors text-sm">
-              Buy With IndiaMART
+              Buy With MarineMart
             </button>
           )}
         </div>
@@ -797,7 +788,7 @@ export default function Navbar() {
       { icon: Store, label: 'Products', href: '/seller/products' },
       // { icon: Landmark, label: 'Easy Finance', href: '/seller/finance' },
       { icon: Bell, label: 'Alerts', href: '/seller/alerts', badge: 3 },
-      { icon: HelpCircle, label: 'Help', href: '/help' },
+      { icon: HelpCircle, label: 'Help', href: '/dashboard/mytickets' },
     ] : isSignedIn ? [
       { icon: Home, label: 'Home', href: '/' },
       { icon: FileText, label: 'Post Requirement', href: '/post-requirement' },
@@ -836,7 +827,7 @@ export default function Navbar() {
                     style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))' }}
                   />
                 </div>
-                <h2 className="font-bold text-lg text-white drop-shadow-md">marinemart</h2>
+                <h2 className="font-bold text-lg text-white drop-shadow-md">MarineMart</h2>
               </div>
               <button 
                 onClick={toggleMobileMenu}
@@ -1127,7 +1118,7 @@ export default function Navbar() {
     if (isSellerPage) {
       return (
         <button className="hidden xl:block bg-white hover:bg-gray-50 text-indigo-900 font-semibold text-xs px-6 py-2.5 rounded-lg transition-colors whitespace-nowrap shadow-sm hover:shadow-md min-w-[160px]">
-          Buy With IndiaMART
+          Buy With MarineMart
         </button>
       );
     }

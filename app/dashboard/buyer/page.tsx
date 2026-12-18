@@ -261,7 +261,7 @@ export default function BuyerPage() {
       {/* ===== TOP BRANDS (AUTO CAROUSEL) ===== */}
       <section className={styles.sectionCard}>
         <h2 className={styles.sectionTitle}>
-          Top Brands on IndiaMART
+          Top Brands on MarineMart
         </h2>
 
         <div className={styles.brandCarousel}>
@@ -332,8 +332,8 @@ export default function BuyerPage() {
 
           <MoreCard
             icon={<Store />}
-            title="Sell on IndiaMART for free"
-            desc="Reach out to more than 21+ crore buyers. Sell with us."
+            title="Sell on MarineMart for free"
+            desc="List your products and services for marine buyers worldwide."
             btn="Start Selling"
             variant="green"
           />
@@ -355,57 +355,25 @@ export default function BuyerPage() {
           />
         </div>
       </section>
-      {/* ===== WHAT OUR BUYERS SAY ===== */}
-<section className={styles.sectionCard}>
-  <h2 className={styles.sectionTitle}>What Our Buyers Say</h2>
-
-  <div className={styles.testimonialGrid}>
-    {[
-      {
-        text: `IndiaMART has made it convenient for me to search for vendors of electronic appliances right from my office, saving time, cost, and manpower.`,
-        name: 'Manoj Choudhary',
-        role: 'Construction Material Contractor',
-        img: 'https://images.unsplash.com/photo-1603415526960-f7e0328f7b34',
-      },
-      {
-        text: `I have been using IndiaMART for my purchases for over 1.5 years now, as it offers the most reasonable prices along with a wide variety of products.`,
-        name: 'Rajat Arora',
-        role: 'Electronics Wholesaler',
-        img: 'https://images.unsplash.com/photo-1589571894960-20bbe2828d0a',
-        active: true,
-      },
-      {
-        text: `For my bulk requirements, I easily find suppliers who help me save around 40% on costs while delivering quality items within the guaranteed time.`,
-        name: 'Madan Gopal',
-        role: 'Disposable Items Wholesaler',
-        img: 'https://images.unsplash.com/photo-1595152772835-219674b2a8a6',
-      },
-      {
-        text: `Every month, I am able to save more than Rs 1.5 lakh by choosing IndiaMART to procure fabric for my business needs.`,
-        name: 'Jitendra Kumar',
-        role: 'Garment Manufacturer',
-        img: 'https://images.unsplash.com/photo-1607746882042-944635dfe10e',
-      },
-    ].map((item, index) => (
-      <div
-        key={index}
-        className={`${styles.testimonialCard} ${
-          item.active ? styles.activeTestimonial : ''
-        }`}
-      >
-        <p className={styles.testimonialText}>{item.text}</p>
-
-        <div className={styles.videoBox}>
-          <img src={item.img} alt={item.name} />
-          <div className={styles.playButton}>▶</div>
+      <section className={styles.sectionCard}>
+        <h2 className={styles.sectionTitle}>Buying on MarineMart</h2>
+        <div className={styles.testimonialGrid}>
+          {[
+            { title: 'Source equipment', image: 'cat-27-0', tip: 'Include the make, model and part number so suppliers can check compatibility.' },
+            { title: 'Plan repairs', image: 'cat-7-0', tip: 'Describe the fault, the vessel type and the dates when the crew can provide access.' },
+            { title: 'Order supplies', image: 'cat-8-0', tip: 'List the quantities and delivery port. Include the vessel’s arrival and departure times.' },
+            { title: 'Compare quotes', image: 'cat-12-0', tip: 'Check delivery dates, freight costs and what each supplier includes in the price.' },
+          ].map(({ title, image, tip }) => (
+            <div key={title} className={styles.testimonialCard}>
+              <div className={styles.videoBox}>
+                <Image src={`/images/categories/${image}.jpg`} alt="" fill sizes="300px" />
+              </div>
+              <h3 className={styles.buyerName}>{title}</h3>
+              <p className={styles.buyerRole}>{tip}</p>
+            </div>
+          ))}
         </div>
-
-        <h4 className={styles.buyerName}>{item.name}</h4>
-        <p className={styles.buyerRole}>{item.role}</p>
-      </div>
-    ))}
-  </div>
-</section>
+      </section>
 
     </div>
   );

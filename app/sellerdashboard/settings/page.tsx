@@ -68,17 +68,17 @@ const INITIAL_SECTIONS: Section[] = [
       { id: "buyleads_day", label: "BuyLeads / Tenders", description: "Receive latest requirements posted by the buyers between 8 AM to 9 PM.", channels: { email: false, sms: null, app: null, whatsapp: null } },
       { id: "buylead_night", label: "BuyLead Night Notifications", description: "Receive latest buylead notifications between 9 PM – 12 AM (midnight)", channels: { email: null, sms: null, app: null, whatsapp: null } },
       { id: "buylead_post_purchase", label: "BuyLead Post Purchase", description: "Email with details and contact info of the buyer whose BuyLead the seller has consumed", channels: { email: false, sms: null, app: null, whatsapp: null } },
-      { id: "ima_allocation_lapse", label: "IMA: Allocation and Lapse", description: "BuyLeads allocation and Lapse information under the IndiaMART Advantage Programme", channels: { email: false, sms: null, app: null, whatsapp: null } },
+      { id: "marinemart_allocation_lapse", label: "MarineMart Advantage lead credits", description: "Updates when your MarineMart Advantage lead credits are added or expire.", channels: { email: false, sms: null, app: null, whatsapp: null } },
       { id: "tender_alerts", label: "Tender Alerts", description: "Recommended Tenders available for your products", channels: { email: false, sms: null, app: null, whatsapp: null } },
-      { id: "tender_post_purchase", label: "Tender Post Purchase", description: "Email with details of Tenders that the seller has consumed/purchased on IndiaMART", channels: { email: false, sms: null, app: null, whatsapp: null } },
+      { id: "tender_post_purchase", label: "Tender Post Purchase", description: "Email with details of Tenders that the seller has consumed/purchased on MarineMart", channels: { email: false, sms: null, app: null, whatsapp: null } },
     ],
   },
   {
     id: "promotional",
     title: "Promotional Communication",
     rows: [
-      { id: "indiamart_new_offerings", label: "IndiaMART's New Offerings", description: "To help you grow your business with newly launched products & services.", channels: { email: true, sms: true, app: null, whatsapp: null } },
-      { id: "third_party_offers", label: "Third Party Promotional Offers", description: "Receive exclusive business offers only for IndiaMART's members.", channels: { email: false, sms: true, app: null, whatsapp: null } },
+      { id: "marinemart_new_offerings", label: "MarineMart's New Offerings", description: "To help you grow your business with newly launched products & services.", channels: { email: true, sms: true, app: null, whatsapp: null } },
+      { id: "third_party_offers", label: "Third Party Promotional Offers", description: "Receive exclusive business offers only for MarineMart's members.", channels: { email: false, sms: true, app: null, whatsapp: null } },
       { id: "business_surveys", label: "Business Surveys", description: "To participate in market research conducted by independent third parties to understand business/industry trends.", channels: { email: false, sms: null, app: null, whatsapp: null } },
     ],
   },
@@ -86,7 +86,7 @@ const INITIAL_SECTIONS: Section[] = [
     id: "service_messages",
     title: "Service Messages",
     rows: [
-      { id: "indiamart_service_messages", label: "IndiaMART Service Messages", description: "Messages about your active services & business promotion on IndiaMART.", channels: { email: true, sms: true, app: null, whatsapp: null } },
+      { id: "marinemart_service_messages", label: "MarineMart Service Messages", description: "Messages about your active services & business promotion on MarineMart.", channels: { email: true, sms: true, app: null, whatsapp: null } },
     ],
   },
   {
@@ -129,12 +129,12 @@ const INITIAL_LANGUAGES: Language[] = [
 ];
 
 const FAQS = [
-  { id: "what_is_pns", question: "What is PNS?", answer: "PNS (Preferred Number Service) is a unique virtual number provided by IndiaMART that forwards calls to your linked phone numbers." },
+  { id: "what_is_pns", question: "What is PNS?", answer: "PNS (Preferred Number Service) is a unique virtual number provided by MarineMart that forwards calls to your linked phone numbers." },
   { id: "benefits", question: "What benefits do I get?", answer: "You get a single professional contact number, call forwarding to multiple devices, and detailed call tracking." },
   { id: "sequence", question: "In what sequence my numbers would be connected?", answer: "Calls are forwarded simultaneously to all linked numbers that are enabled for the current time slot." },
   { id: "timings", question: "What are office & non-office hour timings?", answer: "Office Hours: 9 am - 7 pm, Mon-Sat. Non-office Hours: 7 pm - 9 am, Mon-Sat, and all day on Holidays." },
   { id: "numbers_count", question: "How many mobile & landline numbers can be managed via this service?", answer: "You can link up to 5 different phone numbers with your PNS number." },
-  { id: "where_seen", question: "Where can the buyers see my Preferred Number?", answer: "Your PNS number is displayed on your IndiaMART profile, product listings, and all promotional materials." },
+  { id: "where_seen", question: "Where can the buyers see my Preferred Number?", answer: "Your PNS number is displayed on your MarineMart profile, product listings, and all promotional materials." },
   { id: "set_hours", question: "How do I set the office hour phone numbers & non-office hour phone numbers?", answer: "Use the toggle switches in the table above to enable/disable numbers for office and non-office hours." },
   { id: "sms_issue", question: "I am not able to receive / send SMS on this number?", answer: "PNS numbers are designed for voice calls only. SMS functionality is not supported on these numbers." },
 ];
@@ -849,7 +849,7 @@ export default function NotificationSettings() {
               <div style={{ marginBottom: 24 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8, flexWrap: "wrap" }}>
                   <span style={{ fontSize: 14, fontWeight: 600, color: "#1f2937" }}>
-                    Sync your E-mail with IndiaMART Lead Manager
+                    Sync your E-mail with MarineMart Lead Manager
                   </span>
                   <label className="toggle-switch">
                     <input 
@@ -861,7 +861,7 @@ export default function NotificationSettings() {
                   </label>
                 </div>
                 <p style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.5, marginBottom: 4 }}>
-                  Sync all your email replies and email read/unread status to IndiaMART buyers in Lead Manager and have a complete view of your communication in one place.
+                  Sync all your email replies and email read/unread status to MarineMart buyers in Lead Manager and have a complete view of your communication in one place.
                 </p>
                 <p style={{ fontSize: 12, color: "#9ca3af", fontStyle: "italic" }}>
                   Note: Please wait for a minimum of 24 hours for changes to reflect.
@@ -876,7 +876,7 @@ export default function NotificationSettings() {
                   Disable Account
                 </h3>
                 <p style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.5, marginBottom: 12 }}>
-                  Deactivate your profile and remove your product listing and catalog from IndiaMART. By disabling your account, you will stop receiving business enquiries from IndiaMART.
+                  Deactivate your profile and remove your product listing and catalog from MarineMart. By disabling your account, you will stop receiving business enquiries from MarineMart.
                 </p>
                 <button
                   onClick={handleDisableAccount}
@@ -940,7 +940,7 @@ export default function NotificationSettings() {
                   Secure your Account
                 </h3>
                 <p style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.5, marginBottom: 12 }}>
-                  This option will allow you to logout your IndiaMART account from all the devices where it is logged in
+                  This option will allow you to logout your MarineMart account from all the devices where it is logged in
                 </p>
                 <button
                   onClick={handleSignOutAllDevices}
@@ -977,7 +977,7 @@ export default function NotificationSettings() {
                   </label>
                 </div>
                 <p style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.5 }}>
-                  This option will allow to use your password in order to login into your IndiaMART account.
+                  This option will allow to use your password in order to login into your MarineMart account.
                 </p>
               </div>
 
@@ -1182,15 +1182,15 @@ export default function NotificationSettings() {
                     {/* Info Box */}
                     <div style={{ background: "#f9fafb", padding: 16, borderRadius: 6 }}>
                       <div style={{ fontSize: 13, color: "#374151", marginBottom: 12 }}>
-                        You will receive calls from <strong style={{ color: "#111827" }}>080-4299-4299</strong>
+                        Calls from MarineMart buyers go to your linked numbers.
                       </div>
                       <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 8 }}>
                         <span style={{ color: "#059669", fontSize: 14 }}>✓</span>
-                        <span style={{ fontSize: 12, color: "#6b7280" }}>Save <strong style={{ color: "#374151" }}>080-4299-4299</strong> as <strong style={{ color: "#374151" }}>IndiaMART Buyer</strong></span>
+                        <span style={{ fontSize: 12, color: "#6b7280" }}>Check that your linked numbers are up to date.</span>
                       </div>
                       <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
                         <span style={{ color: "#059669", fontSize: 14 }}>✓</span>
-                        <span style={{ fontSize: 12, color: "#6b7280" }}>Do not miss any calls from <strong style={{ color: "#374151" }}>080-4299-4299</strong></span>
+                        <span style={{ fontSize: 12, color: "#6b7280" }}>Review missed calls in your lead manager.</span>
                       </div>
                     </div>
                   </>

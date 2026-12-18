@@ -149,7 +149,7 @@ const ProfileDashboard = () => {
     { icon: Building2, title: 'Company Details', desc: 'Edit company & tax info', progress: companyProgress, type: 'company' },
     { icon: Bell, title: 'Communication Settings', desc: 'Manage notifications', type: 'communication' },
     { icon: HelpCircle, title: 'Help', desc: 'Get support & assistance', type: 'help' },
-    { icon: Store, title: 'Sell on IndiaMART', desc: 'Start selling your products' },
+    { icon: Store, title: 'Sell on MarineMart', desc: 'Start selling your products' },
     { icon: Ticket, title: 'Raise request to update', desc: 'Create a ticket to update Profile Details', link: '/dashboard/mytickets' }
   ];
 
@@ -210,7 +210,8 @@ const ProfileDashboard = () => {
   const helpSupportItems = [
     {
       title: 'Customer Support',
-      description: 'Call us at: 096-9696-9696',
+      description: 'View your MarineMart support tickets',
+      link: '/dashboard/mytickets',
       icon: Headphones,
       bgColor: 'bg-blue-50',
       iconColor: 'text-blue-600',
@@ -549,9 +550,13 @@ const ProfileDashboard = () => {
                         <p className="text-sm text-gray-600">{item.description}</p>
                       </div>
                     </div>
-                    <button className={`w-full py-3 ${item.bgColor} hover:opacity-90 ${item.iconColor} font-medium rounded-lg transition-colors text-sm border ${item.borderColor}`}>
-                      Learn More
-                    </button>
+                    {item.link ? (
+                      <Link href={item.link} className="block rounded-lg border border-blue-200 py-3 text-center text-sm font-medium text-blue-600 hover:underline">View tickets</Link>
+                    ) : (
+                      <button className={`w-full py-3 ${item.bgColor} hover:opacity-90 ${item.iconColor} font-medium rounded-lg transition-colors text-sm border ${item.borderColor}`}>
+                        Learn More
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>

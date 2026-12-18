@@ -48,7 +48,7 @@ const KnowYourSeller = () => {
     {
       icon: Crown,
       title: 'Contact & Activity Details',
-      description: "See the seller's responsiveness and how long they've been active on IndiaMART.",
+      description: "See the seller's responsiveness and how long they've been active on MarineMart.",
       color: 'from-teal-500 to-teal-600'
     }
   ];
@@ -70,7 +70,7 @@ const KnowYourSeller = () => {
             Build Trust Before You Transact
           </p>
           <p className="text-gray-500 mt-2">
-            Enter a seller's mobile number to verify your connection. IndiaMART identifies the seller based on your past matchmaking.
+            Enter a seller's mobile number to verify your connection. MarineMart identifies the seller based on your past matchmaking.
           </p>
         </div>
 

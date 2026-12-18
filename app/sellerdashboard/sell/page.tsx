@@ -15,7 +15,6 @@ import {
   MousePointer2,
   ChevronLeft,
   ChevronRight,
-  Play,
   MapPin,
   LayoutGrid,
   HelpCircle,
@@ -24,6 +23,8 @@ import {
   PhoneIncoming,
 } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { marineCategories } from '../../component/Home/marineCategories';
 import Select from 'react-select';
 import { IN, US, GB, CA, AU, DE, FR, IT, ES, NL, SG, AE, SA, CN, JP, KR, BR, MX, RU, ZA } from 'country-flag-icons/react/3x2';
 
@@ -46,7 +47,7 @@ type CountryOption = {
   dialCode: string;
 };
 
-export default function SellOnIndiaMART() {
+export default function SellOnMarineMart() {
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -100,11 +101,11 @@ export default function SellOnIndiaMART() {
 
   const navItems = useMemo(
     () => [
-      'Sell on IndiaMART',
+      'Sell on MarineMart',
       'How to Register',
-      'Success Stories',
+      'Seller Examples',
       'What can you sell',
-      'IndiaMART Advantage',
+      'MarineMart Advantage',
     ],
     []
   );
@@ -113,18 +114,18 @@ export default function SellOnIndiaMART() {
     () => [
       {
         icon: <Users className="h-12 w-12 text-blue-600" strokeWidth={1.5} />,
-        value: '21.9 crore+',
-        label: 'Buyers',
+        value: marineCategories.length,
+        label: 'Marine categories',
       },
       {
         icon: <Building2 className="h-12 w-12 text-blue-600" strokeWidth={1.5} />,
-        value: '86 lakh+',
-        label: 'Suppliers',
+        value: 'Free',
+        label: 'Listing',
       },
       {
         icon: <Boxes className="h-12 w-12 text-blue-600" strokeWidth={1.5} />,
-        value: '12.4 crore+',
-        label: 'Products & Services',
+        value: 'Zero',
+        label: 'Commission',
       },
     ],
     []
@@ -172,34 +173,11 @@ export default function SellOnIndiaMART() {
     []
   );
 
-  const successStories = useMemo(
-    () => [
-      {
-        id: 1,
-        quote:
-          '"I remember my father once asked, why are we spending so much on IndiaMART, but when he saw the ROI, his trust in online presence & this investment increased 10 folds"',
-        name: 'Mr. Varun Malu',
-        role: 'Owner',
-        company: 'Moorti Mahal',
-      },
-      {
-        id: 2,
-        quote:
-          '"Indiamart is the best known B2B marketplace and has been the main source of lead generation for A&D."',
-        name: 'Mr Khushal Sachania',
-        role: 'Marketing Manager of A&D Instruments',
-        company: 'A&D Instruments India Pvt. Ltd',
-      },
-      {
-        id: 3,
-        quote: '"We have now developed a massive chain of buyers via IndiaMART."',
-        name: 'Mr. Ali Imran Naqvi',
-        role: 'Co-owner',
-        company: 'New Arts Structures Private Limited',
-      },
-    ],
-    []
-  );
+  const sellerExamples = [
+    { id: 1, title: 'Shipyard services', image: 'cat-0-0', description: 'Describe your yard’s location, berth capacity and the types of vessel you can accommodate.' },
+    { id: 2, title: 'Marine electronics', image: 'cat-36-0', description: 'List the equipment models you supply, the ports you cover and whether installation is available.' },
+    { id: 3, title: 'Marine surveying', image: 'cat-41-0', description: 'Specify the surveys you offer and how soon buyers can expect an inspection report.' },
+  ];
 
   const trustedBrands: Brand[] = useMemo(
     () => [
@@ -291,7 +269,7 @@ export default function SellOnIndiaMART() {
         icon: <LayoutGrid className="h-10 w-10 text-cyan-600" strokeWidth={1.5} />,
         title: 'Higher Visibility',
         description:
-          'Get higher listing on IndiaMART, appear on top of search results and improve the chances of acquiring more customers.',
+          'Get higher listing on MarineMart, appear on top of search results and improve the chances of acquiring more customers.',
       },
       {
         icon: <HelpCircle className="h-10 w-10 text-cyan-600" strokeWidth={1.5} />,
@@ -398,7 +376,7 @@ export default function SellOnIndiaMART() {
   const scrollRight = () => {
     if (!scrollContainerRef.current) return;
     scrollContainerRef.current.scrollBy({ left: 400, behavior: 'smooth' });
-    setCurrentSlide((prev) => Math.min(successStories.length - 1, prev + 1));
+    setCurrentSlide((prev) => Math.min(sellerExamples.length - 1, prev + 1));
   };
 
   const goToSlide = (index: number) => {
@@ -547,9 +525,7 @@ export default function SellOnIndiaMART() {
             <div className="space-y-8 rounded-2xl bg-white/70 p-8 shadow-sm backdrop-blur-sm">
               <div>
                 <h1 className="text-3xl font-bold leading-tight text-gray-900 sm:text-4xl">
-                  Sell for free on India's largest
-                  <br />
-                  online B2B marketplace
+                  Sell free on MarineMart, the global marine marketplace
                 </h1>
               </div>
 
@@ -704,7 +680,7 @@ export default function SellOnIndiaMART() {
       <section className="overflow-hidden px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <h2 className="mb-12 text-center text-3xl font-bold text-white drop-shadow-md">
-            Seller Success Stories
+            Seller Examples on MarineMart
           </h2>
 
           <div className="relative">
@@ -732,53 +708,23 @@ export default function SellOnIndiaMART() {
                 WebkitOverflowScrolling: 'touch',
               }}
             >
-              {successStories.map((story) => (
+              {sellerExamples.map((story) => (
                 <div
                   key={story.id}
                   className="min-w-[300px] flex-shrink-0 rounded-lg border border-white/50 bg-white/80 p-6 shadow-lg backdrop-blur-sm md:w-[calc(33.333%-1rem)] md:min-w-0"
                   style={{ scrollSnapAlign: 'start' }}
                 >
-                  <div className="group relative mb-4 aspect-video cursor-pointer overflow-hidden rounded-lg bg-gray-900">
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-
-                    <div className="absolute left-3 top-3 flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white">
-                        <span className="text-xs font-bold text-red-600">IM</span>
-                      </div>
-                      <div className="text-xs text-white">
-                        <div className="font-semibold">Customer Story | IndiaMART |</div>
-                        <div className="text-gray-300">Marinemart Ltd</div>
-                      </div>
-                    </div>
-
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="flex h-12 w-16 items-center justify-center rounded-lg bg-red-600 shadow-lg transition-transform group-hover:scale-110">
-                        <Play className="h-6 w-6 fill-white text-white" />
-                      </div>
-                    </div>
-
-                    <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded bg-black/70 px-3 py-1.5">
-                      <span className="text-xs text-white">Watch on</span>
-                      <div className="flex items-center gap-1">
-                        <Play className="h-3 w-3 fill-red-500 text-red-500" />
-                        <span className="text-xs font-medium text-white">YouTube</span>
-                      </div>
-                    </div>
+                  <div className="relative mb-4 aspect-video overflow-hidden rounded-lg">
+                    <Image src={`/images/categories/${story.image}.jpg`} alt="" fill sizes="400px" className="object-cover" />
                   </div>
-
-                  <p className="mb-4 text-sm leading-relaxed text-gray-700">{story.quote}</p>
-
-                  <div>
-                    <p className="font-bold text-gray-900">{story.name}</p>
-                    <p className="text-sm text-gray-600">{story.role}</p>
-                    <p className="text-sm text-gray-600">{story.company}</p>
-                  </div>
+                  <h3 className="mb-2 font-bold text-gray-900">{story.title}</h3>
+                  <p className="text-sm leading-relaxed text-gray-700">{story.description}</p>
                 </div>
               ))}
             </div>
 
             <div className="mt-6 flex justify-center gap-2">
-              {successStories.map((story, index) => (
+              {sellerExamples.map((story, index) => (
                 <button
                   key={story.id}
                   type="button"
@@ -799,12 +745,11 @@ export default function SellOnIndiaMART() {
       <section className="px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <h2 className="mb-6 text-center text-3xl font-bold text-white drop-shadow-md">
-            Business happening on IndiaMART
+            What buyers can source on MarineMart
           </h2>
 
           <p className="mx-auto mb-12 max-w-4xl text-center text-base font-medium text-white drop-shadow-md">
-            Lakhs of businesses ranging from <span className="font-bold">SMEs</span> to large
-            enterprises are using the power of our platform to grow and make an impact:
+            Examples of products and services buyers can request from marine suppliers.
           </p>
 
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-3">
@@ -819,21 +764,18 @@ export default function SellOnIndiaMART() {
                   </div>
                 </div>
                 <div className="flex-1">
-                  <h3 className="mb-1 text-lg font-bold text-blue-600">1000 Tonnes of Steel</h3>
+                  <h3 className="mb-1 text-lg font-bold text-blue-600">Shipbuilding steel</h3>
                   <p className="text-sm leading-snug text-gray-700">
-                    sold by Kamal in <span className="font-bold text-gray-900">Mandi, Punjab</span>{' '}
-                    for making Indian Highways stronger.
+                    Request steel plates and sections for a shipyard repair.
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start gap-4 rounded-lg border border-white/50 bg-white/80 p-4 shadow-lg backdrop-blur-sm">
                 <div className="flex-1 text-right">
-                  <h3 className="mb-1 text-lg font-bold text-blue-600">4500 Solar Panels</h3>
+                  <h3 className="mb-1 text-lg font-bold text-blue-600">Solar panels</h3>
                   <p className="text-sm leading-snug text-gray-700">
-                    sold by Shaurya from{' '}
-                    <span className="font-bold text-gray-900">Alwar, Rajasthan</span> sold to light
-                    up Ladakh.
+                    Compare panels for dockside lighting and port facilities.
                   </p>
                 </div>
                 <div className="relative flex-shrink-0">
@@ -852,7 +794,7 @@ export default function SellOnIndiaMART() {
                 {!mapError ? (
                   <Image
                     src="/images/map.png"
-                    alt="Business happening across the world on IndiaMART"
+                    alt="MarineMart marketplace coverage"
                     width={600}
                     height={400}
                     className="block h-auto w-full"
@@ -882,12 +824,10 @@ export default function SellOnIndiaMART() {
               <div className="flex items-start gap-4 rounded-lg border border-white/50 bg-white/80 p-4 shadow-lg backdrop-blur-sm">
                 <div className="flex-1">
                   <h3 className="mb-1 text-lg font-bold text-blue-600">
-                    1 Lakh pharmacy instruments
+                    Medical supplies
                   </h3>
                   <p className="text-sm leading-snug text-gray-700">
-                    sold by H.L. Scientific Industries in{' '}
-                    <span className="font-bold text-gray-900">Ambala, Haryana</span> for making
-                    Mumbai healthier.
+                    Arrange delivery of medical supplies before departure.
                   </p>
                 </div>
                 <div className="relative flex-shrink-0">
@@ -910,10 +850,9 @@ export default function SellOnIndiaMART() {
                   </div>
                 </div>
                 <div className="flex-1">
-                  <h3 className="mb-1 text-lg font-bold text-blue-600">2500 litres of water</h3>
+                  <h3 className="mb-1 text-lg font-bold text-blue-600">Fresh water</h3>
                   <p className="text-sm leading-snug text-gray-700">
-                    from <span className="font-bold text-gray-900">Kanpur, Uttar Pradesh</span> was
-                    sent for the mountain regiment's annual get together.
+                    Coordinate fresh water delivery at the next port of call.
                   </p>
                 </div>
               </div>
@@ -925,7 +864,7 @@ export default function SellOnIndiaMART() {
       <section className="px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl rounded-2xl border border-white/50 bg-white/80 p-8 shadow-lg backdrop-blur-sm">
           <h2 className="mb-12 text-center text-3xl font-bold text-gray-900">
-            Trusted by Global Brands
+            Equipment brands
           </h2>
 
           <div className="relative">
@@ -984,7 +923,7 @@ export default function SellOnIndiaMART() {
       <section className="px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl rounded-2xl border border-white/50 bg-white/80 p-8 shadow-lg backdrop-blur-sm">
           <h2 className="mb-12 text-center text-3xl font-bold text-gray-900">
-            What can you sell on IndiaMART?
+            What can you sell on MarineMart?
           </h2>
 
           <div className="relative">
@@ -1043,11 +982,11 @@ export default function SellOnIndiaMART() {
       <section className="px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl rounded-2xl border border-white/50 bg-white/80 p-8 shadow-lg backdrop-blur-sm">
           <h2 className="mb-4 text-center text-3xl font-bold text-gray-900">
-            IndiaMART Advantage Program
+            MarineMart Advantage Program
           </h2>
 
           <p className="mx-auto mb-10 max-w-3xl text-center text-sm text-gray-700">
-            While you get lots of benefits as a free seller, get even more. Be part of IndiaMART
+            While you get lots of benefits as a free seller, get even more. Be part of MarineMart
             Advantage Program through our paid services.
           </p>
 
@@ -1103,39 +1042,25 @@ export default function SellOnIndiaMART() {
           </div>
 
           <p className="text-center text-sm text-gray-600">
-            For more details please contact our customer care at{' '}
-            <span className="font-semibold">+91-9696969696</span>
+            <Link href="/dashboard/mytickets" className="font-semibold underline">Contact MarineMart support</Link>
           </p>
         </div>
       </section>
 
       <section className="px-4 py-12 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-5xl rounded-2xl border border-white/50 bg-white/80 p-8 text-center shadow-lg backdrop-blur-sm">
-          <h2 className="mb-6 text-2xl font-bold text-gray-900">Sell on IndiaMART</h2>
+          <h2 className="mb-6 text-2xl font-bold text-gray-900">Sell on MarineMart</h2>
 
           <div className="space-y-4 text-sm leading-relaxed text-gray-700">
             <p>
-              IndiaMART is India's largest e-commerce marketplace, catering to more than{' '}
-              <span className="font-semibold">21.9 Crore+ Buyers</span> and{' '}
-              <span className="font-semibold">86 Lakh+ Suppliers</span>. Whether you are a retailer
-              or a manufacturer, IndiaMART is the leading destination for growing business online
-              and is trusted by more than <span className="font-semibold">124 million users</span>{' '}
-              across our desktop and mobile platforms.
+              MarineMart connects buyers with suppliers of marine equipment, ship repairs and port services.
             </p>
-
             <p>
-              Selling on IndiaMART <span className="text-blue-600">#IndiamartAurKya</span>. Register
-              by entering your contact details, and simply add products in your catalog.
+              List the products and services you offer, add your business details and respond to enquiries from buyers.
             </p>
-
-            <p>
-              What's more? Our Seller portal offers a one stop solution for all your needs. Be
-              it handling buyer enquiries or converting leads, we have something for everything.{' '}
-              <span className="cursor-pointer text-blue-600 hover:underline">
-                Sign up for free here
-              </span>{' '}
-              and transform your way of doing business.
-            </p>
+            <Link href="/component/seller" className="inline-block text-blue-600 hover:underline">
+              Start selling on MarineMart for free
+            </Link>
           </div>
         </div>
       </section>

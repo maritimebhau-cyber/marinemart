@@ -1,0 +1,92 @@
+.footer {
+  container: footer / inline-size;
+  font-family: Arial, Helvetica, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.footer a:is(:hover, :focus-visible) {
+  color: #2d3dbf;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.directory {
+  display: grid;
+  grid-template-columns: 1fr 3.3fr;
+  gap: 1.5rem 3%;
+}
+
+.navigation {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.5rem 2%;
+  padding-top: 0.5rem;
+}
+
+@container footer (width < 72rem) {
+  .directory {
+    grid-template-columns: 1fr;
+  }
+
+  .directory > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 2rem;
+  }
+
+  .directory p {
+    margin-block: 0;
+  }
+}
+
+@container footer (width < 51rem) {
+  .directory {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .directory > div {
+    display: block;
+  }
+
+  .directory p {
+    margin-block: 0.75rem;
+  }
+
+  .navigation {
+    display: contents;
+  }
+}
+
+@container footer (width < 40rem) {
+  .directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+
+  .directory > div,
+  .navigation > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .navigation > :last-child ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+
+  .footer nav > span {
+    width: 100%;
+  }
+
+  .rights {
+    display: none;
+  }
+}
+
+@container footer (width < 20rem) {
+  .directory,
+  .navigation > :last-child ul {
+    grid-template-columns: 1fr;
+  }
+}

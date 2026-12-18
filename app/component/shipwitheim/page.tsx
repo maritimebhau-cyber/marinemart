@@ -73,11 +73,11 @@ const TransportationBooking: React.FC = () => {
 
   const faqs: FAQ[] = [
     {
-      q: 'What is Ship with IndiaMART?',
-      a: 'Ship With IndiaMART is a web-based online platform brought to you by India\'s leading B2B Matchmakers, IndiaMART. This platform helps connect people with transportation needs with some of the leading Indian logistics Service Providers.'
+      q: 'What is Ship with MarineMart?',
+      a: 'Ship with MarineMart helps you find transport providers for full truckloads, part loads and courier deliveries.'
     },
     {
-      q: 'How can I book a Courier service on Ship with IndiaMART?',
+      q: 'How can I book a Courier service on Ship with MarineMart?',
       a: 'Step 1: Select "Courier" Service\n\nStep 2: Fill out Pickup, Drop Pincodes and weight of the shipment and click on Find Transporters.\n\nStep 3: A curated list of Transport Service providers will be shown. Connect with your preferred service provider on Chat / Call and further discuss the transport of your shipment in detail'
     },
     {
@@ -90,11 +90,11 @@ const TransportationBooking: React.FC = () => {
     },
     {
       q: 'Is there a service charge to use this platform?',
-      a: 'No. The platform is free to use and IndiaMART currently does not charge any amount to post a requirement or to view providers. Any payment, if any, is settled between the Service Users and the Service Providers.'
+      a: 'No. The platform is free to use and MarineMart currently does not charge any amount to post a requirement or to view providers. Any payment, if any, is settled between the Service Users and the Service Providers.'
     },
     {
-      q: 'Does Ship with IndiaMART provide insurance for the goods that are being transported?',
-      a: 'Ship With IndiaMART is an online marketplace. It connects people with transportation services to the transportation service providers. It does not provide insurance of goods or services. The insurance of goods under transit is subject to the terms of service between the service providers to choose from and we recommend you to connect with multiple service providers and then choose the most suitable one.'
+      q: 'Does Ship with MarineMart provide insurance for the goods that are being transported?',
+      a: 'MarineMart connects you with transport providers. Ask the provider about transit insurance before booking.'
     }
   ];
 

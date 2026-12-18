@@ -1,19 +1,14 @@
 .carousel {
-  /* Reserve the header, category heading and one row of square category tiles. */
-  --row-height: min(100vw / var(--columns), 17.5rem);
-  height: calc(100svh - 5rem - var(--row-height));
+  /* Leave room for the sticky header and the category heading. */
+  height: calc(100svh - 3.5rem - 4.5rem);
   min-height: 25rem;
   container: carousel / size;
 }
 
 .categoryHeading {
-  padding-block: 1.25rem 0.75rem;
-}
-
-@media (max-height: 45rem) {
-  .categoryHeading {
-    padding-block: 0.75rem 0.25rem;
-  }
+  display: grid;
+  align-items: center;
+  min-height: 4.5rem;
 }
 
 @container carousel (max-height: 28rem) {

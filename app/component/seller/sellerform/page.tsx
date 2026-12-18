@@ -761,7 +761,7 @@ export default function BusinessOnboarding() {
                   with trusted digital presence
                 </p>
                 <p className="text-[#555] text-[11px] leading-snug mb-3">
-                  using <span className="text-[#00a699] font-bold text-[13px]">Indiamart</span>
+                  using <span className="text-[#00a699] font-bold text-[13px]">MarineMart</span>
                 </p>
                 <p className="text-[#777] text-[10px] italic">- owner Moorti Mahal</p>
               </div>

@@ -1231,7 +1231,7 @@ export default function Page() {
       <button 
         className="fixed right-0 top-1/2 transform -translate-y-1/2 bg-[#2AA9A9] text-white px-1.5 sm:px-2 py-2 sm:py-3 rounded-l-lg shadow-lg hover:bg-[#248F8F] flex flex-col items-center gap-1 z-30 cursor-pointer"
         style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
-        onClick={() => window.open('https://www.youtube.com/results?search_query=indiamart+seller+tutorial', '_blank')}
+        onClick={() => window.open('https://www.youtube.com/results?search_query=marinemart+seller+tutorial', '_blank')}
       >
         <Play size={12} className="sm:size-14" />
         <span className="text-[10px] sm:text-xs font-medium">Help Videos</span>

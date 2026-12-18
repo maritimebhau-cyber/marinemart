@@ -8,57 +8,57 @@ import {
 import RequirementForm from './RequirementForm';
 import styles from './Home.module.css';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import CategoryCard from './CategoryCard';
 import type { MaritimeContent } from './marineCategories';
 
 
-// Category Data for Icon Grid - Individual size control for each icon
-// sizeClass options: 'small' (120px), 'medium' (160px), 'large' (200px), 'xlarge' (240px)
-const iconCategories = [
-  { image: '/icon/1_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/2_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/8_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/24.png', sizeClass: 'xlarge' },
-  { image: '/icon/9_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/28.png', sizeClass: 'xlarge' },
-  { image: '/icon/39.png', sizeClass: 'xlarge' },
-  { image: '/icon/27.png', sizeClass: 'xlarge' },
-  { image: '/icon/13_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/32.png', sizeClass: 'xlarge' },
-  { image: '/icon/12_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/42.png', sizeClass: 'xlarge' },
-  { image: '/icon/3_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/7_REE.png', sizeClass: 'xlarge' },
-  { image: '/icon/4_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/20_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/19_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/18_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/25.png', sizeClass: 'xlarge' },
-  { image: '/icon/26.png', sizeClass: 'xlarge' },
-  { image: '/icon/15_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/14_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/41.png', sizeClass: 'xlarge' },
-  { image: '/icon/16_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/6_.png', sizeClass: 'xlarge' },
-  { image: '/icon/5_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/21_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/22_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/marine-surveying.png', sizeClass: 'xlarge' },
-  { image: '/icon/maritime-finance.png', sizeClass: 'xlarge' },
-  { image: '/icon/10_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/17_RE.png', sizeClass: 'xlarge' },
-  { image: '/icon/11.png', sizeClass: 'xlarge' },
-  { image: '/icon/36.png', sizeClass: 'xlarge' },
-  { image: '/icon/35.png', sizeClass: 'xlarge' },
-  { image: '/icon/33.png', sizeClass: 'xlarge' },
-  { image: '/icon/31.png', sizeClass: 'xlarge' },
-  { image: '/icon/29.png', sizeClass: 'xlarge' },
-  { image: '/icon/30.png', sizeClass: 'xlarge' },
-  { image: '/icon/23.png', sizeClass: 'xlarge' },
-  { image: '/icon/40.png', sizeClass: 'xlarge' },
-  { image: '/icon/37.png', sizeClass: 'xlarge' },
-];
+// Use the original IDs so admin edits and sorting cannot change which icon opens a category.
+const categoryIcons: Record<string, { image: string; sizeClass: keyof typeof sizeMap }> = {
+  'shipbuilding-ship-yard': { image: '/icon/1_RE.png', sizeClass: 'xlarge' },
+  'dry-docking': { image: '/icon/2_RE.png', sizeClass: 'xlarge' },
+  'marine-engineering-repair': { image: '/icon/8_RE.png', sizeClass: 'xlarge' },
+  'underwater-services': { image: '/icon/24.png', sizeClass: 'xlarge' },
+  'marine-supply': { image: '/icon/9_RE.png', sizeClass: 'xlarge' },
+  'maritime-equipment': { image: '/icon/28.png', sizeClass: 'xlarge' },
+  'navigation-marine-electronics': { image: '/icon/39.png', sizeClass: 'xlarge' },
+  'maritime-digital-solutions': { image: '/icon/27.png', sizeClass: 'xlarge' },
+  'maritime-consultancy': { image: '/icon/13_RE.png', sizeClass: 'xlarge' },
+  'material-supply-by-impa-code': { image: '/icon/32.png', sizeClass: 'xlarge' },
+  'marine-environmental-services': { image: '/icon/12_RE.png', sizeClass: 'xlarge' },
+  'marine-medical-services': { image: '/icon/42.png', sizeClass: 'xlarge' },
+  'ship-sale-purchase': { image: '/icon/3_RE.png', sizeClass: 'xlarge' },
+  'ship-management-operations': { image: '/icon/7_REE.png', sizeClass: 'xlarge' },
+  'ship-agency-services': { image: '/icon/4_RE.png', sizeClass: 'xlarge' },
+  'cargo-broking': { image: '/icon/20_RE.png', sizeClass: 'xlarge' },
+  'ship-broking': { image: '/icon/19_RE.png', sizeClass: 'xlarge' },
+  'ship-chartering': { image: '/icon/18_RE.png', sizeClass: 'xlarge' },
+  'classification-society-services': { image: '/icon/25.png', sizeClass: 'xlarge' },
+  'crewing-manpower': { image: '/icon/26.png', sizeClass: 'xlarge' },
+  'maritime-legal-services': { image: '/icon/15_RE.png', sizeClass: 'xlarge' },
+  'marine-insurance': { image: '/icon/14_RE.png', sizeClass: 'xlarge' },
+  'flag-state-registry': { image: '/icon/41.png', sizeClass: 'xlarge' },
+  'maritime-security': { image: '/icon/16_RE.png', sizeClass: 'xlarge' },
+  'port-terminal-services': { image: '/icon/6_.png', sizeClass: 'xlarge' },
+  'stevedoring-cargo-handling': { image: '/icon/5_RE.png', sizeClass: 'xlarge' },
+  'maritime-logistics-supply-chain': { image: '/icon/21_RE.png', sizeClass: 'xlarge' },
+  'warehousing-storage': { image: '/icon/22_RE.png', sizeClass: 'xlarge' },
+  'marine-surveying-inspection': { image: '/icon/marine-surveying.png', sizeClass: 'xlarge' },
+  'maritime-finance': { image: '/icon/maritime-finance.png', sizeClass: 'xlarge' },
+  'offshore-oil-gas': { image: '/icon/10_RE.png', sizeClass: 'xlarge' },
+  'marine-emergency-services': { image: '/icon/17_RE.png', sizeClass: 'xlarge' },
+  'marine-safety-compliance': { image: '/icon/11.png', sizeClass: 'xlarge' },
+  'maritime-infrastructure-construction': { image: '/icon/36.png', sizeClass: 'xlarge' },
+  'dredging-coastal-engineering': { image: '/icon/35.png', sizeClass: 'xlarge' },
+  'cruise-yacht-tourism-fisheries': { image: '/icon/33.png', sizeClass: 'xlarge' },
+  'exhibitions-conferences': { image: '/icon/31.png', sizeClass: 'xlarge' },
+  'maritime-media': { image: '/icon/29.png', sizeClass: 'xlarge' },
+  'maritime-publications': { image: '/icon/30.png', sizeClass: 'xlarge' },
+  'maritime-training': { image: '/icon/23.png', sizeClass: 'xlarge' },
+  'maritime-research-academia': { image: '/icon/40.png', sizeClass: 'xlarge' },
+  'hydrographic-oceanographic-services': { image: '/icon/37.png', sizeClass: 'xlarge' },
+};
 
 // Size mapping object
 const sizeMap = {
@@ -67,6 +67,34 @@ const sizeMap = {
   large: 'w-40 h-40 sm:w-48 sm:h-48 md:w-56 md:h-56 lg:w-64 lg:h-64',    // 160-256px
   xlarge: 'w-full max-w-[clamp(136px,100svh-488px,288px)] aspect-square',
 };
+
+function CategoryIcon({ name, src }: { name: string; src?: string }) {
+  const [loaded, setLoaded] = useState(false);
+
+  return (
+    <>
+      {!loaded && (
+        <span
+          aria-hidden={Boolean(src)}
+          className="absolute inset-2 grid place-items-center rounded-xl bg-slate-50 px-2 text-center text-sm font-semibold leading-snug text-blue-900 [overflow-wrap:anywhere]"
+        >
+          {name}
+        </span>
+      )}
+      {src && (
+        <Image
+          src={src}
+          alt={name}
+          fill
+          sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, (max-width: 1024px) 22vw, 256px"
+          className={loaded ? 'object-contain' : 'opacity-0'}
+          onLoad={(event) => setLoaded(event.currentTarget.naturalWidth > 0)}
+          onError={() => setLoaded(false)}
+        />
+      )}
+    </>
+  );
+}
 
 const carouselItems = [
   {
@@ -105,6 +133,7 @@ export default function Home({ content }: { content: MaritimeContent }) {
   const [isUserScrolled, setIsUserScrolled] = useState(false);
   const [isFormFocused, setIsFormFocused] = useState(false);
   const [categorySearch, setCategorySearch] = useState('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -116,28 +145,44 @@ export default function Home({ content }: { content: MaritimeContent }) {
 
   const features = [
     {
-      icon: "verified.png",
-      title: "Connect with verified sellers",
-      desc: "Tell us your requirement & let our experts find verified sellers for you",
-      btn: "Get Verified Sellers",
+      icon: <path d="M18 4 30 8.5V18c0 7-5 12.5-12 14C11 30.5 6 25 6 18V8.5L18 4ZM12.5 18l4 4 7-8" />,
+      title: 'Connect with Verified Suppliers',
+      desc: "Tell us what you need and we'll match you with suitable marine suppliers.",
+      label: 'Get Quotes',
+      href: '#get-quotes',
     },
     {
-      icon: "store.png",
-      title: "Sell on IndiaMART for free",
-      desc: "Reach out to more than 21+ crore buyers. Sell with us.",
-      btn: "Start Selling",
+      icon: <path d="M4 13 7 6h22l3 7H4Zm2 0v17h24V13M13.5 30v-9h9v9" />,
+      title: 'Sell on MarineMart for Free',
+      desc: 'List your products and services and reach buyers worldwide.',
+      label: 'Start Selling',
+      href: '/component/seller',
     },
     {
-      icon: "mobile.png",
-      title: "Download our App",
-      desc: "Get instant notifications on the go. Download our App Now",
-      btn: "Download Now",
+      icon: (
+        <>
+          <rect x="4" y="4" width="11" height="11" rx="1.5" />
+          <rect x="21" y="4" width="11" height="11" rx="1.5" />
+          <rect x="4" y="21" width="11" height="11" rx="1.5" />
+          <rect x="21" y="21" width="11" height="11" rx="1.5" />
+        </>
+      ),
+      title: 'Browse by Category',
+      desc: `Explore ${marineCategories.length} marine service categories.`,
+      label: 'View All',
+      href: '#browse-categories',
     },
     {
-      icon: "tally.png",
-      title: "Tally on Mobile",
-      desc: "With Live Keeping, SMEs can now connect their Tally offline data to mobile app",
-      btn: "Know More",
+      icon: (
+        <>
+          <circle cx="18" cy="18" r="14" />
+          <path d="M14.5 14a3.6 3.6 0 1 1 6 2.7C19 18 18 18.5 18 21m0 5h.01" />
+        </>
+      ),
+      title: 'Need Help?',
+      desc: 'Our team is here to help you find the right supplier.',
+      label: 'Contact Us',
+      href: '/dashboard/mytickets',
     },
   ];
 
@@ -182,13 +227,12 @@ export default function Home({ content }: { content: MaritimeContent }) {
   }, [currentSlide]);
 
   const normalizedCategoryQuery = categorySearch.trim().toLowerCase();
-  const filteredCategories = normalizedCategoryQuery
-    ? marineCategories.filter(
-        (cat) =>
-          cat.name.toLowerCase().includes(normalizedCategoryQuery) ||
-          cat.services.some((s) => s.toLowerCase().includes(normalizedCategoryQuery))
-      )
-    : marineCategories;
+  const filteredCategories = marineCategories.filter((category) => {
+    if (selectedCategoryId) return category.id === selectedCategoryId;
+    return !normalizedCategoryQuery ||
+      category.name.toLowerCase().includes(normalizedCategoryQuery) ||
+      category.services.some((service) => service.toLowerCase().includes(normalizedCategoryQuery));
+  });
 
   return (
     <div className="w-full min-h-screen bg-gray-100 [--columns:2] sm:[--columns:3] md:[--columns:4] lg:[--columns:6]">
@@ -314,37 +358,48 @@ export default function Home({ content }: { content: MaritimeContent }) {
         
         {/* Grid layout: 6 icons per row on desktop */}
         <div className="grid grid-cols-[repeat(var(--columns),minmax(0,1fr))] gap-4 md:gap-6 max-w-[1600px] mx-auto justify-items-center items-center">
-          {iconCategories.map((cat, idx) => (
-            <div
-              key={idx}
-              onClick={() => console.log(`Category clicked: ${idx + 1}`)}
-              className={`group flex items-center justify-center cursor-pointer transition-all duration-300 hover:scale-110 hover:drop-shadow-2xl ${sizeMap[cat.sizeClass as keyof typeof sizeMap]}`}
-            >
-              <div className="w-full h-full relative">
-                <Image
-                  src={cat.image}
-                  alt={`Category ${idx + 1}`}
-                  fill
-                  sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, (max-width: 1024px) 22vw, 256px"
-                  className="object-contain"
-                />
-              </div>
-            </div>
-          ))}
+          {marineCategories.map((category) => {
+            const icon = categoryIcons[category.id];
+            return (
+              <a
+                key={category.id}
+                href="#maritime-categories"
+                onClick={() => {
+                  setCategorySearch('');
+                  setSelectedCategoryId(category.id);
+                }}
+                className={`relative block rounded-xl transition-all duration-300 hover:scale-110 hover:drop-shadow-2xl focus-visible:outline focus-visible:outline-blue-600 ${sizeMap[icon?.sizeClass ?? 'xlarge']}`}
+              >
+                <CategoryIcon name={category.name} src={icon?.image} />
+              </a>
+            );
+          })}
         </div>
       </div>
 
       {/* MARITIME CATEGORY SECTIONS */}
       <div id="maritime-categories" className="scroll-mt-14 bg-slate-50 py-12 md:py-16">
-        <div className="max-w-[1600px] mx-auto px-4 md:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
+        <div className={`mx-auto px-4 md:px-8 ${selectedCategoryId ? 'max-w-6xl' : 'max-w-[1600px]'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
             <h2 className="min-w-0 break-words text-2xl md:text-3xl font-bold text-blue-900">
               {content.heading}
             </h2>
+            {selectedCategoryId && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategoryId(null)}
+                className="font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900"
+              >
+                Show all categories
+              </button>
+            )}
             <input
               type="search"
               value={categorySearch}
-              onChange={(e) => setCategorySearch(e.target.value)}
+              onChange={(e) => {
+                setSelectedCategoryId(null);
+                setCategorySearch(e.target.value);
+              }}
               placeholder="Search category or service"
               aria-label="Search categories"
               className="w-full sm:w-80 md:w-96 px-4 py-2.5 border border-gray-300 rounded-lg bg-white text-sm text-gray-800 focus:border-blue-600 focus:outline-none shadow-sm"
@@ -356,7 +411,7 @@ export default function Home({ content }: { content: MaritimeContent }) {
               No matching maritime categories or services found.
             </p>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-11">
+            <div className={`grid grid-cols-1 gap-x-10 gap-y-11 ${selectedCategoryId ? '' : 'lg:grid-cols-2'}`}>
               {filteredCategories.map((category) => (
                 <CategoryCard key={category.id} category={category} />
               ))}
@@ -385,48 +440,53 @@ export default function Home({ content }: { content: MaritimeContent }) {
             </ol>
           </div>
 
-          <RequirementForm />
+          <div id="get-quotes" className="scroll-mt-20">
+            <RequirementForm />
+          </div>
         </div>
       </section>
 
-      {/* FEATURES SECTION */}
-      <div className="w-full bg-white mt-8">
-        <div className="px-6 py-8">
-          <h2 className="text-2xl font-semibold mb-8">
+      <section aria-labelledby="more-for-you" className="bg-white text-[#191919]">
+        <div className="mx-auto max-w-[1600px] px-4 pt-[30px] pb-8 sm:px-6 sm:pb-16 lg:px-[3.125%]">
+          <h2 id="more-for-you" className="text-[28px] font-bold leading-[34px] tracking-[-0.02em] sm:mb-[27px]">
             More for You
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            {features.map((item, index) => (
-              <div 
-                key={index} 
-                className={`text-center px-4 ${index !== 3 ? 'lg:border-r lg:border-gray-300' : ''}`}
+          <ul className="grid divide-y divide-gray-200 sm:grid-cols-2 sm:gap-y-8 sm:divide-y-0 lg:grid-cols-4">
+            {features.map(({ icon, title, desc, label, href }) => (
+              <li
+                key={title}
+                className="flex flex-col items-center border-gray-200 px-4 py-6 text-center sm:px-6 sm:pt-2 sm:pb-1.5 sm:even:border-l lg:[&:nth-child(3)]:border-l"
               >
-                <div className="w-12 h-12 mx-auto relative mb-4">
-                  <Image
-                    src={`/icons/${item.icon}`}
-                    alt="feature"
-                    fill
-                    className="object-contain"
-                  />
-                </div>
-
-                <h3 className="text-lg font-semibold mb-2">
-                  {item.title}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 36 36"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="mx-auto mb-[18px] size-9 text-[#37319b]"
+                >
+                  {icon}
+                </svg>
+                <h3 className="mx-auto mb-2 max-w-64 text-lg font-bold leading-6 tracking-[-0.01em]">
+                  {title}
                 </h3>
-
-                <p className="text-sm text-gray-600 mb-4">
-                  {item.desc}
+                <p className="mx-auto mb-[18px] max-w-[232px] text-[13.5px] leading-5 text-[#555d66] sm:min-h-10">
+                  {desc}
                 </p>
-
-                <button className="px-6 py-2 border border-gray-400 rounded-full text-sm hover:bg-gray-50 transition-colors">
-                  {item.btn}
-                </button>
-              </div>
+                <Link
+                  href={href}
+                  className="mb-3 mt-auto inline-flex min-h-11 items-center rounded-full border border-[#736dc6] px-[25px] py-2 text-[13.5px] leading-[19px] text-[#403bad] transition-colors hover:bg-[#37319b] hover:text-white focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-indigo-700 sm:min-h-0"
+                >
+                  {label}
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

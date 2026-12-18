@@ -339,7 +339,7 @@ const productCategorySections: ProductCategorySection[] = [
   },
 ];
 
-// --- SHIP WITH IM DATA ---
+// --- SHIP WITH MARINEMART DATA ---
 const transportServices: TransportService[] = [
   { id: 'full-truck', label: 'Full Truck', icon: '🚚', desc: 'More than 2.5 Tons' },
   { id: 'part-truck', label: 'Part Truck', icon: '🚐', desc: '30 Kg to 2500 Kg' },
@@ -376,7 +376,7 @@ export default function MarineKmartDashboard() {
     { name: "Products Of Interest", active: false },
     { name: "Recommended Categories", active: false },
     { name: "Past Searches", active: true },
-    { name: "Ship With IM", active: false },
+    { name: "Ship with MarineMart", active: false },
   ];
 
   const toggleOrderDetails = (orderId: string) => {
@@ -428,8 +428,8 @@ export default function MarineKmartDashboard() {
     setSearchQuery(term);
   };
 
-  // --- SHIP WITH IM COMPONENT ---
-  const ShipWithIMPage = () => {
+  // --- SHIP WITH MARINEMART COMPONENT ---
+  const ShipWithMarineMartPage = () => {
     const [selectedTransportService, setSelectedTransportService] = useState<string>('full-truck');
     const [pickupCity, setPickupCity] = useState<string>('');
     const [dropCity, setDropCity] = useState<string>('');
@@ -985,7 +985,6 @@ export default function MarineKmartDashboard() {
                 <div className="text-center">
                   <div className="bg-blue-700 text-white font-bold text-xs px-2 py-0.5 rounded-sm font-sans">Busy</div>
                   <div className="text-[5px] text-gray-500 mt-0.5 leading-tight font-sans">BUSINESS ACCOUNTING SOFTWARE</div>
-                  <div className="text-[5px] text-red-500 mt-0.5 font-sans">an indiamart company</div>
                 </div>
               </div>
               <div>
@@ -1000,7 +999,6 @@ export default function MarineKmartDashboard() {
                     <div className="w-3 h-3 bg-green-500 rounded-sm"></div>
                     <div className="text-green-600 font-bold text-xs font-sans">Live Keeping</div>
                   </div>
-                  <div className="text-[5px] text-gray-500 mt-0.5 font-sans">on indiamart Company</div>
                 </div>
               </div>
               <div>
@@ -1240,8 +1238,8 @@ export default function MarineKmartDashboard() {
           <RecommendedCategoriesPage />
         ) : activeTab === "Past Searches" ? (
           <PastSearchesPage />
-        ) : activeTab === "Ship With IM" ? (
-          <ShipWithIMPage />
+        ) : activeTab === "Ship with MarineMart" ? (
+          <ShipWithMarineMartPage />
         ) : activeTab === "Post Buy Requirement" ? (
           <>
             {/* Hero Section */}

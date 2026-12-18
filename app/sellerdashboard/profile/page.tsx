@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { 
   Phone, 
   Mail, 
@@ -1120,10 +1121,10 @@ export default function BusinessProfile() {
                 {/* URL Box */}
                 <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
                   <p className="text-sm text-gray-700">
-                    Your Current catalog URL is :{' '}
-                    <a href="https://www.indiamart.com/uptech-jabalpur/   " className="text-blue-600 hover:underline font-bold">
-                      https://www.indiamart.com/uptech-jabalpur/   
-                    </a>
+                    Manage your MarineMart catalog in the{' '}
+                    <Link href="/sellerdashboard/products" className="font-bold text-blue-600 hover:underline">
+                      Products dashboard
+                    </Link>.
                   </p>
                 </div>
 
@@ -1906,13 +1907,13 @@ export default function BusinessProfile() {
         {/* SOCIAL TAB - Complete updated version */}
         {activeTab === 'social' && (
           <div className="bg-white pb-24">
-            {/* Teal Header with IndiaMART Logo */}
+            {/* Teal Header with MarineMart Logo */}
             <div className="bg-[#00a699] py-6 flex justify-center">
               <div className="flex items-center gap-2">
                 <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
                   <span className="text-[#00a699] font-bold text-2xl">M</span>
                 </div>
-                <span className="text-white text-2xl font-bold tracking-wide">indiamart</span>
+                <span className="text-white text-2xl font-bold tracking-wide">MarineMart</span>
               </div>
             </div>
 
@@ -2018,7 +2019,7 @@ export default function BusinessProfile() {
                     {/* Screenshot 1 */}
                     <div className="bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden max-w-[200px]">
                       <div className="bg-[#00a699] px-3 py-2 flex items-center justify-between">
-                        <span className="text-white text-xs font-bold">indiamart</span>
+                        <span className="text-white text-xs font-bold">MarineMart</span>
                         <div className="flex gap-1">
                           <div className="w-2 h-2 bg-white/30 rounded-full"></div>
                           <div className="w-2 h-2 bg-white/30 rounded-full"></div>
@@ -2064,10 +2065,10 @@ export default function BusinessProfile() {
                     {/* Screenshot 3 */}
                     <div className="bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden max-w-[200px]">
                       <div className="bg-[#00a699] px-3 py-2">
-                        <span className="text-white text-xs font-bold">indiamart</span>
+                        <span className="text-white text-xs font-bold">MarineMart</span>
                       </div>
                       <div className="p-3">
-                        <p className="text-xs text-gray-800 font-semibold mb-1">Join IndiaMART Now</p>
+                        <p className="text-xs text-gray-800 font-semibold mb-1">Join MarineMart Now</p>
                         <p className="text-[10px] text-gray-500">Connect your account...</p>
                       </div>
                     </div>
@@ -2090,7 +2091,7 @@ export default function BusinessProfile() {
                     {/* Step 3 */}
                     <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
                       <h4 className="text-lg font-bold text-gray-800 mb-2">Step 3</h4>
-                      <p className="text-gray-600">Authenticate IndiaMART to access your account</p>
+                      <p className="text-gray-600">Authenticate MarineMart to access your account</p>
                     </div>
                   </div>
                 </div>
@@ -2128,14 +2129,14 @@ export default function BusinessProfile() {
                   <span>|</span>
                   <button className="hover:text-gray-700 hover:underline">FAQs</button>
                 </div>
-                <p>© 2025 IndiaMART. All rights reserved.</p>
+                <p>© {new Date().getFullYear()} MarineMart. All rights reserved.</p>
               </div>
             </div>
 
             {/* Bottom Sticky Banner */}
             <div className="fixed bottom-0 left-0 right-0 bg-[#00a699] py-4 px-6">
               <div className="max-w-6xl mx-auto flex items-center justify-between">
-                <h3 className="text-white text-xl font-bold">Join IndiaMART Videos Now!</h3>
+                <h3 className="text-white text-xl font-bold">Join MarineMart Videos Now!</h3>
                 <div className="flex gap-3">
                   {/* Connect Instagram */}
                   <button className="flex items-center gap-2 px-6 py-2 bg-white rounded-lg hover:bg-gray-100 transition-colors">

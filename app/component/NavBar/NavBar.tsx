@@ -35,8 +35,6 @@ import {
   GraduationCap,
   ChevronRight,
   Bell,
-  Shield,
-  Users
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, usePathname } from 'next/navigation';
@@ -177,7 +175,7 @@ export default function Navbar() {
   });
   
   const [loadingCountries, setLoadingCountries] = useState(false);
-  const [hoverTimeout, setHoverTimeout] = useState<NodeJS.Timeout | null>(null);
+  const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const signInRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -304,15 +302,14 @@ export default function Navbar() {
 
   const handleMouseEnter = useCallback((setter: React.Dispatch<React.SetStateAction<boolean>>) => {
     if (!isMobile && !isTablet) {
-      if (hoverTimeout) clearTimeout(hoverTimeout);
+      if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
       setter(true);
     }
-  }, [hoverTimeout, isMobile, isTablet]);
+  }, [isMobile, isTablet]);
 
   const handleMouseLeave = useCallback((setter: React.Dispatch<React.SetStateAction<boolean>>) => {
     if (!isMobile && !isTablet) {
-      const timeout = setTimeout(() => setter(false), 150);
-      setHoverTimeout(timeout);
+      hoverTimeout.current = setTimeout(() => setter(false), 150);
     }
   }, [isMobile, isTablet]);
 
@@ -386,17 +383,6 @@ export default function Navbar() {
   const toggleMobileMenu = () => setMobileMenuOpen(!mobileMenuOpen);
   const toggleMobileSearch = () => setMobileSearchOpen(!mobileSearchOpen);
 
-  // Navigation to admin/subadmin login pages
-  const navigateToAdminLogin = () => {
-    setSignInOpen(false);
-    router.push('/component/adminlogin');
-  };
-
-  const navigateToSubadminLogin = () => {
-    setSignInOpen(false);
-    router.push('/component/subadminlogin');
-  };
-
   const BrandLogo = ({ className = "" }: { className?: string }) => (
     <Link href="/" className={`flex items-center gap-2 ${className}`}>
       <div className="relative flex items-center justify-center flex-shrink-0">
@@ -417,7 +403,7 @@ export default function Navbar() {
     </Link>
   );
 
-  // Sign In Menu Component (Desktop) - ADMIN/SUBADMIN AT BOTTOM
+  // Sign In Menu Component (Desktop)
   const SignInMenuComponent = () => {
     if (!signInOpen || isMobile) return null;
     
@@ -496,38 +482,6 @@ export default function Navbar() {
               <Download className="w-4 h-4 mr-3 text-teal-600" />
               Download App
             </Link>
-          </div>
-
-          {/* Admin/Subadmin Section - AT THE BOTTOM */}
-          <div className="border-t-2 border-gray-200 bg-gray-50 p-4">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3 text-center">Staff Access</p>
-            <div className="space-y-2">
-              <button 
-                onClick={navigateToAdminLogin}
-                className="w-full flex items-center gap-3 px-3 py-2.5 bg-white hover:bg-indigo-50 border border-gray-200 hover:border-indigo-300 rounded-lg transition-all group"
-              >
-                <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center group-hover:bg-indigo-200 transition-colors">
-                  <Shield className="w-4 h-4 text-indigo-600" />
-                </div>
-                <div className="text-left">
-                  <span className="text-sm font-semibold text-gray-900 block">Sign in as Admin</span>
-                  <span className="text-xs text-gray-500">Management portal</span>
-                </div>
-              </button>
-              
-              <button 
-                onClick={navigateToSubadminLogin}
-                className="w-full flex items-center gap-3 px-3 py-2.5 bg-white hover:bg-teal-50 border border-gray-200 hover:border-teal-300 rounded-lg transition-all group"
-              >
-                <div className="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center group-hover:bg-teal-200 transition-colors">
-                  <Users className="w-4 h-4 text-teal-600" />
-                </div>
-                <div className="text-left">
-                  <span className="text-sm font-semibold text-gray-900 block">Sign in as Subadmin</span>
-                  <span className="text-xs text-gray-500">Limited access portal</span>
-                </div>
-              </button>
-            </div>
           </div>
         </div>
       </div>
@@ -777,7 +731,7 @@ export default function Navbar() {
     );
   };
 
-  // Mobile Menu Drawer - ADMIN/SUBADMIN AT BOTTOM
+  // Mobile Menu Drawer
   const MobileMenuDrawer = () => {
     if (!mobileMenuOpen || !isMobile) return null;
 
@@ -901,44 +855,6 @@ export default function Navbar() {
                     Join Now
                   </Link>
                 </p>
-
-                {/* Admin/Subadmin Section - AT THE BOTTOM */}
-                <div className="border-t border-gray-200 pt-3 mt-3">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3 text-center">Staff Access</p>
-                  <div className="space-y-2">
-                    <button 
-                      onClick={() => {
-                        toggleMobileMenu();
-                        router.push('/component/adminlogin');
-                      }}
-                      className="w-full flex items-center gap-3 px-3 py-3 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
-                    >
-                      <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center">
-                        <Shield className="w-4 h-4 text-indigo-600" />
-                      </div>
-                      <div className="text-left">
-                        <span className="text-sm font-semibold text-gray-900 block">Sign in as Admin</span>
-                        <span className="text-xs text-gray-500">Management portal</span>
-                      </div>
-                    </button>
-                    
-                    <button 
-                      onClick={() => {
-                        toggleMobileMenu();
-                        router.push('/login/subadmin');
-                      }}
-                      className="w-full flex items-center gap-3 px-3 py-3 bg-teal-50 hover:bg-teal-100 rounded-lg transition-colors"
-                    >
-                      <div className="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center">
-                        <Users className="w-4 h-4 text-teal-600" />
-                      </div>
-                      <div className="text-left">
-                        <span className="text-sm font-semibold text-gray-900 block">Sign in as Subadmin</span>
-                        <span className="text-xs text-gray-500">Limited access portal</span>
-                      </div>
-                    </button>
-                  </div>
-                </div>
               </div>
             ) : (
               <div className="p-3">

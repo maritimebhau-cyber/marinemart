@@ -4,7 +4,9 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, ArrowUpRight, ContactRound, Package, Plus, Store, Users, Video } from 'lucide-react';
 import { useWorkspace } from '../workspace';
-import { directory } from '../model';
+import { useState } from 'react';
+import { downloadCsv } from '../csv';
+import { directory, sections, isTeam, type Section } from '../model';
 import { Avatar, Badge, PageTitle } from '../ui';
 
 const metrics = [
@@ -18,6 +20,7 @@ const colors = ['#07847c','#4299df','#f3ab4e','#31516d','#e48183'];
 export default function Overview() {
   const { data } = useWorkspace();
   const { records, categories, user } = data;
+  const [section,setSection]=useState<Section>('buyers');
   const leads = records.leads;
   const sales = records.orders.filter(order => order.status === 'Completed').reduce((cents, order) =>
     cents + Math.round(Number(order.amount) * 100), 0) / 100;
@@ -32,6 +35,11 @@ export default function Overview() {
   }).join(',');
   return <div className="mm-page">
     <PageTitle title="Marketplace overview" description={data.sample ? 'Local workspace with sample records and your saved changes.' : 'Track enquiries, manage listings and review recent changes.'}>
+      <select className="mm-secondary" aria-label="Import or export section" value={section} onChange={e=>setSection(e.target.value as Section)}>
+        {sections.filter(key=>user.role==='admin'||!isTeam(key)).map(key=><option key={key} value={key}>{directory[key].title}</option>)}
+      </select>
+      <Link className="mm-secondary" href={directory[section].url+'?import=1'}>Import CSV</Link>
+      <button className="mm-secondary" onClick={()=>downloadCsv(section,records[section])}>Export CSV</button>
       <Link href="/admin/product?new=1" className="mm-secondary"><Plus size={16}/> Add product</Link>
       <Link href="/admin/lead?new=1" className="mm-primary"><Plus size={16}/> Add lead</Link>
     </PageTitle>

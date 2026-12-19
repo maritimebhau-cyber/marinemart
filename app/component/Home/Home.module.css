@@ -1,7 +1,7 @@
 .carousel {
   /* Leave room for the sticky header and the category heading. */
   height: calc(100svh - 3.5rem - 4.5rem);
-  min-height: 25rem;
+  min-height: 32rem;
   container: carousel / size;
 }
 
@@ -19,7 +19,7 @@
 }
 
 /* Keep the form above the carousel controls on shorter screens. */
-@container carousel (max-height: 37rem) {
+@container carousel (max-height: 43rem) {
   .slideForm h2 {
     margin-bottom: 2cqh;
     font-size: min(5cqh, 1.75rem);
@@ -44,7 +44,7 @@
 
   .slideForm form > div,
   .slideForm button {
-    height: min(9.75cqh, 3rem);
+    height: min(7.6cqh, 3rem);
   }
 
   .slideForm p {
@@ -57,7 +57,7 @@
   }
 }
 
-@container carousel (max-height: 31rem) {
+@container carousel (max-height: 36rem) {
   .slideForm h2 {
     font-size: min(5cqh, 5.5vw);
   }
@@ -67,7 +67,7 @@
   }
 }
 
-@container carousel (height < 26rem) {
+@container carousel (height < 36rem) {
   .slideForm form {
     padding-block: 0.5rem;
   }

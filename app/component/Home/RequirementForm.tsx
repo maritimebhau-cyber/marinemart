@@ -1,8 +1,9 @@
 'use client';
 
-import { useId, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { defaultCountries } from 'react-international-phone';
+import { suggestCategory, type LeadCategory } from '../../lib/leadTypes';
 
 const cities = [
   'Ahmedabad', 'Bangalore', 'Chennai', 'Delhi', 'Hyderabad',
@@ -14,25 +15,38 @@ const inputClass = 'min-w-0 flex-1 rounded-lg bg-transparent px-2 text-base text
 const selectClass = 'h-full w-full cursor-pointer appearance-none rounded-l-lg border-r border-gray-300 bg-gray-100 pl-2 pr-5 text-[13px] text-teal-700 outline-none focus-visible:bg-teal-50 sm:pl-3 sm:pr-6 sm:text-sm';
 const chevronClass = 'pointer-events-none absolute right-1 top-1/2 size-3.5 -translate-y-1/2 text-teal-700 sm:right-2';
 
-function handleSubmit(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const email = form.elements.namedItem('email') as HTMLInputElement;
-  const mobile = form.elements.namedItem('mobile') as HTMLInputElement;
-
-  if (!email.value && !mobile.value) {
-    email.setCustomValidity('Enter your email or mobile number.');
-    email.reportValidity();
-    email.setCustomValidity('');
-    return;
-  }
-
-  // The homepage has no quote submission endpoint yet.
-  window.alert('Your details are valid. This preview does not send requests to sellers.');
-}
-
-export default function RequirementForm() {
+export default function RequirementForm({ categories }: { categories: LeadCategory[] }) {
   const id = useId();
+  const [product, setProduct] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const categoryId = suggestCategory(product, categories);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    if (!values.email && !values.mobile) {
+      setError('Enter an email or mobile number.');
+      return;
+    }
+    const dialCode = defaultCountries.find(country => country[1] === values.dialCode)?.[2];
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/enquiries', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...values, categoryId: values.categoryId || categoryId, dialCode }),
+      });
+      const result = await response.json();
+      if (!response.ok) { setBusy(false); setError(result.error || 'Please try again.'); return; }
+      try {
+        sessionStorage.setItem('mm-submitted', JSON.stringify({id:result.id,category:values.categoryId || categoryId,product,location:values.location}));
+      } catch { /* Storage is optional for the confirmation message. */ }
+      window.location.assign('/sellerdashboard/buyleads');
+    } catch { setBusy(false); setError('Could not submit your enquiry. Please try again.'); }
+  }
 
   return (
     <div className="mx-auto w-full max-w-[486px] text-left text-[#424951]">
@@ -70,6 +84,10 @@ export default function RequirementForm() {
             id={`${id}-product`}
             name="product"
             placeholder="Product / Service"
+            value={product}
+            onChange={event => setProduct(event.target.value)}
+            minLength={2}
+            maxLength={160}
             required
             pattern=".*\S.*"
             title="Enter a product or service name."
@@ -77,6 +95,10 @@ export default function RequirementForm() {
           />
         </div>
 
+        {product.trim() && !categoryId && <select required name="categoryId" aria-label="Marine category" className="mt-2 w-full rounded-lg border p-2" defaultValue="">
+          <option value="">Choose a marine category</option>
+          {categories.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}
+        </select>}
         <label htmlFor={`${id}-email`} className="mb-2 mt-2.5 block font-semibold">
           Enter your email
         </label>
@@ -117,11 +139,14 @@ export default function RequirementForm() {
           />
         </div>
 
+        <p className="mt-2 text-xs text-slate-600">Sellers in this category can see your contact details.</p>
+        {error && <p role="alert" className="mt-1 font-medium text-red-700">{error}</p>}
         <button
           type="submit"
-          className="mt-4 h-12 w-full rounded-lg bg-teal-700 text-base font-bold text-white transition-colors hover:bg-teal-800 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          disabled={busy}
+          className="mt-3 h-12 w-full rounded-lg bg-teal-700 text-base font-bold text-white transition-colors hover:bg-teal-800 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60"
         >
-          Submit Requirement
+          {busy ? 'Submitting…' : 'Submit Requirement'}
         </button>
       </form>
     </div>

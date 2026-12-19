@@ -1,5 +1,7 @@
 "use client";
 
+import Feed from '../../seller/buy-leads/Feed';
+import { marineCategories, toCategorySlug } from '../../component/Home/marineCategories';
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   Clock, 
@@ -38,33 +40,9 @@ import {
   SlidersHorizontal
 } from 'lucide-react';
 
-// Types
-interface Lead {
-  id: string;
-  title: string;
-  timeAgo: string;
-  location: string;
-  state: string;
-  category: string;
-  subcategory: string;
-  memberSince: string;
-  buys: string[];
-  requirements: number;
-  calls: number;
-  replies: number;
-  year: string;
-  quantity?: string;
-  buyerName?: string;
-  companyName?: string;
-  mobileVerified?: boolean;
-  gstVerified?: boolean;
-  description?: string;
-  relevanceScore?: number;
-  date?: Date;
-  orderValue?: string;
-  isPremium?: boolean;
-}
+const categories = marineCategories.map(({name}) => ({name,id:toCategorySlug(name)}));
 
+// Types
 interface FilterState {
   location: string[];
   categories: string[];
@@ -87,7 +65,7 @@ const BuyLeadsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   
   const [filters, setFilters] = useState<FilterState>({
-    location: ['Gujarat'],
+    location: [],
     categories: [],
     orderValue: [],
     leadType: []
@@ -130,180 +108,6 @@ const BuyLeadsPage: React.FC = () => {
     };
     checkNetworkSpeed();
   }, []);
-
-  const baseLeads: Lead[] = [
-    {
-      id: '1',
-      title: 'Havells Electrical Wire 1.5 Sq Mm',
-      timeAgo: '6 hrs ago',
-      location: 'Delhi',
-      state: 'Delhi',
-      category: 'Electric House Wire',
-      subcategory: 'Havells House Wire',
-      memberSince: '2+ years',
-      buys: ['Electric Cables', 'Switch Boards', 'LED Lights'],
-      requirements: 5,
-      calls: 2,
-      replies: 8,
-      year: '2024',
-      quantity: '90 Meter',
-      buyerName: 'Rahul Sharma',
-      companyName: 'Sharma Electricals',
-      mobileVerified: true,
-      gstVerified: true,
-      description: 'I want to buy Havells Electrical Wire 1.5 Sq Mm. Kindly send me price and other details.',
-      relevanceScore: 95,
-      date: new Date(Date.now() - 6 * 60 * 60 * 1000),
-      orderValue: 'Rs. 3,000 to 10,000',
-      isPremium: false
-    },
-    {
-      id: '2',
-      title: 'Bosch GWS600 Angle Grinder',
-      timeAgo: '17 min ago',
-      location: 'Chennai',
-      state: 'Tamil Nadu',
-      category: 'Angle Grinder',
-      subcategory: 'Bosch Angle Grinder',
-      memberSince: '3+ years',
-      buys: ['Power Tools', 'Drill Machines', 'Cutting Discs'],
-      requirements: 8,
-      calls: 5,
-      replies: 12,
-      year: '2024',
-      quantity: '4 Units',
-      buyerName: 'Kumar Manufacturing',
-      companyName: 'Kumar Industries',
-      mobileVerified: true,
-      gstVerified: true,
-      description: 'I am interested in Bosch GWS600 Angle Grinder. Please send quotations.',
-      relevanceScore: 88,
-      date: new Date(Date.now() - 17 * 60 * 1000),
-      orderValue: 'Rs. 10,000 to 50,000',
-      isPremium: true
-    },
-    {
-      id: '3',
-      title: 'Designer Cotton Punjabi Salwar Suit',
-      timeAgo: '25 min ago',
-      location: 'Mumbai',
-      state: 'Maharashtra',
-      category: 'Ladies Suits',
-      subcategory: 'Cotton Salwar Suit',
-      memberSince: '1+ years',
-      buys: ['Fabrics', 'Dress Materials', 'Traditional Wear'],
-      requirements: 15,
-      calls: 8,
-      replies: 20,
-      year: '2024',
-      quantity: '1 Unit(s)',
-      buyerName: 'Priya Fashion House',
-      companyName: 'Priya Textiles',
-      mobileVerified: true,
-      gstVerified: false,
-      description: 'Looking for designer cotton Punjabi salwar suits for retail sale.',
-      relevanceScore: 82,
-      date: new Date(Date.now() - 25 * 60 * 1000),
-      orderValue: 'Rs. 1,000 to 5,000',
-      isPremium: false
-    },
-    {
-      id: '4',
-      title: 'Wallpaper for Home Decoration',
-      timeAgo: '3 days ago',
-      location: 'Allahabad',
-      state: 'Uttar Pradesh',
-      category: 'Wallpaper',
-      subcategory: 'Home Wallpaper',
-      memberSince: '3+ years',
-      buys: ['Interior Items', 'Wall Decor', 'Home Furnishing'],
-      requirements: 2,
-      calls: 1,
-      replies: 5,
-      year: '2024',
-      quantity: '5 Roll',
-      buyerName: 'Amit Verma',
-      companyName: 'Verma Interiors',
-      mobileVerified: true,
-      gstVerified: true,
-      description: 'I want to buy Wallpaper. Kindly share the product details via WhatsApp/SMS/Email.',
-      relevanceScore: 75,
-      date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-      orderValue: 'Rs. 2,500 - 9,000',
-      isPremium: false
-    },
-    {
-      id: '5',
-      title: 'Samsung Galaxy A50 Mobile Phone',
-      timeAgo: '1 day ago',
-      location: 'Bangalore',
-      state: 'Karnataka',
-      category: 'Mobile Phones',
-      subcategory: 'Samsung Mobiles',
-      memberSince: '4+ years',
-      buys: ['Mobile Accessories', 'Phone Cases', 'Screen Guards'],
-      requirements: 12,
-      calls: 3,
-      replies: 8,
-      year: '2024',
-      quantity: '10 Units',
-      buyerName: 'Tech World',
-      companyName: 'Tech World Pvt Ltd',
-      mobileVerified: true,
-      gstVerified: true,
-      description: 'Want to buy Samsung Galaxy A50 4GB RAM, 64GB Storage. Bulk order.',
-      relevanceScore: 91,
-      date: new Date(Date.now() - 24 * 60 * 60 * 1000),
-      orderValue: 'Above Rs. 1,00,000',
-      isPremium: true
-    }
-  ];
-
-  const getFilteredLeads = (): Lead[] => {
-    let filtered = [...baseLeads];
-
-    if (searchQuery.trim()) {
-      filtered = filtered.filter(lead => 
-        lead.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        lead.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        lead.location.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
-
-    switch (activeTab) {
-      case 'Relevant':
-        filtered.sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
-        break;
-      case 'Recent':
-        filtered.sort((a, b) => {
-          const dateA = a.date?.getTime() || 0;
-          const dateB = b.date?.getTime() || 0;
-          return recentSortOrder === 'desc' ? dateB - dateA : dateA - dateB;
-        });
-        break;
-      case 'Catalog Views':
-        filtered = filtered.filter(lead => lead.requirements > 5);
-        break;
-      case 'Shortlisted':
-        filtered = filtered.slice(0, 2);
-        break;
-      case 'Latest Tenders':
-        filtered = filtered.filter(lead => (lead.requirements || 0) > 10);
-        break;
-      case 'Past Transactions':
-        filtered = filtered.filter(lead => {
-          const hoursAgo = lead.timeAgo.includes('day') ? 24 : parseInt(lead.timeAgo);
-          return hoursAgo > 12;
-        });
-        break;
-      default:
-        break;
-    }
-
-    return filtered;
-  };
-
-  const leads = getFilteredLeads();
 
   const tabs = [
     { id: 'Relevant' as TabType, label: 'Relevant', hasDropdown: false, icon: null },
@@ -931,216 +735,13 @@ const BuyLeadsPage: React.FC = () => {
           {activeTab === 'Recent' && (
             <span className="text-gray-500">({recentSortOrder === 'desc' ? 'Newest First' : 'Oldest First'})</span>
           )}
-          <span className="text-gray-400">|</span>
-          <span className="font-medium">{leads.length} leads found</span>
+
         </div>
       </div>
 
       {/* Main Content - Lead Cards */}
       <div className="p-4 max-w-[1400px] mx-auto pb-24 lg:pb-6">
-        {leads.length === 0 ? (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center">
-            <div className="text-gray-300 mb-4">
-              <Search size={64} className="mx-auto" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">No leads found</h3>
-            <p className="text-gray-600">Try adjusting your filters or check back later</p>
-          </div>
-        ) : (
-          leads.map((lead) => (
-            <div key={lead.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-5 hover:shadow-lg transition-all duration-300">
-              {/* Header Actions */}
-              <div className="hidden sm:flex items-center justify-end gap-1 px-4 py-2 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-                <button className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-gray-500 hover:text-[#2e3192] hover:bg-blue-50 rounded-lg transition-all">
-                  <Copy size={14} />
-                  <span>View Similar</span>
-                </button>
-                <button className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all">
-                  <Star size={14} />
-                  <span>Shortlist</span>
-                </button>
-                <button className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-all">
-                  <EyeOff size={14} />
-                  <span>Hide</span>
-                </button>
-                <button className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
-                  <Trash2 size={14} />
-                  <span>Not Relevant</span>
-                </button>
-              </div>
-
-              {/* Mobile Header */}
-              <div className="sm:hidden flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-                <div className="flex items-center gap-2">
-                  <span className="text-[12px] font-semibold text-gray-500">{lead.timeAgo}</span>
-                  {lead.gstVerified && (
-                    <span className="text-[10px] font-bold text-green-700 bg-green-100 px-2 py-1 rounded-md flex items-center gap-1">
-                      <BadgeCheck size={12} /> GST
-                    </span>
-                  )}
-                </div>
-                <div className="flex gap-1">
-                  <button className="p-2 hover:bg-amber-50 rounded-lg transition-colors">
-                    <Star size={18} className="text-gray-400 hover:text-amber-500" />
-                  </button>
-                  <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                    <MoreHorizontal size={18} className="text-gray-400" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Content */}
-              <div className="p-5">
-                <div className="flex flex-col lg:flex-row gap-5">
-                  {/* Left Column */}
-                  <div className="flex-1 min-w-0">
-                    <div className="hidden sm:flex items-center gap-2 mb-3 flex-wrap">
-                      <span className="text-[13px] font-bold text-white bg-[#2e3192] px-3 py-1 rounded-md">{lead.year}</span>
-                      {lead.gstVerified && (
-                        <span className="text-[12px] font-bold text-green-700 bg-green-50 px-2.5 py-1 rounded-md border border-green-200 flex items-center gap-1">
-                          <BadgeCheck size={14} /> GST Verified
-                        </span>
-                      )}
-                      {lead.isPremium && (
-                        <span className="text-[12px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200 flex items-center gap-1">
-                          <Crown size={14} /> Premium
-                        </span>
-                      )}
-                      {lead.mobileVerified && (
-                        <span className="text-[12px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200 flex items-center gap-1">
-                          <Phone size={14} /> Mobile Verified
-                        </span>
-                      )}
-                    </div>
-                    
-                    <h2 className="text-[18px] sm:text-[20px] font-bold text-gray-900 mb-3 leading-tight hover:text-[#2e3192] cursor-pointer transition-colors">{lead.title}</h2>
-                    
-                    <div className="hidden sm:flex items-center gap-4 mb-4 flex-wrap">
-                      <div className="flex items-center gap-1.5 text-[14px] font-semibold text-gray-600">
-                        <Clock size={16} className="text-pink-500" />
-                        <span>{lead.timeAgo}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[14px] font-semibold">
-                        <span className="text-xl">🇮🇳</span>
-                        <span className="text-[#2e3192]">{lead.location}, {lead.state}</span>
-                      </div>
-                    </div>
-
-                    <div className="sm:hidden flex items-center gap-2 mb-3 text-[14px]">
-                      <span className="text-xl">🇮🇳</span>
-                      <span className="font-semibold text-[#2e3192]">{lead.location}, {lead.state}</span>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-[14px] font-semibold text-gray-600 mb-5 flex-wrap">
-                      <Building2 size={16} className="text-gray-400" />
-                      <span className="text-gray-500">{lead.category}</span>
-                      <ChevronRight size={14} className="text-gray-400" />
-                      <span className="text-[#2e3192]">{lead.subcategory}</span>
-                    </div>
-
-                    {/* Lead Details Grid */}
-                    <div className="grid grid-cols-2 gap-4 mb-5 bg-gradient-to-r from-gray-50 to-blue-50 p-4 rounded-xl border border-gray-100">
-                      <div>
-                        <span className="text-[12px] text-gray-500 block mb-1 font-medium">Quantity Required</span>
-                        <span className="text-[15px] font-bold text-gray-900">{lead.quantity}</span>
-                      </div>
-                      <div>
-                        <span className="text-[12px] text-gray-500 block mb-1 font-medium">Probable Order Value</span>
-                        <span className="text-[15px] font-bold text-gray-900">{lead.orderValue}</span>
-                      </div>
-                    </div>
-
-                    <p className="text-[14px] text-gray-600 mb-5 line-clamp-2 leading-relaxed">{lead.description}</p>
-
-                    {/* Buyer also viewed */}
-                    <div className="bg-gradient-to-r from-gray-50 to-white rounded-xl p-4 border border-gray-100">
-                      <div className="flex items-center gap-2 mb-3">
-                        <TrendingUp size={16} className="text-[#2e3192]" />
-                        <span className="text-[14px] font-bold text-gray-800">Buyer also viewed:</span>
-                      </div>
-                      <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 px-1">
-                        {[
-                          { id: '1', img: 'https://placehold.co/70x70/e5e7eb/666?text=Prod1', name: 'Similar Product 1' },
-                          { id: '2', img: 'https://placehold.co/70x70/e5e7eb/666?text=Prod2', name: 'Similar Product 2' },
-                          { id: '3', img: 'https://placehold.co/70x70/e5e7eb/666?text=Prod3', name: 'Similar Product 3' },
-                        ].map((product) => (
-                          <div key={product.id} className="flex flex-col items-center min-w-[80px] cursor-pointer hover:opacity-80 transition-opacity">
-                            <img src={product.img} alt={product.name} className="w-16 h-16 object-cover rounded-lg border shadow-sm mb-1.5" />
-                            <span className="text-[11px] text-gray-600 text-center truncate w-full font-medium">{product.name}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right Column */}
-                  <div className="lg:w-80 flex-shrink-0 lg:border-l lg:border-gray-200 lg:pl-6 pt-5 lg:pt-0 border-t lg:border-t-0">
-                    <div className="bg-gradient-to-b from-gray-50 to-white rounded-xl p-5 mb-4 border border-gray-100">
-                      <h3 className="text-[15px] font-bold text-gray-900 mb-4 flex items-center gap-2">
-                        <div className="w-8 h-8 bg-[#2e3192] rounded-lg flex items-center justify-center">
-                          <User size={16} className="text-white" />
-                        </div>
-                        Buyer Details
-                      </h3>
-                      
-                      <div className="space-y-3 mb-5">
-                        <div className="flex justify-between text-[13px]">
-                          <span className="text-gray-500 font-medium">Products of Interest:</span>
-                          <span className="font-semibold text-gray-900 text-right max-w-[140px]">{lead.buys.slice(0, 2).join(', ')}</span>
-                        </div>
-                        <div className="flex justify-between text-[13px]">
-                          <span className="text-gray-500 font-medium">Member since:</span>
-                          <span className="font-semibold text-gray-900">{lead.memberSince}</span>
-                        </div>
-                        <div className="flex justify-between text-[13px]">
-                          <span className="text-gray-500 font-medium">Requirements:</span>
-                          <span className="font-semibold text-[#2e3192]">{lead.requirements}</span>
-                        </div>
-                        <div className="flex justify-between text-[13px]">
-                          <span className="text-gray-500 font-medium">Calls:</span>
-                          <span className="font-semibold text-gray-900">{lead.calls}</span>
-                        </div>
-                      </div>
-
-                      <div className="border-t border-gray-200 pt-4">
-                        <h4 className="text-[11px] font-bold text-gray-500 mb-3 uppercase tracking-wider">Contact Info Available</h4>
-                        <div className="grid grid-cols-2 gap-2">
-                          <button className="flex flex-col items-center p-3 rounded-lg bg-white border border-gray-200 hover:border-[#2e3192] hover:text-[#2e3192] transition-all group shadow-sm hover:shadow-md">
-                            <Smartphone size={20} className="text-gray-400 group-hover:text-[#2e3192] mb-1.5 transition-colors" />
-                            <span className="text-[11px] font-semibold text-gray-600 group-hover:text-[#2e3192]">Mobile</span>
-                          </button>
-                          <button className="flex flex-col items-center p-3 rounded-lg bg-white border border-gray-200 hover:border-[#2e3192] hover:text-[#2e3192] transition-all group shadow-sm hover:shadow-md">
-                            <Mail size={20} className="text-gray-400 group-hover:text-[#2e3192] mb-1.5 transition-colors" />
-                            <span className="text-[11px] font-semibold text-gray-600 group-hover:text-[#2e3192]">Email</span>
-                          </button>
-                          <button className="flex flex-col items-center p-3 rounded-lg bg-white border border-gray-200 hover:border-[#2e3192] hover:text-[#2e3192] transition-all group shadow-sm hover:shadow-md">
-                            <Briefcase size={20} className="text-gray-400 group-hover:text-[#2e3192] mb-1.5 transition-colors" />
-                            <span className="text-[11px] font-semibold text-gray-600 group-hover:text-[#2e3192]">Business</span>
-                          </button>
-                          <button className="flex flex-col items-center p-3 rounded-lg bg-white border border-gray-200 hover:border-[#2e3192] hover:text-[#2e3192] transition-all group shadow-sm hover:shadow-md">
-                            <MapPin size={20} className="text-gray-400 group-hover:text-[#2e3192] mb-1.5 transition-colors" />
-                            <span className="text-[11px] font-semibold text-gray-600 group-hover:text-[#2e3192]">Address</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    <button className="hidden sm:block w-full bg-[#00a699] hover:bg-[#008f84] text-white text-[15px] font-bold py-3.5 rounded-xl transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5">
-                      Contact Buyer Now
-                    </button>
-                  </div>
-                </div>
-
-                {/* Mobile Bottom */}
-                <div className="sm:hidden mt-5 pt-4 border-t">
-                  <button className="w-full bg-[#00a699] text-white py-3.5 rounded-xl font-bold text-[15px] shadow-md">
-                    Contact Buyer Now
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))
-        )}
+        <Feed categories={categories} search={searchQuery} currentTab={activeTab} sort={recentSortOrder} />
       </div>
 
       {/* Floating Buttons - Desktop */}

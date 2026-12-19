@@ -8,12 +8,8 @@ import { directory, isTeam, sections, type Row, type Section } from '../../../ad
 import { actor, adminDir, AdminError, failure, publicData, readStore, requireOrigin, writeStore } from '../../../lib/adminStore';
 import { manageBackup, readBackup } from '../../../lib/adminBackup';
 
-const settings = z.object({
-  pageSize: z.enum(['10', '20', '50']), compact: z.boolean(),
-  sessionMinutes: z.number().int().min(5).max(1440), minPassword: z.number().int().min(8).max(64),
-  requireNumbers: z.boolean(), requireSpecial: z.boolean(), requireUppercase: z.boolean(),
-  notifyLeads: z.boolean(), notifyBuyers: z.boolean(), notifySellers: z.boolean(), notifyProducts: z.boolean(),
-});
+import { settings } from '../../../admin/preferences';
+
 const values = z.record(z.string(), z.string().trim().max(5000));
 const action = z.object({
   revision: z.string(),
@@ -133,14 +129,40 @@ export async function POST(request: NextRequest) {
         if (first) list[list.indexOf(first)] = row;
         else list.unshift(row);
         description = `${first ? 'Updated' : 'Added'} ${row.name}`;
-      } else if (op === 'import' && section === 'products' && rows) {
-        list.unshift(...rows.map(entry => validate(section, entry)));
-        description = `Imported ${rows.length} products`;
+      } else if (op === 'import' && rows && !ids.length) {
+        const emails = new Set([...store.records.admins, ...store.records.subadmins].map(r => r.email.toLowerCase()));
+        const references = new Set(store.records.orders.map(r => r.reference));
+        const imported = rows.map((entry, index) => {
+          try {
+            const row = validate(section, entry);
+            if (isTeam(section)) {
+              const email = row.email.toLowerCase();
+              if (emails.has(email)) throw new AdminError('This email is already assigned to a team member.');
+              emails.add(email);
+              row.status = 'Inactive';
+            }
+            if (section === 'sellers') row.status = 'Pending';
+            if (section === 'orders') {
+              if (references.has(row.reference)) throw new AdminError('Use a unique order number.');
+              references.add(row.reference);
+            }
+            return row;
+          } catch (error) {
+            if (error instanceof AdminError) throw new AdminError('Row ' + (index + 2) + ': ' + error.message);
+            throw error;
+          }
+        });
+        list.unshift(...imported);
+        description = `Imported ${rows.length} ${directory[section].title}`;
       } else if (op === 'delete' && first) {
         store.records[section] = list.filter(row => !ids.includes(row.id));
         if (isTeam(section)) for (const id of ids) delete store.passwords[id];
         description = `Removed ${ids.length === 1 ? first.name : ids.length + ' records'}`;
       } else if (op === 'status' && first && directory[section].statuses.includes(fields.status)) {
+        if (section === 'sellers' && fields.status === 'Active' && selected.some(row =>
+          directory.sellers.fields.some(field => field.required && field.type === 'file' && !row[field.key]))) {
+          throw new AdminError('Upload the required seller documents before activation.');
+        }
         for (const row of selected) row.status = fields.status;
         description = `Marked ${ids.length === 1 ? first.name : ids.length + ' records'} as ${fields.status}`;
       } else throw new AdminError('Invalid update.');

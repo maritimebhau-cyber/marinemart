@@ -30,9 +30,13 @@ export function useWorkspace() {
 }
 
 function Login({ onLogin }: { onLogin: () => Promise<void> }) {
-  const [owner, setOwner] = useState(true);
+  const [loginType, setLoginType] = useState<'admin' | 'staff' | 'subadmin'>('admin');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const setLogin = (type: typeof loginType) => {
+    setLoginType(type);
+    setMessage('');
+  };
   return (
     <div className="grid min-h-screen place-items-center bg-[#0b233a] px-5 py-10">
       <div className="w-full max-w-md rounded-2xl bg-white p-7 shadow-xl sm:p-10">
@@ -40,7 +44,9 @@ function Login({ onLogin }: { onLogin: () => Promise<void> }) {
           <Anchor className="text-teal-700" /> MarineMart
         </Link>
         <h1 className="mb-2 mt-8 text-2xl font-bold">Admin sign in</h1>
-        <p className="mb-6 text-sm text-slate-600">{owner ? 'Sign in with the administrator username and password.' : 'Use the email and password assigned to your staff account.'}</p>
+        <p className="mb-6 text-sm text-slate-600">{loginType === 'staff'
+          ? 'Use the email and password assigned to your staff account.'
+          : `Sign in with the ${loginType === 'admin' ? 'administrator' : 'sub-admin'} username and password.`}</p>
         <form className="space-y-5" onSubmit={async event => {
           event.preventDefault();
           const body = Object.fromEntries(new FormData(event.currentTarget));
@@ -52,16 +58,18 @@ function Login({ onLogin }: { onLogin: () => Promise<void> }) {
           } catch { setMessage('Could not connect. Try again.'); }
           finally { setBusy(false); }
         }}>
-          {owner
-            ? <label className="mm-field">Username<input autoComplete="username" name="username" required /></label>
-            : <label className="mm-field">Email address<input type="email" autoComplete="username" name="email" required /></label>}
-          <label className="mm-field">Password<input key={String(owner)} name="password" type="password" autoComplete="current-password" required /></label>
+          {loginType === 'staff'
+            ? <label className="mm-field">Email address<input type="email" autoComplete="username" name="email" required /></label>
+            : <label className="mm-field">Username<input autoComplete="username" name="username" required /></label>}
+          <label className="mm-field">Password<input key={loginType} name="password" type="password" autoComplete="current-password" required /></label>
           {message && <p role="alert" className="text-sm text-red-700">{message}</p>}
           <button disabled={busy} type="submit" className="mm-primary w-full">Sign in <ArrowRight size={16} /></button>
         </form>
-        <button className="mt-6 text-sm font-semibold text-teal-700 hover:underline" onClick={() => { setOwner(!owner); setMessage(''); }}>
-          {owner ? 'Use staff sign-in' : 'Sign in as administrator'}
-        </button>
+        <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-teal-700">
+          {loginType !== 'admin' && <button onClick={() => setLogin('admin')} className="hover:underline">Administrator sign-in</button>}
+          {loginType !== 'staff' && <button onClick={() => setLogin('staff')} className="hover:underline">Staff sign-in</button>}
+          {loginType !== 'subadmin' && <button onClick={() => setLogin('subadmin')} className="hover:underline">Sub-admin sign-in</button>}
+        </div>
       </div>
     </div>
   );

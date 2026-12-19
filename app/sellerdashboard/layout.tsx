@@ -7,7 +7,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div style={{ display: "flex", height: "100vh" }}>
+    <div data-seller-dashboard className="flex h-screen">
 
       {/* FIXED SIDEBAR */}
       <aside
@@ -23,16 +23,7 @@ export default function DashboardLayout({
       </aside>
 
       {/* RIGHT PANEL (SCROLLS) */}
-      <div
-        style={{
-          marginLeft: "5em", // Width of the sidebar
-          display: "flex",
-          flexDirection: "column",
-          height: "100vh",
-          overflowY: "auto",
-          flex: 1,
-        }}
-      >
+      <div className="ml-[5em] flex h-full flex-1 flex-col overflow-y-auto">
         {/* CONTENT */}
         <main style={{ flexGrow: 1 }}>
           {children}

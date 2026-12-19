@@ -1,7 +1,9 @@
 // components/GSTVerificationForm.tsx
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import { defaultCountries } from 'react-international-phone';
+import { marineCategories } from '../../component/Home/marineCategories';
+import React, { useState, useRef } from 'react';
 import { 
   Check, 
   TrendingUp, 
@@ -59,16 +61,20 @@ interface GSTVerificationFormProps {
 // Generate unique IDs for products to ensure independent file inputs
 const generateProductId = () => `product-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
-export default function GSTVerificationForm({ onComplete }: GSTVerificationFormProps) {
-  const [currentStep, setCurrentStep] = useState<'gst' | 'photos' | 'requirements' | 'dashboard'>('gst');
-  const [gstDigits, setGstDigits] = useState<string[]>(Array(15).fill(''));
-  const [isGstValid, setIsGstValid] = useState(false);
-  const [dontHaveGst, setDontHaveGst] = useState(false);
-  const [showError, setShowError] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+export default function Page() {
+  return <GSTVerificationForm />;
+}
+
+function GSTVerificationForm({ onComplete }: GSTVerificationFormProps) {
+  const [currentStep, setCurrentStep] = useState<'basic' | 'profile' | 'photos' | 'requirements' | 'dashboard'>('basic');
+  const activeStep = currentStep === 'basic' ? 0 : currentStep === 'profile' ? 1 : 2;
+  const [category, setCategory] = useState('');
+  const [certs, setCerts] = useState<string[]>([]);
+  const ports = ['Mumbai', 'Chennai', 'Kochi', 'Kolkata', 'Visakhapatnam', 'Mundra', 'Kandla', 'Singapore', 'Dubai', 'Rotterdam', 'Shanghai', 'London', 'Hamburg', 'Hong Kong', 'New York', 'Sydney'];
+  const options = (items: string[]) => items.map(item => <option key={item}>{item}</option>);
+
   const [photoError, setPhotoError] = useState<string | null>(null);
   
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const fileInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
 
   // Initialize products with unique IDs immediately
@@ -154,95 +160,9 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
 
   // Calculate missing items
   const missingPhotoCount = products.filter(p => !p.hasPhoto).length;
-  const missingDescCount = products.filter(p => !p.description?.trim()).length;
+  const missingNameCount = products.filter(p => !p.name.trim()).length;
   const missingPriceCount = products.filter(p => !p.price?.trim()).length;
-  const totalMissing = missingPhotoCount + missingDescCount;
-
-  // Validate GST whenever digits change
-  useEffect(() => {
-    const isValid = gstDigits.every(digit => digit !== '') && gstDigits.length === 15;
-    setIsGstValid(isValid);
-  }, [gstDigits]);
-
-  // Check if all photos and descriptions are complete
-  useEffect(() => {
-    if (currentStep === 'photos' && missingPhotoCount === 0 && missingDescCount === 0) {
-      const timer = setTimeout(() => {
-        setCurrentStep('requirements');
-      }, 500);
-      return () => clearTimeout(timer);
-    }
-  }, [currentStep, missingPhotoCount, missingDescCount]);
-
-  // GST Input Handlers
-  const handleGstChange = (index: number, value: string) => {
-    if (value.length > 1) return;
-    
-    const newGstDigits = [...gstDigits];
-    newGstDigits[index] = value.toUpperCase();
-    setGstDigits(newGstDigits);
-    setShowError(false);
-
-    if (value && index < 14) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleGstKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !gstDigits[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const handleGstPaste = (e: React.ClipboardEvent) => {
-    e.preventDefault();
-    const pastedData = e.clipboardData.getData('text').replace(/\s/g, '').toUpperCase();
-    
-    if (pastedData.length <= 15) {
-      const newDigits = [...gstDigits];
-      for (let i = 0; i < pastedData.length; i++) {
-        newDigits[i] = pastedData[i];
-      }
-      setGstDigits(newDigits);
-      
-      const nextEmptyIndex = newDigits.findIndex(d => d === '');
-      if (nextEmptyIndex !== -1) {
-        inputRefs.current[nextEmptyIndex]?.focus();
-      } else {
-        inputRefs.current[14]?.focus();
-      }
-    }
-  };
-
-  const handleSkipGst = () => {
-    setDontHaveGst(!dontHaveGst);
-    setShowError(false);
-    if (!dontHaveGst) {
-      setGstDigits(Array(15).fill(''));
-    }
-  };
-
-  const handleGstSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (dontHaveGst) {
-      setCurrentStep('photos');
-      return;
-    }
-
-    if (!isGstValid) {
-      setShowError(true);
-      return;
-    }
-
-    setShowError(false);
-    setIsSubmitting(true);
-    
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setCurrentStep('photos');
-    }, 500);
-  };
+  const totalMissing = missingPhotoCount + missingNameCount;
 
   // Product Photo Handlers - Each product has unique ID for independent upload
   const handleFileSelect = (productId: string, event: React.ChangeEvent<HTMLInputElement>) => {
@@ -251,7 +171,7 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
     
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
+    if (!['image/jpeg','image/png'].includes(file.type)) {
       setPhotoError('Please select an image file');
       event.target.value = '';
       return;
@@ -358,8 +278,9 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
   };
 
   const handleComplete = () => {
-    if (missingPhotoCount === 0 && missingDescCount === 0) {
-      setCurrentStep('requirements');
+    if (missingPhotoCount === 0 && missingNameCount === 0) {
+      onComplete?.();
+      setCurrentStep('dashboard');
     }
   };
 
@@ -378,34 +299,6 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
     }, 1000);
   };
 
-  // GST Input Fields
-  const renderGstInputs = () => (
-    <div className="flex flex-wrap gap-2 mb-4 justify-center sm:justify-start">
-      {Array.from({ length: 15 }).map((_, index) => (
-        <input
-          key={index}
-          ref={(el) => { inputRefs.current[index] = el; }}
-          type="text"
-          maxLength={1}
-          value={gstDigits[index]}
-          onChange={(e) => handleGstChange(index, e.target.value)}
-          onKeyDown={(e) => handleGstKeyDown(index, e)}
-          onPaste={handleGstPaste}
-          disabled={dontHaveGst}
-          className={`w-10 h-12 sm:w-12 sm:h-14 text-center text-lg sm:text-xl font-semibold border-2 rounded-lg transition-all ${
-            showError && !dontHaveGst
-              ? 'border-red-500 bg-red-50'
-              : dontHaveGst
-              ? 'bg-gray-100 border-gray-300 text-gray-500 cursor-not-allowed'
-              : 'border-gray-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200'
-          }`}
-          aria-label={`GST digit ${index + 1}`}
-        />
-      ))}
-    </div>
-  );
-
-  // Product Card Component - Each has unique file input via product.id
   const renderProductCard = (product: Product) => (
     <div key={product.id} className="relative group">
       <div className={`border-2 rounded-xl p-4 transition-all ${
@@ -418,7 +311,7 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
           type="file"
           ref={(el) => { fileInputRefs.current[product.id] = el; }}
           onChange={(e) => handleFileSelect(product.id, e)}
-          accept="image/*"
+          accept="image/jpeg,image/png"
           className="hidden"
           aria-label={`Upload photo for ${product.name || 'product'}`}
           id={`file-input-${product.id}`}
@@ -463,7 +356,7 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
               value={tempName}
               onChange={(e) => setTempName(e.target.value)}
               className="w-full text-sm p-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              placeholder="Product name"
+              placeholder="Product / service name"
               autoFocus
             />
             <div className="flex gap-2">
@@ -484,7 +377,7 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
         ) : (
           <div className="flex items-center justify-between gap-2 mb-3">
             <p className="text-sm font-medium text-gray-900 truncate flex-1" title={product.name}>
-              {product.name || 'Unnamed Product'}
+              {product.name || 'Product / service name'}
             </p>
             <button 
               onClick={() => startEditingName(product)}
@@ -502,7 +395,7 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
               <textarea
                 value={tempDescription}
                 onChange={(e) => setTempDescription(e.target.value)}
-                placeholder="Enter product description (minimum 10 characters)"
+                placeholder="Describe your product or service (minimum 10 characters)"
                 className="w-full text-sm p-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none"
                 rows={3}
                 autoFocus
@@ -540,13 +433,13 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
               className="flex items-center gap-2 text-blue-600 hover:text-blue-700 transition-colors w-full justify-center py-2 bg-blue-50 rounded-lg hover:bg-blue-100"
             >
               <FileText className="w-4 h-4" />
-              <span className="text-sm font-medium">Add Description</span>
+              <span className="text-sm font-medium">Add description</span>
             </button>
           )}
         </div>
       </div>
 
-      {product.hasPhoto && product.description && (
+      {product.hasPhoto && product.name.trim() && (
         <div className="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center shadow-md">
           <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />
         </div>
@@ -799,7 +692,7 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
               <p className="text-sm text-gray-600 font-medium mb-4">New buyers are looking for your products. Help them find you easily.</p>
             </div>
             <button className="px-6 py-2 bg-teal-500 hover:bg-teal-600 text-white font-bold rounded transition-colors text-sm">
-              Add Product Details
+              Add your products and services
             </button>
           </div>
         </div>
@@ -938,13 +831,13 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
                           stroke={totalMissing === 0 ? "#10b981" : "#f59e0b"}
                           strokeWidth="6"
                           fill="none"
-                          strokeDasharray={`${((3 - totalMissing) / 3) * 251.2} 251.2`}
+                          strokeDasharray={`${([30, 65, 90][activeStep] / 100) * 251.2} 251.2`}
                           strokeLinecap="round"
                           className="transition-all duration-500"
                         />
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center">
-                        <span className="text-3xl font-bold text-gray-900">{totalMissing}</span>
+                        <span className="text-3xl font-bold text-gray-900">{3 - activeStep}</span>
                         <span className="text-xs text-gray-600 font-semibold">Steps Left</span>
                       </div>
                     </div>
@@ -975,10 +868,10 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
                           <span className="text-gray-700 font-semibold ml-1">Photo{missingPhotoCount > 1 ? 's' : ''} needed</span>
                         </div>
                       )}
-                      {missingDescCount > 0 && (
+                      {missingNameCount > 0 && (
                         <div className="px-3 py-2 bg-orange-50 rounded-lg border border-orange-200">
-                          <span className="font-bold text-orange-600">{missingDescCount}</span>
-                          <span className="text-gray-700 font-semibold ml-1">Description{missingDescCount > 1 ? 's' : ''} needed</span>
+                          <span className="font-bold text-orange-600">{missingNameCount}</span>
+                          <span className="text-gray-700 font-semibold ml-1">Name{missingNameCount > 1 ? 's' : ''} needed</span>
                         </div>
                       )}
                     </div>
@@ -986,43 +879,24 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
                 </div>
 
                 <div className="flex items-center justify-center mt-8 max-w-2xl mx-auto">
-                  {['Basic Details', 'GST Verification', 'Product Photos'].map((step, index) => (
+                  {['Basic Details', 'Business Profile', 'Products & Photos'].map((step, index) => (
                     <React.Fragment key={step}>
                       <div className="flex flex-col items-center">
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-                          index === 0
-                            ? 'bg-green-100 border-2 border-green-500'
-                            : index === 1
-                            ? currentStep === 'photos' || dontHaveGst
-                              ? 'bg-green-100 border-2 border-green-500'
-                              : 'bg-white border-2 border-gray-300'
-                            : index === 2
-                            ? currentStep === 'photos'
-                              ? 'bg-blue-600 border-2 border-blue-600'
-                              : 'bg-white border-2 border-gray-300'
+                          index < activeStep ? 'bg-green-100 border-2 border-green-500'
+                            : index === activeStep ? 'bg-blue-600 border-2 border-blue-600 text-white'
                             : 'bg-white border-2 border-gray-300'
                         }`}>
-                          {index === 0 ? (
-                            <Check className="w-4 h-4 text-green-600" />
-                          ) : index === 1 && (currentStep === 'photos' || dontHaveGst) ? (
-                            <Check className="w-4 h-4 text-green-600" />
-                          ) : (
-                            <span className="text-sm font-bold text-gray-700">{index + 1}</span>
-                          )}
+                          {index < activeStep ? <Check className="w-4 h-4 text-green-600" /> :
+                            <span className="text-sm font-bold">{index + 1}</span>}
                         </div>
-                        <span className={`text-xs mt-1.5 font-bold ${
-                          index === 2 && currentStep === 'photos'
-                            ? 'text-blue-600'
-                            : index <= 1 && (currentStep === 'photos' || dontHaveGst)
-                            ? 'text-green-600'
-                            : 'text-gray-600'
-                        }`}>
+                        <span className={`text-xs mt-1.5 font-bold ${index === activeStep ? 'text-blue-600' : index < activeStep ? 'text-green-600' : 'text-gray-600'}`}>
                           {step}
                         </span>
                       </div>
                       {index < 2 && (
                         <div className={`flex-1 h-0.5 mx-2 transition-all ${
-                          index === 0 || (index === 1 && (currentStep === 'photos' || dontHaveGst))
+                          index < activeStep
                             ? 'bg-green-500'
                             : 'bg-gray-300'
                         }`} />
@@ -1039,7 +913,7 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
                 <div className="flex items-center justify-between">
                   <h1 className="text-xl font-bold text-gray-900">Seller Dashboard</h1>
                   <button 
-                    onClick={() => setCurrentStep('gst')}
+                    onClick={() => setCurrentStep('basic')}
                     className="flex items-center gap-2 px-4 py-2 text-gray-700 hover:text-gray-900 transition-colors text-sm font-semibold"
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -1065,80 +939,66 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
                 </div>
               )}
 
-              {currentStep === 'gst' ? (
-                <form onSubmit={handleGstSubmit} className="max-w-3xl mx-auto">
-                  <div className="mb-8">
-                    <div className="flex items-center gap-2 mb-4">
-                      <h2 className="text-xl font-bold text-gray-900">
-                        Add GST to Double Your Business
-                      </h2>
-                      <span className="text-red-500">*</span>
-                      <button
-                        type="button"
-                        className="text-gray-400 hover:text-gray-600 transition-colors"
-                        title="GST number helps build trust with buyers and enables B2B transactions"
-                      >
-                        <Info className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    {showError && (
-                      <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-xl flex items-center gap-3">
-                        <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
-                        <p className="text-sm text-red-700 font-semibold">
-                          Please enter a valid 15-digit GST number
-                        </p>
-                      </div>
-                    )}
-
-                    {renderGstInputs()}
-
-                    <p className="text-xs text-gray-600 mt-3 flex items-center gap-1 font-semibold">
-                      <Info className="w-3.5 h-3.5" />
-                      Enter your 15-character GST identification number
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <label className="flex items-center gap-2 cursor-pointer group">
-                      <input
-                        type="checkbox"
-                        checked={dontHaveGst}
-                        onChange={handleSkipGst}
-                        className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                      />
-                      <span className="text-sm text-gray-700 font-semibold group-hover:text-gray-900">
-                        I don&apos;t have GST yet (skip for now)
-                      </span>
-                    </label>
-
-                    <button
-                      type="submit"
-                      disabled={(!dontHaveGst && !isGstValid) || isSubmitting}
-                      className="px-8 py-3 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed transition-all transform hover:scale-105 min-w-[140px] flex items-center justify-center gap-2"
-                    >
-                      {isSubmitting ? (
-                        'Processing...'
-                      ) : (
-                        <>
-                          {dontHaveGst ? 'Continue' : 'Submit GST'}
-                          <ChevronRight className="w-4 h-4" />
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </form>
-              ) : currentStep === 'photos' ? (
+              <form hidden={activeStep > 1} className="max-w-3xl mx-auto text-sm font-semibold text-gray-700 [&_em]:text-red-500 [&_small]:block [&_small]:mt-1 [&_small]:text-gray-500 [&_small]:font-normal [&_input]:mt-2 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-gray-300 [&_input]:p-3 [&_input]:font-normal [&_select]:mt-2 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-gray-300 [&_select]:p-3 [&_select]:font-normal [&_select]:bg-white [&_textarea]:mt-2 [&_textarea]:w-full [&_textarea]:rounded-lg [&_textarea]:border [&_textarea]:border-gray-300 [&_textarea]:p-3 [&_textarea]:font-normal"
+                onSubmit={e => {e.preventDefault();setCurrentStep(activeStep === 0 ? 'profile' : 'photos');}}>
+          <fieldset disabled={activeStep !== 0} hidden={activeStep !== 0}>
+            <h2 className="text-xl font-bold text-gray-900 mb-2">Create your business listing</h2>
+            <p className="text-sm text-gray-600">Tell us the basics. It takes about 2 minutes.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-5">
+              <label>Business Name / Display Name <em>*</em><input required placeholder="Name shown on your listing" /></label>
+              <label>Company Name / Billing Name <em>*</em><input required placeholder="Registered company name" /><small>Invoices use this name</small></label>
+              <label>Business Type <em>*</em><select required defaultValue=""><option value="">Select type</option>{options(['Manufacturer','Supplier','Distributor','Service provider','Exporter','Wholesaler','Retailer','Other'])}</select></label>
+              <label>Contact Person <em>*</em><input required placeholder="Full name" /></label>
+              <label>Country <em>*</em><select required defaultValue=""><option value="">Select country</option>{options(defaultCountries.map(c => c[0]))}</select></label>
+              <label>City / Port <em>*</em><input required list="cities" placeholder="Select city or port" /><datalist id="cities">{options(ports)}</datalist></label>
+              <label className="sm:col-span-2">Complete Address <em>*</em><input required placeholder="Street, area, postal code" /></label>
+              <div><label htmlFor="mobile">Mobile Number <em>*</em></label><div className="flex gap-2 [&_select]:max-w-28">
+                <select aria-label="Country calling code" defaultValue="in">{defaultCountries.map(([,code,dial]) => <option key={code} value={code}>{code.toUpperCase()} +{dial}</option>)}</select>
+                <input id="mobile" type="tel" required placeholder="Mobile number" />
+              </div></div>
+              <label>Email <em>*</em><input type="email" required placeholder="name@company.com" /></label>
+            </div>
+          </fieldset>
+          <fieldset disabled={activeStep !== 1} hidden={activeStep !== 1}>
+            <h2 className="text-xl font-bold text-gray-900 mb-2">Tell buyers about your business</h2>
+            <p className="text-sm text-gray-600">The more you share, the more buyers trust you.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-5">
+              <label>Marine Category <em>*</em><select required value={category} onChange={e => setCategory(e.target.value)}><option value="">Select main category</option>{options(marineCategories.map(c => c.name))}</select></label>
+              <label>Year Started <em>*</em><select required defaultValue=""><option value="">Select year</option>{options(Array.from({length: 150}, (_, i) => String(new Date().getFullYear() - i)))}</select></label>
+              <label className="sm:col-span-2">Products / Services Offered <em>*</em><input required list="offers" placeholder="Add all your products and services" />
+                <datalist id="offers">{options(marineCategories.find(c => c.name === category)?.services || [])}</datalist>
+              </label>
+              <label>Ports / Regions Served<input list="cities" placeholder="Select ports or regions" /></label>
+              <label>GST / VAT / Tax ID<input placeholder="Enter tax or registration number" /><small>Optional.</small></label>
+              <label className="sm:col-span-2">About Your Business <em>*</em><textarea required placeholder="Highlight your main strengths, products and services" /></label>
+              <div className="sm:col-span-2">Certifications
+                <div className="flex flex-wrap gap-2 mt-2 [&_button]:rounded-full [&_button]:border [&_button]:px-3 [&_button]:py-1 [&_button[aria-pressed=true]]:bg-blue-50 [&_button[aria-pressed=true]]:text-blue-700">{['ISO 9001','Class approved','IMPA member','Other'].map(c =>
+                  <button key={c} type="button" aria-pressed={certs.includes(c)} onClick={() => setCerts(certs.includes(c) ? certs.filter(v => v !== c) : [...certs,c])}>{certs.includes(c) ? '?' : '+'} {c}</button>)}</div>
+              </div>
+              <details className="sm:col-span-2"><summary className="text-blue-600 cursor-pointer list-none">+ More details <span>(optional: website, social links, working hours, offers)</span></summary>
+                {['Website','Social links','Working hours','Offers'].map(label => <input key={label} aria-label={label} placeholder={label} />)}
+              </details>
+            </div>
+          </fieldset>
+                <div className="flex justify-between items-center mt-6">
+                  {activeStep === 0 ? <span>Step 1 of 3</span> : <button type="button" className="px-6 py-2.5 border rounded-xl" onClick={()=>setCurrentStep('basic')}>Back</button>}
+                  <button type="submit" className="flex items-center gap-2 rounded-xl bg-blue-600 px-8 py-3 text-white font-bold hover:bg-blue-700">Continue <ChevronRight size={16}/></button>
+                </div>
+              </form>
+              {activeStep < 2 ? null : currentStep === 'photos' ? (
                 <div className="space-y-6">
+                  <div><h2 className="text-xl font-bold text-gray-900">Add your products and services</h2>
+                    <p className="text-sm text-gray-600">Add at least 3 listings with clear photos.</p></div>
                   {/* Products Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {products.map(renderProductCard)}
                   </div>
 
+                  <button type="button" className="text-blue-600 font-semibold text-sm" onClick={()=>setProducts(prev=>[...prev,{id:generateProductId(),name:'',hasPhoto:false}])}>+ Add another product or service</button>
                   {/* Action Buttons */}
                   <div className="flex justify-end gap-3 pt-4 border-t">
                     <button
-                      onClick={() => setCurrentStep('gst')}
+                      onClick={() => setCurrentStep('profile')}
                       className="px-6 py-2.5 border border-gray-300 text-gray-800 text-sm font-bold rounded-xl hover:bg-gray-50 transition-colors"
                     >
                       Back
@@ -1152,7 +1012,7 @@ export default function GSTVerificationForm({ onComplete }: GSTVerificationFormP
                       }`}
                       disabled={totalMissing > 0}
                     >
-                      Complete Verification
+                      Finish and go to Dashboard
                     </button>
                   </div>
                 </div>

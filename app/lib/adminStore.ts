@@ -63,10 +63,21 @@ export function equalSecrets(a: string, b: string) {
   return timingSafeEqual(digest(a), digest(b));
 }
 
-function sign(store: Store, id: string, issued: string) {
+export function requireAdminKey() {
   const key = process.env.MARINEMART_ADMIN_KEY;
-  if (!key) throw new AdminError('Server access is not configured.', 403);
-  return createHmac('sha256', key).update(JSON.stringify([id, issued, store.passwords[id] || ''])).digest('hex');
+  if (!key) {
+    console.error('Admin sign-in requires MARINEMART_ADMIN_KEY. Set it in the server environment and redeploy.');
+    throw new AdminError('Admin sign-in is unavailable. Please contact the site owner.', 503);
+  }
+  return key;
+}
+
+function sign(store: Store, id: string, issued: string) {
+  const key = requireAdminKey();
+  const password = id === 'configured-subadmin'
+    ? process.env.MARINEMART_SUBADMIN_PASSWORD || ''
+    : store.passwords[id] || '';
+  return createHmac('sha256', key).update(JSON.stringify([id, issued, password])).digest('hex');
 }
 
 export function issueSession(store: Store, id: string) {
@@ -81,6 +92,9 @@ export function actor(request: NextRequest, store: Store): Actor {
   if (id && issued && signature && Date.now() - Number(issued) < store.settings.sessionMinutes * 60000 &&
       equalSecrets(signature, sign(store, id, issued))) {
     if (id === 'owner') return { ...owner, local: false };
+    if (id === 'configured-subadmin' && process.env.MARINEMART_SUBADMIN_PASSWORD) {
+      return { id, name: 'Sub Admin', role: 'subadmin', local: false };
+    }
     for (const group of ['admins', 'subadmins'] as const) {
       const user = store.records[group].find(row => row.id === id && row.status === 'Active');
       if (user && store.passwords[id]) {

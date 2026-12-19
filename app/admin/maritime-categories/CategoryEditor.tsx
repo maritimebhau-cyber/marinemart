@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useWorkspace } from '../workspace';
+import JsonTransfer from '../JsonTransfer';
+import { z } from 'zod';
 import { ExternalLink, ImageIcon, LoaderCircle, Save, Upload, Video } from 'lucide-react';
 import CategoryCard from '../../component/Home/CategoryCard';
 import {
@@ -144,6 +146,15 @@ function Editor({ initialContent, start }: {
             <p className="mb-1 text-xs font-bold uppercase tracking-widest text-indigo-600">Homepage</p>
             <h1 className="mm-title">Maritime Categories &amp; Services</h1>
           </div>
+          <JsonTransfer name="category" busy={saving} error={setError}
+            value={{id:category.id,heading:draft.heading,name:draft.name,services}}
+            load={value=>{
+              const parsed=z.object({
+                id:z.literal(category.id), heading:z.string().trim().min(1).max(160),
+                name:z.string().trim().min(1).max(160), services:z.array(z.string().trim().min(1).max(250)).min(1).max(100),
+              }).parse(value);
+              change({heading:parsed.heading,name:parsed.name,services:parsed.services.join('\n')});
+            }}/>
           <a href="/#maritime-categories" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm font-semibold text-indigo-700 hover:underline">
             View homepage <ExternalLink size={16} />
           </a>

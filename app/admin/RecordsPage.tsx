@@ -8,14 +8,14 @@ import { directory, type Section, type Row } from './model';
 import { useWorkspace } from './workspace';
 import { Avatar, Badge, Dialog, PageTitle, Warning } from './ui';
 import RecordDialog, {type Editor} from './RecordDialog';
-import { downloadCsv, readProducts } from './csv';
+import { downloadCsv, readCsv } from './csv';
 
 export default function RecordsPage({ section }: { section:Section }) {
   const params=useSearchParams();
-  return <List key={params.toString()} section={section} record={params.get('record')} adding={params.has('new')} status={params.get('status') || ''} />;
+  return <List key={params.toString()} section={section} record={params.get('record')} importOpen={params.has("import")} adding={params.has('new')} status={params.get('status') || ''} />;
 }
 
-function List({section,record,adding,status}: {section:Section; record:string|null; adding:boolean; status:string}) {
+function List({section,record,adding,status,importOpen}: {importOpen:boolean;section:Section; record:string|null; adding:boolean; status:string}) {
   const {data, update, refresh, busy}=useWorkspace();
   const config=directory[section];
   const rows=data.records[section];
@@ -29,7 +29,7 @@ function List({section,record,adding,status}: {section:Section; record:string|nu
   const [editor,setEditor]=useState<Editor | undefined>(adding?{mode:'add',ids:[]}:record && rows.some(r=>r.id===record)?{mode:'view',ids:[record]}:undefined);
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
-  const [importing,setImporting]=useState(false);
+  const [importing,setImporting]=useState(importOpen);
   const [csv,setCsv]=useState<Record<string,string>[]>([]);
   const [csvError,setCsvError]=useState('');
   const size=Number(data.settings.pageSize);
@@ -73,7 +73,7 @@ function List({section,record,adding,status}: {section:Section; record:string|nu
   return <div className="mm-page">
     <PageTitle title={config.title} description={config.subtitle}>
       <button className="mm-icon" aria-label="Refresh records" onClick={async()=>{await refresh();setSelected([]);}} disabled={busy}><RefreshCw size={17}/></button>
-      {isProduct && <button className="mm-secondary" onClick={()=>{setCsvError('');setCsv([]);setImporting(true);}}><Upload size={16}/> Import</button>}
+      <button className="mm-secondary" onClick={()=>{setCsvError('');setCsv([]);setImporting(true);}}><Upload size={16}/> Import</button>
       <button className="mm-secondary" onClick={()=>downloadCsv(section,filtered)} disabled={!filtered.length}><Download size={16}/> Export CSV</button>
       <button className="mm-primary" onClick={()=>open('add')}><Plus size={17}/> Add {config.singular}</button>
     </PageTitle>
@@ -171,20 +171,23 @@ function List({section,record,adding,status}: {section:Section; record:string|nu
       </footer>
     </div>
     {editor && <RecordDialog editor={editor} section={section} change={setEditor} close={close}/>}
-    {importing && <Dialog title="Import products" close={()=>{if(!busy)setImporting(false);}}>
+    {importing && <Dialog title={'Import '+config.title} close={()=>{if(!busy)setImporting(false);}}>
       <div className="space-y-4 p-5 text-sm">
-        <p>Choose a CSV file with up to 1,000 products. Each row creates a new listing.</p>
-        <button className="font-semibold text-teal-700" onClick={()=>downloadCsv('products',[])}>Download CSV template</button>
-        <input type="file" className="block max-w-full" accept=".csv" aria-label="Product CSV" onChange={async e=>{
+        <p>Choose a CSV file with up to 1,000 rows. Each row creates a new record.</p>
+        <p>Allowed statuses: {config.statuses.join(', ')}.</p>
+        {section==='sellers' && <p>Sellers start as Pending. Attach the required documents before activation.</p>}
+        {['admins','subadmins'].includes(section) && <p>Staff start as Inactive. Set a password and activate each account in Edit.</p>}
+        <button className="font-semibold text-teal-700" onClick={()=>downloadCsv(section,[])}>Download CSV template</button>
+        <input type="file" className="block max-w-full" accept=".csv" aria-label={config.title+' CSV'} disabled={busy} onChange={async e=>{
           const file=e.target.files?.[0];setCsv([]);setCsvError('');
           if(!file)return;
-          try{setCsv(await readProducts(file));}catch(reason){setCsvError(reason instanceof Error?reason.message:'Invalid CSV.');}
+          try{setCsv(await readCsv(section,file));}catch(reason){setCsvError(reason instanceof Error?reason.message:'Invalid CSV.');}
         }}/>
         <Warning message={csvError}/>
         <button className="mm-primary" disabled={!csv.length||busy} onClick={async()=>{
-          try {await update({op:'import',section,rows:csv});setImporting(false);clear();setMessage(csv.length+' products imported.');}
+          try {await update({op:'import',section,rows:csv});setImporting(false);clear();setMessage(csv.length+' records imported.');}
           catch(reason){setCsvError(reason instanceof Error?reason.message:'Import failed.');}
-        }}>Import {csv.length||''} products</button>
+        }}>Import {csv.length||''} records</button>
       </div>
     </Dialog>}
   </div>;

@@ -265,7 +265,7 @@ export default function Home({ content }: { content: MaritimeContent }) {
                         if (!event.currentTarget.contains(event.relatedTarget)) setIsFormFocused(false);
                       }}
                     >
-                      <RequirementForm />
+                      <RequirementForm categories={marineCategories} />
                     </div>
                   </div>
                 </div>
@@ -441,7 +441,7 @@ export default function Home({ content }: { content: MaritimeContent }) {
           </div>
 
           <div id="get-quotes" className="scroll-mt-20">
-            <RequirementForm />
+            <RequirementForm categories={marineCategories} />
           </div>
         </div>
       </section>

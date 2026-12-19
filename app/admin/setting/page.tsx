@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import JsonTransfer from '../JsonTransfer';
+import { settings } from '../preferences';
 import { Bell, Database, Download, LayoutGrid, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { defaults, type Preferences } from '../model';
 import { useWorkspace } from '../workspace';
@@ -43,6 +45,10 @@ export default function Settings() {
   return <div className="mm-page">
     <form onSubmit={event=>{event.preventDefault();void apply('settings');}}>
       <PageTitle title="Settings" description="Manage your admin workspace, staff access and backups.">
+        <JsonTransfer name="settings" value={draft} error={setError} busy={busy} load={value=>{
+          change(settings.parse(value));
+          setMessage('Settings loaded. Review and save any changes.');
+        }}/>
         {dirty && <span className="mr-2 text-sm font-semibold text-amber-700">Unsaved changes</span>}
         <button type="button" disabled={busy} className="mm-secondary" onClick={()=>change(defaults)}><RotateCcw size={15}/> Use defaults</button>
         <button type="submit" disabled={busy||!dirty} className="mm-primary"><Save size={16}/> Save changes</button>

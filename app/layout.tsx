@@ -1,4 +1,5 @@
 import StorefrontHeader from "./component/NavBar/StorefrontHeader";
+// @ts-ignore - Next.js handles global CSS imports
 import "./globals.css";
 export default function RootLayout({
   children,

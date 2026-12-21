@@ -1,40 +1,22 @@
-'use client';
-
 import React from 'react';
+import Form from 'next/form';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
-  LocationOn,
-  KeyboardArrowDown,
-  Lock,
-  FlashOn,
-  Handshake,
-  Chat,
-  Description,
-  TrendingUp,
-  ChatBubbleOutline,
-  Call,
-  VerifiedUser,
-  Store,
-  PhoneAndroid,
-  Calculate,
-} from '@mui/icons-material';
+  Calculator, FileText, Handshake, Lock, MessageCircle, MessageSquare,
+  Package, Phone, ShieldCheck, Smartphone, Store, TrendingUp, Zap,
+} from 'lucide-react';
+import { readBuyerCatalog } from '../../lib/buyerCatalog';
 import styles from '../../component/styles/Buyer.module.css';
 
-/* ================= INFO CARD ================= */
-type InfoCardProps = {
-  icon: React.ReactNode;
-  title: string;
-  desc: string;
-  btn: string;
-};
+export const dynamic = 'force-dynamic';
 
-function InfoCard({ icon, title, desc, btn }: InfoCardProps) {
+function CatalogThumbnail({ src }: { src: string }) {
   return (
-    <div className={styles.infoCard}>
-      <div className={styles.iconBox}>{icon}</div>
-      <h3>{title}</h3>
-      <p>{desc}</p>
-      <button>{btn}</button>
+    <div className="relative grid h-[140px] place-items-center overflow-hidden rounded-lg bg-slate-50">
+      {src ? (
+        <Image src={src} unoptimized={src.startsWith('/api/')} alt="" fill sizes="200px" className="object-cover" />
+      ) : <Package className="text-slate-400" size={40} />}
     </div>
   );
 }
@@ -84,51 +66,39 @@ function MoreCard({ icon, title, desc, btn, variant }: CardProps) {
 
 /* ================= MAIN PAGE ================= */
 export default function BuyerPage() {
+  const { categories, products } = readBuyerCatalog();
   return (
     <div className={styles.container}>
       {/* ===== SEARCH BAR ===== */}
-      <div className={styles.searchCard}>
-        <div className={styles.locationBox}>
-          <LocationOn />
-          <span>Indore</span>
-          <KeyboardArrowDown />
-        </div>
-
+      <Form action="/component/buyers" className={styles.searchCard}>
+        <select name="category" aria-label="Category" className={styles.categorySelect}>
+          <option value="">All Categories</option>
+          {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+        </select>
         <input
+          type="search"
+          name="q"
+          aria-label="Search products and services"
           className={styles.searchInput}
           placeholder="Enter product / service"
         />
-
-        <button className={styles.advanceBtn}>
-          ✨ Advance Search
-        </button>
-      </div>
-
-      <div className={styles.recent}>Recent Searches:</div>
+        <button className={styles.advanceBtn}>Search Products</button>
+      </Form>
 
       {/* ===== MAIN GRID ===== */}
       <div className={styles.grid}>
         {/* ===== LEFT: CATEGORIES ===== */}
         <div className={styles.categoriesCard}>
-          <h2>Categories You May Like</h2>
+          <h2 className="font-semibold">Maritime categories</h2>
 
           <div className={styles.categoriesRow}>
-            {[
-              { title: 'Generic Medicines', img: '/med.jpg' },
-              { title: 'Surgical Gloves', img: '/gloves.jpg' },
-              { title: 'Basmati Rice', img: '/rice.jpg' },
-              { title: 'Flex Printing Machine', img: '/printer.jpg' },
-            ].map((item) => (
-              <div className={styles.categoryBox} key={item.title}>
-                <Image
-                  src={item.img}
-                  alt={item.title}
-                  width={220}
-                  height={140}
-                />
-                <p>{item.title}</p>
-                <button>Get Quotes</button>
-              </div>
+            {categories.filter(category => category.services.length).map(category => (
+              <Link className={styles.categoryBox} key={category.id} prefetch={false}
+                href={{ pathname: '/component/buyers', query: { category: category.id } }}>
+                <CatalogThumbnail src={category.image} />
+                <p>{category.name}</p>
+                <span>Browse category</span>
+              </Link>
             ))}
           </div>
         </div>
@@ -155,7 +125,7 @@ export default function BuyerPage() {
 
           <ul>
             <li>
-              <FlashOn />
+              <Zap className="shrink-0" />
               <span>
                 <b>Take Control:</b> Manage Profile Settings, check Posted
                 Requirements, and Raise Tickets.
@@ -163,7 +133,7 @@ export default function BuyerPage() {
             </li>
 
             <li>
-              <Handshake />
+              <Handshake className="shrink-0" />
               <span>
                 <b>Optimize Sourcing:</b> View Sellers Matched, compare Quotes,
                 and check Seller Trust Scores.
@@ -171,7 +141,7 @@ export default function BuyerPage() {
             </li>
 
             <li>
-              <Chat />
+              <MessageSquare className="shrink-0" />
               <span>
                 <b>Engage & Review:</b> Chat directly with sellers, Rate &
                 Review their services, and Mark Favourites.
@@ -181,50 +151,21 @@ export default function BuyerPage() {
         </div>
       </div>
 
-      {/* ===== SECOND CATEGORIES CAROUSEL ===== */}
-      <div className={styles.categoriesCard}>
-        <h2>Categories You May Like</h2>
-
-        <div className={styles.carouselWrapper}>
-          <div className={styles.categoriesRow} id="category-carousel">
-            {[
-              {
-                title: 'Nutraceuticals',
-                img: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843',
-              },
-              {
-                title: 'Bricks',
-                img: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c',
-              },
-              {
-                title: 'Wood Boards',
-                img: 'https://images.unsplash.com/photo-1582582621959-48d27397dc69',
-              },
-              {
-                title: 'Rapid Test Kit',
-                img: 'https://images.unsplash.com/photo-1581595219315-a187dd40c322',
-              },
-            ].map((item) => (
-              <div className={styles.categoryBox} key={item.title}>
-                <img src={item.img} alt={item.title} />
-                <p>{item.title}</p>
-                <button>Get Quotes</button>
-              </div>
+      {products.length > 0 && (
+        <section className={styles.sectionCard}>
+          <h2 className="font-semibold">Products</h2>
+          <div className={styles.categoriesRow}>
+            {products.slice(0, 8).map(product => (
+              <Link className={styles.categoryBox} key={product.id} prefetch={false}
+                href={{ pathname: '/component/buyers', query: { category: product.categoryId, q: product.name } }}>
+                <CatalogThumbnail src={product.image} />
+                <p>{product.name}</p>
+                <span>View product</span>
+              </Link>
             ))}
           </div>
-
-          {/* RIGHT ARROW */}
-          <button
-            className={styles.carouselArrow}
-            onClick={() => {
-              const el = document.getElementById('category-carousel');
-              el?.scrollBy({ left: 300, behavior: 'smooth' });
-            }}
-          >
-            ❯
-          </button>
-        </div>
-      </div>
+        </section>
+      )}
 
       {/* ===== YOUR ACTIVITY ===== */}
       <section className={styles.sectionCard}>
@@ -232,7 +173,7 @@ export default function BuyerPage() {
 
         <div className={styles.activityGrid}>
           <ActivityCard
-            icon={<Description />}
+            icon={<FileText />}
             count={4}
             label="Enquiry Posted"
             variant="blue"
@@ -244,13 +185,13 @@ export default function BuyerPage() {
             variant="green"
           />
           <ActivityCard
-            icon={<ChatBubbleOutline />}
+            icon={<MessageCircle />}
             count={0}
             label="Replies"
             variant="lightGreen"
           />
           <ActivityCard
-            icon={<Call />}
+            icon={<Phone />}
             count={1}
             label="Calls"
             variant="orange"
@@ -323,7 +264,7 @@ export default function BuyerPage() {
 
         <div className={styles.moreForYouGrid}>
           <MoreCard
-            icon={<VerifiedUser />}
+            icon={<ShieldCheck />}
             title="Get verified sellers"
             desc="Tell us your requirement & let our experts find verified sellers for you"
             btn="Get verified sellers"
@@ -339,7 +280,7 @@ export default function BuyerPage() {
           />
 
           <MoreCard
-            icon={<PhoneAndroid />}
+            icon={<Smartphone />}
             title="Download our App"
             desc="Get instant notifications on the go. Download our App Now"
             btn="Download Now"
@@ -347,7 +288,7 @@ export default function BuyerPage() {
           />
 
           <MoreCard
-            icon={<Calculate />}
+            icon={<Calculator />}
             title="Tally on Mobile"
             desc="With Live Keeping, SMEs can now connect their Tally offline data to mobile app"
             btn="Know More"

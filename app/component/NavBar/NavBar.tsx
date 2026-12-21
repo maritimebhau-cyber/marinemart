@@ -37,6 +37,7 @@ import {
   Bell,
 } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter, usePathname } from 'next/navigation';
 import 'flag-icons/css/flag-icons.min.css';
 import MarineMartlogo from '../../../public/images/marinemart.png';
@@ -115,13 +116,14 @@ export default function Navbar() {
   const pathname = usePathname();
 
   // Responsive breakpoints
-  const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024);
+  const [windowWidth, setWindowWidth] = useState(1024);
   const isMobile = windowWidth < 640;
   const isTablet = windowWidth >= 640 && windowWidth < 1024;
   const isDesktop = windowWidth >= 1024;
   
   useEffect(() => {
     const handleResize = () => setWindowWidth(window.innerWidth);
+    handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
@@ -207,11 +209,11 @@ export default function Navbar() {
       setLoadingCountries(true);
       try {
         const response = await fetch('https://restcountries.com/v3.1/all?fields=cca2,name,idd,flag');
-        const data = await response.json();
+        const data: { cca2: string; name: { common: string }; idd: { root: string; suffixes: string[] } }[] = await response.json();
         
         const formattedCountries: CountryData[] = data
-          .filter((country: any) => country.idd?.root && country.idd?.suffixes?.[0])
-          .map((country: any) => {
+          .filter(country => country.idd?.root && country.idd?.suffixes?.[0])
+          .map(country => {
             const dialCode = `${country.idd.root}${country.idd.suffixes[0]}`;
             const flagCode = country.cca2.toLowerCase();
             
@@ -368,7 +370,7 @@ export default function Navbar() {
       e.preventDefault();
       e.stopPropagation();
       if (mobileNumber.length >= 5) {
-        handleSubmitMobileNumber(e as any);
+        handleSubmitMobileNumber(e);
       }
     }
   };
@@ -387,8 +389,9 @@ export default function Navbar() {
     <Link href="/" className={`flex items-center gap-2 ${className}`}>
       <div className="relative flex items-center justify-center flex-shrink-0">
         <div className="absolute w-7 h-7 sm:w-8 sm:h-8 bg-white rounded-lg"></div>
-        <img
-          src={MarineMartlogo.src}
+        <Image
+          src={MarineMartlogo}
+          unoptimized
           alt="MarineMart"
           className="relative h-9 w-9 sm:h-10 sm:w-10 lg:h-11 lg:w-11 object-contain drop-shadow-lg transform hover:scale-105 transition-transform"
           style={{ 
@@ -774,8 +777,9 @@ export default function Navbar() {
               <div className="flex items-center gap-2">
                 <div className="relative flex items-center justify-center">
                   <div className="absolute w-6 h-6 bg-white rounded-md"></div>
-                  <img 
-                    src={MarineMartlogo.src} 
+                  <Image
+                    src={MarineMartlogo}
+                    unoptimized
                     alt="MarineMart" 
                     className="relative h-8 w-8 object-contain drop-shadow-lg"
                     style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))' }}

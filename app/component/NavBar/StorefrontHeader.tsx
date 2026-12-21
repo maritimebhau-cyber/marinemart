@@ -5,7 +5,7 @@ import Navbar from './NavBar';
 
 export default function StorefrontHeader() {
   const path = usePathname();
-  if (path === '/admin' || path.startsWith('/admin/') ||
+  if (path === '/admin' || path.startsWith('/admin/') || path === '/component/buyers' ||
       path === '/component/adminlogin' || path === '/component/subadminlogin') return null;
   return <Navbar />;
 }

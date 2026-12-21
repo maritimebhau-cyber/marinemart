@@ -58,6 +58,20 @@ interface GSTVerificationFormProps {
   onComplete?: () => void;
 }
 
+const businessTypes = [
+  'Manufacturer / OEM',
+  'Ship Chandler / Supplier',
+  'Distributor / Authorised Dealer',
+  'Repair Yard / Dry Dock',
+  'Service Provider (survey, inspection, technical)',
+  'Agent (ship, port, crewing)',
+  'Trader / Broker (ship brokers, bunker traders)',
+  'Shipping / Logistics Company',
+  'Consultant (legal, insurance, class)',
+  'Training Institute',
+  'Other',
+];
+
 // Generate unique IDs for products to ensure independent file inputs
 const generateProductId = () => `product-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
@@ -68,6 +82,7 @@ export default function Page() {
 function GSTVerificationForm({ onComplete }: GSTVerificationFormProps) {
   const [currentStep, setCurrentStep] = useState<'basic' | 'profile' | 'photos' | 'requirements' | 'dashboard'>('basic');
   const activeStep = currentStep === 'basic' ? 0 : currentStep === 'profile' ? 1 : 2;
+  const [businessType, setBusinessType] = useState('');
   const [category, setCategory] = useState('');
   const [certs, setCerts] = useState<string[]>([]);
   const ports = ['Mumbai', 'Chennai', 'Kochi', 'Kolkata', 'Visakhapatnam', 'Mundra', 'Kandla', 'Singapore', 'Dubai', 'Rotterdam', 'Shanghai', 'London', 'Hamburg', 'Hong Kong', 'New York', 'Sydney'];
@@ -947,7 +962,32 @@ function GSTVerificationForm({ onComplete }: GSTVerificationFormProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-5">
               <label>Business Name / Display Name <em>*</em><input required placeholder="Name shown on your listing" /></label>
               <label>Company Name / Billing Name <em>*</em><input required placeholder="Registered company name" /><small>Invoices use this name</small></label>
-              <label>Business Type <em>*</em><select required defaultValue=""><option value="">Select type</option>{options(['Manufacturer','Supplier','Distributor','Service provider','Exporter','Wholesaler','Retailer','Other'])}</select></label>
+              <div className="space-y-4">
+                <label className="block">
+                  Business Type <em>*</em>
+                  <select
+                    required
+                    name={businessType === 'Other' ? undefined : 'businessType'}
+                    value={businessType}
+                    onChange={event => setBusinessType(event.target.value)}
+                  >
+                    <option value="">Select type</option>
+                    {options(businessTypes)}
+                  </select>
+                </label>
+                {businessType === 'Other' && (
+                  <label className="block">
+                    Specify Business Type <em>*</em>
+                    <input
+                      name="businessType"
+                      required
+                      pattern=".*\S.*"
+                      title="Enter your business type."
+                      placeholder="Enter your business type"
+                    />
+                  </label>
+                )}
+              </div>
               <label>Contact Person <em>*</em><input required placeholder="Full name" /></label>
               <label>Country <em>*</em><select required defaultValue=""><option value="">Select country</option>{options(defaultCountries.map(c => c[0]))}</select></label>
               <label>City / Port <em>*</em><input required list="cities" placeholder="Select city or port" /><datalist id="cities">{options(ports)}</datalist></label>

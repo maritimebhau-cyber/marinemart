@@ -114,6 +114,7 @@ const CustomerSupportMenu: React.FC<{ onClose: () => void }> = ({ onClose }) => 
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
+  const quotesHref = pathname?.startsWith('/categories/') ? '#get-quotes' : '/#get-quotes';
 
   // Responsive breakpoints
   const [windowWidth, setWindowWidth] = useState(1024);
@@ -154,7 +155,7 @@ export default function Navbar() {
     verified: true
   });
   
-  const [countries, setCountries] = useState<CountryData[]>([
+  const countries: CountryData[] = [
     { code: "IN", name: "India", dial_code: "+91", flag: "in" },
     { code: "US", name: "United States", dial_code: "+1", flag: "us" },
     { code: "GB", name: "United Kingdom", dial_code: "+44", flag: "gb" },
@@ -167,7 +168,7 @@ export default function Navbar() {
     { code: "JP", name: "Japan", dial_code: "+81", flag: "jp" },
     { code: "SG", name: "Singapore", dial_code: "+65", flag: "sg" },
     { code: "MY", name: "Malaysia", dial_code: "+60", flag: "my" },
-  ]);
+  ];
   
   const [selectedCountry, setSelectedCountry] = useState<CountryData>({
     code: "IN",
@@ -176,7 +177,6 @@ export default function Navbar() {
     flag: "in"
   });
   
-  const [loadingCountries, setLoadingCountries] = useState(false);
   const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const signInRef = useRef<HTMLDivElement>(null);
@@ -202,49 +202,6 @@ export default function Navbar() {
 
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    const fetchCountries = async () => {
-      setLoadingCountries(true);
-      try {
-        const response = await fetch('https://restcountries.com/v3.1/all?fields=cca2,name,idd,flag');
-        const data: { cca2: string; name: { common: string }; idd: { root: string; suffixes: string[] } }[] = await response.json();
-        
-        const formattedCountries: CountryData[] = data
-          .filter(country => country.idd?.root && country.idd?.suffixes?.[0])
-          .map(country => {
-            const dialCode = `${country.idd.root}${country.idd.suffixes[0]}`;
-            const flagCode = country.cca2.toLowerCase();
-            
-            return {
-              code: country.cca2,
-              name: country.name.common,
-              dial_code: dialCode,
-              flag: flagCode
-            };
-          })
-          .filter((country: CountryData) => 
-            country.dial_code && 
-            ['IN', 'US', 'GB', 'AE', 'SA', 'CA', 'AU', 'DE', 'FR', 'JP', 'SG', 'MY'].includes(country.code)
-          )
-          .sort((a: CountryData, b: CountryData) => a.name.localeCompare(b.name));
-        
-        const indiaIndex = formattedCountries.findIndex((c: CountryData) => c.code === 'IN');
-        if (indiaIndex > -1) {
-          const [india] = formattedCountries.splice(indiaIndex, 1);
-          formattedCountries.unshift(india);
-        }
-        
-        setCountries(formattedCountries);
-      } catch (error) {
-        console.error('Error fetching countries:', error);
-      } finally {
-        setLoadingCountries(false);
-      }
-    };
-
-    fetchCountries();
   }, []);
 
   useEffect(() => {
@@ -708,21 +665,21 @@ export default function Navbar() {
               </select>
             </div>
           </div>
-          <div className="flex gap-2">
+          <form action="/component/buyers" className="flex gap-2">
             <input
-              type="text"
+              type="search" name="q"
               placeholder="Search products/services..."
               className="flex-1 bg-white rounded-lg px-3 py-2.5 text-sm outline-none"
               autoFocus
             />
-            <button className="bg-teal-500 hover:bg-teal-600 text-white font-medium text-sm px-4 py-2 rounded-lg transition-colors flex items-center justify-center">
+            <button aria-label="Search products" className="bg-teal-500 hover:bg-teal-600 text-white font-medium text-sm px-4 py-2 rounded-lg transition-colors flex items-center justify-center">
               <Search className="w-4 h-4" />
             </button>
-          </div>
+          </form>
           {!isSellerPage && (
-            <button className="w-full bg-white hover:bg-gray-100 text-indigo-900 font-semibold py-2.5 rounded-lg transition-colors text-sm">
+            <a href={quotesHref} onClick={() => setMobileSearchOpen(false)} className="w-full text-center bg-white hover:bg-gray-100 text-indigo-900 font-semibold py-2.5 rounded-lg transition-colors text-sm">
               Get Best Price
-            </button>
+            </a>
           )}
           {isSellerPage && (
             <button className="w-full bg-white hover:bg-gray-100 text-indigo-900 font-semibold py-2.5 rounded-lg transition-colors text-sm">
@@ -1019,18 +976,18 @@ export default function Navbar() {
         )}
       </div>
 
-      <div className="flex items-center flex-1 px-3">
+      <form action="/component/buyers" className="flex min-w-0 items-center flex-1 px-3">
         <input
-          type="text"
+          type="search" name="q"
           placeholder="Enter product / service to search"
-          className="flex-1 text-sm text-gray-800 placeholder-gray-400 outline-none bg-transparent"
+          className="min-w-0 flex-1 text-sm text-gray-800 placeholder-gray-400 outline-none bg-transparent"
           aria-label="search products"
         />
         <button className="bg-teal-600 hover:bg-teal-700 text-white font-medium text-sm px-5 h-[32px] rounded-md transition-colors flex items-center justify-center gap-1.5 ml-2">
           <Search className="w-4 h-4" />
           <span className="hidden xl:inline">Search</span>
         </button>
-      </div>
+      </form>
     </div>
   );
 
@@ -1043,9 +1000,9 @@ export default function Navbar() {
       );
     }
     return (
-      <button className="hidden xl:block bg-white hover:bg-gray-50 text-indigo-900 font-semibold text-xs px-6 py-2.5 rounded-lg transition-colors whitespace-nowrap shadow-sm hover:shadow-md min-w-[140px]">
+      <a href={quotesHref} className="hidden text-center xl:block bg-white hover:bg-gray-50 text-indigo-900 font-semibold text-xs px-6 py-2.5 rounded-lg transition-colors whitespace-nowrap shadow-sm hover:shadow-md min-w-[140px]">
         Get Best Price
-      </button>
+      </a>
     );
   };
 
@@ -1232,7 +1189,7 @@ export default function Navbar() {
                 <BrandLogo />
                 
                 <div className="flex-1 max-w-md">
-                  <div className="flex items-center bg-white rounded-lg h-9 shadow-sm overflow-hidden">
+                  <form action="/component/buyers" className="flex items-center bg-white rounded-lg h-9 shadow-sm overflow-hidden">
                     <div className="flex items-center px-2 border-r border-gray-200">
                       <MapPin className="w-3.5 h-3.5 text-teal-600 mr-1" />
                       <select 
@@ -1246,14 +1203,14 @@ export default function Navbar() {
                       </select>
                     </div>
                     <input
-                      type="text"
+                      type="search" name="q"
                       placeholder="Search..."
-                      className="flex-1 text-sm text-gray-800 placeholder-gray-400 outline-none bg-transparent px-3"
+                      className="min-w-0 flex-1 text-sm text-gray-800 placeholder-gray-400 outline-none bg-transparent px-3"
                     />
-                    <button className="bg-teal-600 hover:bg-teal-700 text-white px-3 h-full transition-colors">
+                    <button aria-label="Search products" className="bg-teal-600 hover:bg-teal-700 text-white px-3 h-full transition-colors">
                       <Search className="w-4 h-4" />
                     </button>
-                  </div>
+                  </form>
                 </div>
               </div>
 
@@ -1316,28 +1273,22 @@ export default function Navbar() {
                       
                       {countryDropdownOpen && (
                         <div className="absolute top-full left-0 mt-2 w-[280px] bg-white rounded-xl shadow-xl border border-gray-200 max-h-[320px] overflow-y-auto z-50">
-                          {loadingCountries ? (
-                            <div className="flex items-center justify-center py-8">
-                              <div className="w-6 h-6 border-2 border-indigo-900 border-t-transparent rounded-full animate-spin"></div>
-                            </div>
-                          ) : (
-                            <div className="py-2">
-                              {countries.map((country) => (
-                                <button
-                                  key={country.code}
-                                  type="button"
-                                  onClick={() => handleCountryChange(country.code)}
-                                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 text-left transition-colors"
-                                >
-                                  <FlagIcon countryCode={country.code} />
-                                  <div className="flex-1 min-w-0">
-                                    <p className="font-medium text-sm text-gray-900">{country.name}</p>
-                                    <p className="text-xs text-gray-500">{country.dial_code}</p>
-                                  </div>
-                                </button>
-                              ))}
-                            </div>
-                          )}
+                          <div className="py-2">
+                            {countries.map((country) => (
+                              <button
+                                key={country.code}
+                                type="button"
+                                onClick={() => handleCountryChange(country.code)}
+                                className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 text-left transition-colors"
+                              >
+                                <FlagIcon countryCode={country.code} />
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-medium text-sm text-gray-900">{country.name}</p>
+                                  <p className="text-xs text-gray-500">{country.dial_code}</p>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>

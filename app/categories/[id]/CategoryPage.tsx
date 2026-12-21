@@ -1,0 +1,274 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import {
+  ArrowRight, BadgeCheck, Check, ChevronRight, Filter, Inbox, MapPin, Play, X,
+} from 'lucide-react';
+import RequirementForm from '../../component/Home/RequirementForm';
+import { categoryHref, type EditableCategory } from '../../component/Home/marineCategories';
+import type { PublicSupplier } from '../../lib/categoryDirectory';
+
+type Props = {
+  category: EditableCategory;
+  related: { id: string; name: string }[];
+  suppliers: PublicSupplier[];
+};
+
+const container = 'mx-auto w-full max-w-[1240px] px-4 sm:px-7 lg:px-10';
+const primary = 'inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800';
+const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
+
+function SupplierRow({ supplier }: { supplier: PublicSupplier }) {
+  const location = [...new Set([supplier.city, supplier.country].filter(Boolean))].join(', ');
+  const initials = supplier.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('');
+  return (
+    <article className="flex flex-col gap-4 py-6 sm:flex-row sm:items-start sm:gap-6">
+      <div className="flex min-w-0 flex-1 items-start gap-4">
+        <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-lg bg-indigo-50 text-lg font-bold uppercase text-indigo-900 sm:size-16">
+          {initials}
+        </span>
+        <div className="min-w-0">
+          <h3 className="text-lg font-bold text-slate-900">
+            {supplier.name}
+            {supplier.verified && <BadgeCheck aria-label="Verified seller" className="ml-2 inline-block text-teal-700" size={20} />}
+          </h3>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+            {location && <span><MapPin size={14} className="mr-1 inline text-rose-600" />{location}</span>}
+            {supplier.type && <span>{supplier.type}</span>}
+            {supplier.established && <span>Est. {supplier.established}</span>}
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {supplier.services.map(service => (
+              <li key={service} className="rounded-md bg-teal-50 px-2 py-1 text-xs font-medium text-teal-900">{service}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2 sm:w-44 sm:flex-col">
+        <a href="#get-quotes" className={primary}>Get Best Price</a>
+        {(supplier.phone || supplier.email) && (
+          <details className="min-w-0 text-center text-sm">
+            <summary className="cursor-pointer list-none rounded-lg border border-slate-300 px-5 py-2.5 font-semibold hover:bg-slate-50">View Contact</summary>
+            <div className="mt-2 space-y-2 break-all text-teal-800 underline">
+              {supplier.phone && <a className="block" href={`tel:${supplier.phone.replace(/[^+\d]/g, '')}`}>{supplier.phone}</a>}
+              {supplier.email && <a className="block" href={`mailto:${supplier.email}`}>{supplier.email}</a>}
+            </div>
+          </details>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export default function CategoryPage({ category, related, suppliers }: Props) {
+  const router = useRouter();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const params = useSearchParams();
+  const services = [...new Set(category.services)];
+  const countries = unique(suppliers.map(s => s.country));
+  const types = unique(suppliers.map(s => s.type));
+  const selected = params.getAll('service').filter(service => services.includes(service));
+  const country = params.getAll('country').filter(value => countries.includes(value));
+  const type = params.getAll('type').filter(value => types.includes(value));
+  const verified = params.has('verified');
+  const quick = params.has('quick');
+  const filtered = Boolean(selected.length || country.length || type.length || verified || quick);
+  const sort = params.get('sort') || 'relevance';
+  const results = suppliers.filter(s =>
+    (!country.length || country.includes(s.country)) &&
+    (!type.length || type.includes(s.type)) &&
+    (!selected.length || selected.some(service => s.services.includes(service))) &&
+    (!verified || s.verified) && (!quick || s.quickReply)
+  );
+  if (sort === 'name') results.sort((a, b) => a.name.localeCompare(b.name));
+  if (sort === 'established') results.sort((a, b) => Number(a.established || Infinity) - Number(b.established || Infinity));
+
+  useEffect(() => {
+    const refresh = () => router.refresh();
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('maritime-categories') : null;
+    if (channel) channel.onmessage = refresh;
+    window.addEventListener('focus', refresh);
+    return () => {
+      channel?.close();
+      window.removeEventListener('focus', refresh);
+    };
+  }, [router]);
+
+  function changeFilter(key: string, value: string, multiple = false) {
+    const url = new URL(window.location.href);
+    const query = url.searchParams;
+    if (multiple && !query.getAll(key).includes(value)) query.append(key, value);
+    else if (multiple) query.delete(key, value);
+    else if (value) query.set(key, value);
+    else query.delete(key);
+    window.history.replaceState(null, '', url);
+  }
+
+  function filterList(title: string, key: string, options: string[], checked: string[]) {
+    if (!options.length) return null;
+    return (
+      <fieldset className="min-w-0 space-y-2.5 pb-4">
+        <legend className="pt-4 font-semibold text-slate-900">{title}</legend>
+        {options.map(option => (
+          <label key={option} className="flex cursor-pointer items-start gap-2 text-sm leading-5 text-slate-700">
+            <input type="checkbox" className="mt-1 shrink-0 accent-teal-700" checked={checked.includes(option)}
+              onChange={() => changeFilter(key, option, true)} />
+            {option}
+          </label>
+        ))}
+      </fieldset>
+    );
+  }
+
+  const clear = () => window.history.replaceState(null, '', categoryHref(category.id));
+  const filters = (
+    <div className="[&>fieldset:not(:last-child)]:border-b [&>fieldset]:border-slate-200">
+      {filterList('Country', 'country', countries, country)}
+      {filterList('Service', 'service', services, selected)}
+      {filterList('Supplier type', 'type', types, type)}
+      {suppliers.length > 0 && (
+        <fieldset className="min-w-0 space-y-2.5 pb-4">
+          <legend className="pt-4 font-semibold text-slate-900">Profile</legend>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" checked={verified} className="accent-teal-700" onChange={() => changeFilter('verified', verified ? '' : '1')} />
+            Verified sellers only
+          </label>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" checked={quick} className="accent-teal-700" onChange={() => changeFilter('quick', quick ? '' : '1')} />
+            Responds quickly
+          </label>
+        </fieldset>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="bg-white text-slate-900 [overflow-wrap:anywhere]">
+      <section className="relative isolate overflow-hidden bg-indigo-950 text-white">
+        <Image src={category.image} alt="" fill priority sizes="100vw" unoptimized={category.image.startsWith('/api/')}
+          className="-z-20 object-cover" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#121c54]/95 via-[#1d3479]/85 to-[#075e62]/90" />
+        <div className={container}>
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 pt-5 text-xs text-blue-100 sm:text-sm">
+            <Link href="/" className="hover:underline">Home</Link>
+            <ChevronRight size={14} />
+            <Link href="/#maritime-categories" className="hover:underline">Marine Services</Link>
+            <ChevronRight size={14} />
+            <span className="font-medium text-white" aria-current="page">{category.name}</span>
+          </nav>
+          <div className="grid items-center gap-7 pb-9 pt-8 lg:grid-cols-[1fr_410px] lg:gap-16 lg:pb-11 lg:pt-5">
+            <div className="min-w-0">
+              <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">{category.name}</h1>
+              {category.description && <p className="mt-4 max-w-xl whitespace-pre-line text-base leading-7 text-blue-50 sm:text-lg">{category.description}</p>}
+              <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
+                {['Free quotes', 'Direct supplier contact', 'Worldwide suppliers'].map(label => (
+                  <li key={label} className="flex items-center gap-1.5"><Check size={16} className="text-teal-200" />{label}</li>
+                ))}
+              </ul>
+              {category.mediaType === 'video' && category.video && (
+                <details className="mt-5" onToggle={event => {
+                  if (!event.currentTarget.open) event.currentTarget.querySelector('video')?.pause();
+                }}>
+                  <summary className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold"><Play size={16} />Watch video</summary>
+                  <video className="mt-3 max-h-72 rounded-lg" controls playsInline preload="none" src={category.video} aria-label={category.name} />
+                </details>
+              )}
+            </div>
+            <div id="get-quotes" className="min-w-0 scroll-mt-20">
+              <RequirementForm fixedCategory={category} categories={[category]} service={selected[0]} />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className={container}>
+        <section className="border-b border-slate-200 py-6">
+          <h2 className="mb-3 text-lg font-bold">Browse by service</h2>
+          <div className="flex flex-wrap gap-2.5">
+            {services.map(service => {
+              const active = selected.includes(service);
+              return (
+                <button key={service} aria-pressed={active} onClick={() => changeFilter('service', active ? '' : service)}
+                  className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-4 py-2 text-left text-sm font-medium transition hover:border-teal-700 hover:text-teal-800 aria-pressed:border-teal-700 aria-pressed:bg-teal-700 aria-pressed:text-white">
+                  {service}{active && <X size={14} className="shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="grid gap-6 py-7 lg:grid-cols-[240px_1fr] lg:gap-10">
+          <aside className="min-w-0 self-start rounded-lg border border-slate-200 px-4 lg:rounded-none lg:border-0 lg:px-0">
+            <div className="flex items-center justify-between lg:border-b lg:border-slate-200 lg:pb-4">
+              <h2 className="hidden items-center gap-2 text-lg font-bold lg:flex"><Filter size={18} />Filters</h2>
+              <button aria-expanded={filtersOpen} aria-controls="category-filters" onClick={() => setFiltersOpen(!filtersOpen)}
+                className="flex flex-1 items-center gap-2 py-3 font-semibold lg:hidden">
+                <Filter size={16} />Filters <ChevronRight className={filtersOpen ? '-rotate-90' : 'rotate-90'} size={16} />
+              </button>
+              {filtered && <button onClick={clear} className="text-sm font-semibold text-teal-700 hover:underline">Clear all</button>}
+            </div>
+            <div id="category-filters" className={filtersOpen ? '' : 'hidden lg:block'}>{filters}</div>
+          </aside>
+          <section className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+              <h2 className="text-xl font-bold">Suppliers for {category.name} <span className="text-sm font-normal text-slate-500" role="status">({results.length})</span></h2>
+              <label className="flex items-center gap-1 text-sm text-slate-600">
+                Sort by
+                <select value={sort} onChange={event => changeFilter('sort', event.target.value)}
+                  className="rounded-md bg-white py-1 font-medium text-slate-900">
+                  <option value="relevance">Relevance</option>
+                  <option value="name">Name A–Z</option>
+                  <option value="established">Oldest first</option>
+                </select>
+              </label>
+            </div>
+            {results.length > 0 ? (
+              <div className="divide-y divide-slate-200">
+                {results.map(supplier => <SupplierRow key={supplier.id} supplier={supplier} />)}
+              </div>
+            ) : (
+              <div className="grid justify-items-center px-3 py-14 text-center">
+                <Inbox className="mb-3 text-slate-400" size={32} />
+                <h3 className="text-lg font-semibold">{suppliers.length ? 'No suppliers match your filters.' : 'Nothing available.'}</h3>
+                {suppliers.length ? (
+                  <button onClick={clear} className="mt-2 text-sm font-semibold text-teal-700 hover:underline">Clear filters</button>
+                ) : (
+                  <p className="mt-1 text-sm text-slate-600">No suppliers are listed in this category yet.</p>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-teal-50 px-6 py-6 sm:px-9">
+          <div>
+            <h2 className="text-lg font-bold text-teal-950">Can’t find what you need?</h2>
+            <p className="mt-1 text-sm text-teal-900">Share your requirements so suppliers can contact you.</p>
+          </div>
+          <a href="#get-quotes" className={primary}>Post Your Requirement <ArrowRight size={16} /></a>
+        </section>
+        {related.length > 0 && (
+          <section className="pt-9">
+            <h2 className="text-lg font-bold">Related categories</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {related.map(item => (
+                <Link key={item.id} href={categoryHref(item.id)} prefetch={false}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-4 py-4 text-sm font-semibold hover:border-teal-600 hover:text-teal-800">
+                  {item.name} <ArrowRight size={16} className="shrink-0 text-teal-700" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+      <footer className="mt-12 bg-indigo-950 py-5 text-sm text-indigo-100">
+        <div className={`${container} flex flex-wrap justify-between gap-3`}>
+          <span>© {new Date().getFullYear()} MarineMart. All rights reserved.</span>
+          <Link href="/#maritime-categories" className="hover:underline">All maritime categories</Link>
+        </div>
+      </footer>
+    </div>
+  );
+}

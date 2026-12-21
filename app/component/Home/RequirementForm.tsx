@@ -15,12 +15,20 @@ const inputClass = 'min-w-0 flex-1 rounded-lg bg-transparent px-2 text-base text
 const selectClass = 'h-full w-full cursor-pointer appearance-none rounded-l-lg border-r border-gray-300 bg-gray-100 pl-2 pr-5 text-[13px] text-teal-700 outline-none focus-visible:bg-teal-50 sm:pl-3 sm:pr-6 sm:text-sm';
 const chevronClass = 'pointer-events-none absolute right-1 top-1/2 size-3.5 -translate-y-1/2 text-teal-700 sm:right-2';
 
-export default function RequirementForm({ categories }: { categories: LeadCategory[] }) {
+type RequirementProps = {
+  categories: LeadCategory[];
+  fixedCategory?: LeadCategory;
+  service?: string;
+};
+
+export default function RequirementForm({ categories, fixedCategory, service = '' }: RequirementProps) {
   const id = useId();
-  const [product, setProduct] = useState('');
+  const [draft, setDraft] = useState<{ service: string; value: string }>();
+  const product = draft?.service === service ? draft.value : service.slice(0, 160);
   const [busy, setBusy] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
-  const categoryId = suggestCategory(product, categories);
+  const categoryId = fixedCategory?.id ?? suggestCategory(product, categories);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,6 +49,12 @@ export default function RequirementForm({ categories }: { categories: LeadCatego
       });
       const result = await response.json();
       if (!response.ok) { setBusy(false); setError(result.error || 'Please try again.'); return; }
+      if (fixedCategory) {
+        setSubmitted(true);
+        setBusy(false);
+        setDraft(undefined);
+        return;
+      }
       try {
         sessionStorage.setItem('mm-submitted', JSON.stringify({id:result.id,category:values.categoryId || categoryId,product,location:values.location}));
       } catch { /* Storage is optional for the confirmation message. */ }
@@ -48,23 +62,32 @@ export default function RequirementForm({ categories }: { categories: LeadCatego
     } catch { setBusy(false); setError('Could not submit your enquiry. Please try again.'); }
   }
 
+  if (submitted) return (
+    <div role="status" className="rounded-xl bg-white p-6 text-slate-800">
+      <h2 className="font-bold text-teal-800">Requirement submitted</h2>
+      <p className="my-3 text-sm">Sellers in {fixedCategory?.name} can now see your request.</p>
+      <button type="button" className="text-sm font-semibold text-teal-700 hover:underline"
+        onClick={() => setSubmitted(false)}>Post another requirement</button>
+    </div>
+  );
+
   return (
     <div className="mx-auto w-full max-w-[486px] text-left text-[#424951]">
-      <h2 className="mb-[18px] text-center text-[28px] font-bold leading-[1.18] text-teal-700 sm:text-[34px]">
+      {!fixedCategory && <h2 className="mb-[18px] text-center text-[28px] font-bold leading-[1.18] text-teal-700 sm:text-[34px]">
         TELL US <br />WHAT YOU NEED
-      </h2>
+      </h2>}
 
       <form
         aria-labelledby={`${id}-title`}
         onSubmit={handleSubmit}
         method="post"
-        className="rounded-xl bg-white px-4 py-[22px] text-[13px] leading-[18px] sm:px-[26px]"
+        className={`rounded-xl bg-white px-4 py-[22px] text-[13px] leading-[18px] sm:px-[26px] ${fixedCategory ? 'shadow-xl [&>div]:h-10' : ''}`}
       >
         <h3 id={`${id}-title`} className="mb-4 text-xl font-bold text-teal-700">
-          Get Best Price
+          Get Best Price{fixedCategory && ` for ${fixedCategory.name}`}
         </h3>
 
-        <label htmlFor={`${id}-product`} className="mb-2 block font-semibold">
+        <label htmlFor={`${id}-product`} className={fixedCategory ? 'sr-only' : 'mb-2 block font-semibold'}>
           Enter Product / Service name
         </label>
         <div className={fieldClass}>
@@ -83,9 +106,9 @@ export default function RequirementForm({ categories }: { categories: LeadCatego
           <input
             id={`${id}-product`}
             name="product"
-            placeholder="Product / Service"
+            placeholder={fixedCategory ? 'Service needed' : 'Product / Service'}
             value={product}
-            onChange={event => setProduct(event.target.value)}
+            onChange={event => setDraft({ service, value: event.target.value })}
             minLength={2}
             maxLength={160}
             required
@@ -99,23 +122,23 @@ export default function RequirementForm({ categories }: { categories: LeadCatego
           <option value="">Choose a marine category</option>
           {categories.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}
         </select>}
-        <label htmlFor={`${id}-email`} className="mb-2 mt-2.5 block font-semibold">
+        <label htmlFor={`${id}-email`} className={fixedCategory ? 'sr-only' : 'mb-2 mt-2.5 block font-semibold'}>
           Enter your email
         </label>
-        <div className={fieldClass}>
+        <div className={fixedCategory ? `mt-3 ${fieldClass}` : fieldClass}>
           <input
             id={`${id}-email`}
             name="email"
             type="email"
             autoComplete="email"
-            placeholder="name@company.com"
+            placeholder={fixedCategory ? 'Enter your email' : 'name@company.com'}
             className={inputClass}
           />
         </div>
 
         <p className="my-2.5 text-center text-sm font-bold text-gray-600">OR</p>
 
-        <label htmlFor={`${id}-mobile`} className="mb-2 block font-semibold">
+        <label htmlFor={`${id}-mobile`} className={fixedCategory ? 'sr-only' : 'mb-2 block font-semibold'}>
           Enter your mobile
         </label>
         <div className={fieldClass}>
@@ -146,7 +169,7 @@ export default function RequirementForm({ categories }: { categories: LeadCatego
           disabled={busy}
           className="mt-3 h-12 w-full rounded-lg bg-teal-700 text-base font-bold text-white transition-colors hover:bg-teal-800 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60"
         >
-          {busy ? 'Submitting…' : 'Submit Requirement'}
+          {busy ? 'Submitting…' : fixedCategory ? 'Get Best Price' : 'Submit Requirement'}
         </button>
       </form>
     </div>

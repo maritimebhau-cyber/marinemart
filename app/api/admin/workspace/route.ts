@@ -9,6 +9,8 @@ import { actor, adminDir, AdminError, failure, publicData, readStore, requireOri
 import { manageBackup, readBackup } from '../../../lib/adminBackup';
 
 import { settings } from '../../../admin/preferences';
+import { readContent } from '../../../lib/maritimeContent';
+import { toCategorySlug } from '../../../component/Home/marineCategories';
 
 const values = z.record(z.string(), z.string().trim().max(5000));
 const action = z.object({
@@ -20,7 +22,7 @@ const action = z.object({
   preferences: settings.optional(), password: z.string().max(72).optional(),
 });
 
-function validate(section: Section, fields: Record<string, string>, old?: Row): Row {
+function validate(section: Section, fields: Record<string, string>, categories: Map<string, string>, old?: Row): Row {
   const info = directory[section];
   const row: Row = { id: old?.id || randomUUID(), name: '', status: fields.status || info.statuses[0] };
   if (!info.statuses.includes(row.status)) throw new AdminError('Choose a valid status.');
@@ -34,6 +36,7 @@ function validate(section: Section, fields: Record<string, string>, old?: Row): 
     }
     row[field.key] = value;
   }
+  if (section === 'sellers') row.categoryId = categories.get(row.category.toLowerCase()) || toCategorySlug(row.category);
   if (section === 'leads' && !row.phone && !row.email) throw new AdminError('Enter a phone number or email address.');
   if (section === 'orders' && !/^\d{1,10}(\.\d{1,2})?$/.test(row.amount)) throw new AdminError('Enter an amount such as 125.50.');
   return row;
@@ -107,8 +110,9 @@ export async function POST(request: NextRequest) {
         throw new AdminError('You cannot remove your own access.');
       }
       let description: string;
+      const categories = new Map(section === 'sellers' ? readContent().categories.map(c => [c.name.toLowerCase(), c.id]) : []);
       if (op === 'save') {
-        const row = validate(section, fields, first);
+        const row = validate(section, fields, categories, first);
         if (section === 'orders' && list.some(item => item.reference === row.reference && item.id !== row.id)) {
           throw new AdminError('Use a unique order number.');
         }
@@ -134,7 +138,7 @@ export async function POST(request: NextRequest) {
         const references = new Set(store.records.orders.map(r => r.reference));
         const imported = rows.map((entry, index) => {
           try {
-            const row = validate(section, entry);
+            const row = validate(section, entry, categories);
             if (isTeam(section)) {
               const email = row.email.toLowerCase();
               if (emails.has(email)) throw new AdminError('This email is already assigned to a team member.');

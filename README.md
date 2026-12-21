@@ -16,13 +16,36 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-## Homepage category editor
+## DealHub negotiations
+
+Open the [buyer dashboard](http://localhost:3000/component/buyers) and select
+**DealHub Negotiations**. **Create New** and **Get Quote** save requests in
+`dealhub/` under `MARINEMART_DATA_DIR` (default `.marinemart`). Use a single
+Node server with persistent writable storage. Guest buyers need their original
+browser cookie to reopen their negotiations.
+
+The buyer dashboard checks for updates on focus and every 15 seconds while
+visible. An open negotiation with an `offer` appears under **Inbound Offers**.
+The buyer API accepts quote requests, messages and offer acceptance. Supplier
+submission and delivery are separate integrations that are not connected yet.
+
+## Maritime categories and services
 
 Open [Admin → Maritime Categories](http://localhost:3000/admin/maritime-categories).
-Choose a category and edit the heading, name, services or media. Saving the
-section heading affects the whole section. The first three services appear
-on the media and the rest appear as links. Switching media types keeps the
-last saved image and video for that category.
+Choose a category to edit its name, page description, services, related
+categories and media. The section heading applies to the whole homepage
+directory. Each category keeps its original address when renamed, for example
+[Ship Broking](http://localhost:3000/categories/ship-broking). The first three
+services appear over the media. All service links open the category page
+with the selected service in the filters and quote form. Switching media types
+keeps the last saved image and video for that category.
+
+In [Admin → Sellers](http://localhost:3000/admin/manageseller), choose the
+category and select the services a company offers. Active sellers appear on
+their category page. Select services to include the company in those filters.
+Only the optional public business phone and email appear under **View Contact**.
+Quote requests use the existing category-wide enquiry form and require the
+PostgreSQL tables from `db/buy-leads.sql`.
 
 The editor accepts JPEG, PNG, WebP, GIF, MP4 and WebM files up to 512 MB each.
 There is no duration limit. Use a video codec supported by the intended browsers.

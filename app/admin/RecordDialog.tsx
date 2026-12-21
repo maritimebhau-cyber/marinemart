@@ -16,6 +16,8 @@ export default function RecordDialog({ section, editor, close, change }: {
   const config = directory[section];
   const { mode, ids } = editor;
   const row = data.records[section].find(item=>item.id===ids[0]);
+  const [categoryName, setCategoryName] = useState(row?.category ?? '');
+  const category = data.categories.find(item => item.name.toLowerCase() === categoryName.trim().toLowerCase());
   const [error,setError] = useState('');
   const [changed,setChanged] = useState(false);
   const { settings } = data;
@@ -42,11 +44,13 @@ export default function RecordDialog({ section, editor, close, change }: {
       const fields: Record<string,string> = {};
       const files = new FormData();
       let password = '';
-      new FormData(event.currentTarget).forEach((value,key)=>{
+      const form = new FormData(event.currentTarget);
+      form.forEach((value,key)=>{
         if (key==='password') password=String(value);
         else if (typeof value === 'string' && !key.startsWith('remove-')) fields[key]=value;
         else if (typeof value==='string'||value.size) files.append(key,value);
       });
+      if (section === 'sellers' && category) fields.listedServices = form.getAll('listedServices').join('\n');
       await update({op:'save',section,fields,ids,password},files);
       close(fields.name+' saved.');
     } catch (reason) { setError(reason instanceof Error ? reason.message:'Save failed.'); }
@@ -85,6 +89,21 @@ export default function RecordDialog({ section, editor, close, change }: {
               {config.fields.map(f=>{
                 const value = row ? row[f.key] : initial[f.key];
                 const attributes = {name:f.key,required:f.required,defaultValue:value || ''};
+                if (f.key === 'listedServices' && category) {
+                  const selected = row?.listedServices?.split('\n') ?? [];
+                  return <fieldset key={category.id} className="sm:col-span-2">
+                    <legend className="text-sm font-semibold">{f.label}</legend>
+                    <p className="mt-1 text-xs text-slate-500">Select the services this seller offers. Leave blank to list only under the main category.</p>
+                    <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+                      {category.services.map((service, index) => (
+                        <label className="flex items-start gap-2" key={index}>
+                          <input type="checkbox" className="mt-1" name={f.key} value={service} defaultChecked={selected.includes(service)} />
+                          {service}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>;
+                }
                 if (f.type==='file') return <div className="space-y-2 sm:col-span-2" key={f.key}>
                   <label className="mm-field">{f.label}{f.required?' *':''}
                     <input type="file" name={f.key} required={f.required && !value} accept={section==='products'?'.jpg,.jpeg,.png':'.jpg,.jpeg,.png,.pdf'}/>
@@ -100,6 +119,7 @@ export default function RecordDialog({ section, editor, close, change }: {
                   {f.choices ? <select {...attributes}><option value="">Select one</option>{f.choices.map(choice=><option key={choice}>{choice}</option>)}</select> :
                     f.type==='textarea'? <textarea rows={3} maxLength={5000} {...attributes}/> :
                     <input {...attributes} type={f.type||'text'} autoComplete="off" maxLength={f.key==='gstin'?15:250}
+                      onChange={f.key==='category' ? event => setCategoryName(event.target.value) : undefined}
                       min={f.key==='yearEstablished'?1800:0}
                       max={f.key==='spamScore'?100:f.key==='yearEstablished'?new Date().getFullYear():undefined}
                       list={f.key==='category'?'category-options':f.key==='subCategory'?'service-options':undefined}/>}

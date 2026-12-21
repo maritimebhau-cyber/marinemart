@@ -57,8 +57,14 @@ export const directory: Record<Section, SectionInfo> = {
     statuses: ['Pending', 'Active', 'Blocked'], secondary: 'category', columns: ['contact', 'city', 'phone'],
     fields: [
       { key: 'name', label: 'Company name', required: true },
-      { key: 'businessType', label: 'Business type', choices: ['Manufacturer', 'Distributor', 'Wholesaler', 'Retailer', 'Exporter', 'Service provider'], required: true },
+      { key: 'businessType', label: 'Business type', choices: ['Manufacturer', 'Distributor', 'Wholesaler', 'Retailer', 'Exporter', 'Service provider', 'Ship broker', 'Consultant', 'Agent'], required: true },
       { key: 'category', label: 'Product or service category', required: true },
+      { key: 'listedServices', label: 'Services on the category page', type: 'textarea' },
+      { key: 'country', label: 'Country' },
+      { key: 'publicPhone', label: 'Public business phone', type: 'tel' },
+      { key: 'publicEmail', label: 'Public business email', type: 'email' },
+      { key: 'verified', label: 'Verified seller', choices: ['Yes', 'No'] },
+      { key: 'quickReply', label: 'Responds quickly', choices: ['Yes', 'No'] },
       { key: 'registrationNumber', label: 'Registration number' },
       { key: 'gstin', label: 'GSTIN', required: true },
       { key: 'yearEstablished', label: 'Year established', type: 'number' },
@@ -123,7 +129,7 @@ export type AdminData = {
   records: Records;
   settings: Preferences;
   activity: { at: string; action: string; section: Section | 'settings' }[];
-  categories: { id: string; name: string; image: string; mediaType: string }[];
+  categories: { id: string; name: string; image: string; mediaType: string; services: string[] }[];
   user: { id: string; name: string; role: 'admin' | 'subadmin'; local: boolean };
   sample: boolean;
   backups: { id: string; at: string; size: number }[];

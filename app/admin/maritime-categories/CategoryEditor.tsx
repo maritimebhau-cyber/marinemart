@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { ExternalLink, ImageIcon, LoaderCircle, Save, Upload, Video } from 'lucide-react';
 import CategoryCard from '../../component/Home/CategoryCard';
 import {
-  categoryMediaTypes, categoryUploadLimit, marineCategories, type EditableCategory, type MaritimeContent,
+  categoryHref, categoryMediaTypes, categoryUploadLimit, marineCategories, type EditableCategory, type MaritimeContent,
 } from '../../component/Home/marineCategories';
 
 const field = 'mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100';
@@ -18,6 +18,7 @@ const label = 'block text-sm font-semibold text-slate-800';
 function editFields(heading: string, category: EditableCategory) {
   return {
     heading, name: category.name, services: category.services.join('\n'),
+    description: category.description ?? '', relatedIds: category.relatedIds ?? [],
     mediaType: category.mediaType, originalImage: false,
   };
 }
@@ -143,20 +144,25 @@ function Editor({ initialContent, start }: {
       <div className="mm-page">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="mb-1 text-xs font-bold uppercase tracking-widest text-indigo-600">Homepage</p>
+            <p className="mb-1 text-xs font-bold uppercase tracking-widest text-indigo-600">Homepage and category pages</p>
             <h1 className="mm-title">Maritime Categories &amp; Services</h1>
           </div>
           <JsonTransfer name="category" busy={saving} error={setError}
-            value={{id:category.id,heading:draft.heading,name:draft.name,services}}
+            value={{id:category.id,heading:draft.heading,name:draft.name,description:draft.description,relatedIds:draft.relatedIds,services}}
             load={value=>{
               const parsed=z.object({
                 id:z.literal(category.id), heading:z.string().trim().min(1).max(160),
+                description:z.string().trim().max(500).optional(), relatedIds:z.array(z.string()).max(4).optional(),
                 name:z.string().trim().min(1).max(160), services:z.array(z.string().trim().min(1).max(250)).min(1).max(100),
               }).parse(value);
-              change({heading:parsed.heading,name:parsed.name,services:parsed.services.join('\n')});
+              change({heading:parsed.heading,name:parsed.name,services:parsed.services.join('\n'),
+                description:parsed.description ?? draft.description,relatedIds:parsed.relatedIds ?? draft.relatedIds});
             }}/>
           <a href="/#maritime-categories" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm font-semibold text-indigo-700 hover:underline">
             View homepage <ExternalLink size={16} />
+          </a>
+          <a href={categoryHref(category.id)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm font-semibold text-indigo-700 hover:underline">
+            View category page <ExternalLink size={16} />
           </a>
         </div>
 
@@ -185,13 +191,39 @@ function Editor({ initialContent, start }: {
                   Category name
                   <input className={field} value={draft.name} required maxLength={160} onChange={event => change({ name: event.target.value })} />
                 </label>
+                <label className={label}>
+                  Category page description
+                  <textarea className={field} rows={3} maxLength={500} value={draft.description}
+                    onChange={event => change({ description: event.target.value })} />
+                </label>
                 <div>
                   <label className={label} htmlFor="services">Services</label>
                   <p id="service-hint" className="mt-1 text-xs leading-5 text-slate-600">
-                    Enter one per line. The first three appear over the media. The rest appear as links.
+                    Enter one per line. Each service links to the category page. The first three appear over the media.
                   </p>
                   <textarea id="services" aria-describedby="service-hint" className={`${field} leading-6`} rows={7} required value={draft.services} onChange={event => change({ services: event.target.value })} />
                 </div>
+                <fieldset>
+                  <legend className={label}>Related categories</legend>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">Choose up to four or leave all blank for automatic suggestions.</p>
+                  <div className="grid gap-x-3 sm:grid-cols-2">
+                    {[0, 1, 2, 3].map(slot => (
+                      <select key={slot} aria-label={`Related category ${slot + 1}`} className={field}
+                        value={draft.relatedIds[slot] ?? ''} onChange={event => {
+                          const next = [...draft.relatedIds];
+                          next[slot] = event.target.value;
+                          change({ relatedIds: next.filter(Boolean) });
+                        }}>
+                        <option value="">Select category</option>
+                        {content.categories.filter(item => item.id !== category.id).map(item => (
+                          <option key={item.id} value={item.id} disabled={draft.relatedIds.includes(item.id) && item.id !== draft.relatedIds[slot]}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    ))}
+                  </div>
+                </fieldset>
                 <div>
                   <h2 className={label}>Category media</h2>
                   <div className="my-3 flex gap-2">
@@ -231,7 +263,7 @@ function Editor({ initialContent, start }: {
                   )}
                 </div>
                 {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-                {saved && !error && <p role="status" className="rounded-lg bg-teal-50 p-3 text-sm font-medium text-teal-800">Changes saved to the homepage.</p>}
+                {saved && !error && <p role="status" className="rounded-lg bg-teal-50 p-3 text-sm font-medium text-teal-800">Homepage and category page updated.</p>}
                 <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-4 text-sm font-semibold">
                   <button type="button" disabled={!dirty} onClick={() => reset(index)} className="rounded-lg px-3 py-2.5 text-slate-700 hover:bg-slate-100 disabled:opacity-50">Discard changes</button>
                   <button type="submit" disabled={!dirty} className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-white hover:bg-indigo-700 disabled:opacity-50">
@@ -249,6 +281,7 @@ function Editor({ initialContent, start }: {
                 ) : (
                   <CategoryCard key={preview.video || preview.image} category={preview} preview />
                 )}
+                {draft.description && <p className="mt-4 break-words text-sm leading-6 text-slate-600">{draft.description}</p>}
               </div>
             </div>
           </fieldset>

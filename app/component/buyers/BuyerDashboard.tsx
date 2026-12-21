@@ -1,117 +1,32 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { BuyerCatalog } from '../../lib/buyerCatalog';
+import type { Deal, DealAction } from '../../api/buyer/deals/route';
+import { useDeals } from './useDeals';
 import SearchProducts, { type QuoteItem } from './SearchProducts';
 import type { LucideIcon } from 'lucide-react';
 import {
   Search, Bell, User, Home, Package, Briefcase,
   ChevronDown, LayoutGrid, Activity, CheckCircle, Inbox,
-  TrendingUp, Plus, Settings, LogOut,
-  MapPin, Building2, Edit3, Camera, X, Send,
-  Filter
+  Plus, Settings, LogOut,
+  MapPin, Building2, Edit3, Camera, X, Send
 } from 'lucide-react';
 
 // ==========================================
 // TYPES & INTERFACES
 // ==========================================
 
-interface Deal {
-  id: string;
-  product: string;
-  offer: string;
-  target: string;
-  status: string;
-  progress: number;
-  supplier: string;
-}
-
-interface Offer {
-  id: string;
-  product: string;
-  supplier: string;
-  supplierDetails: string;
-  offerAmount: string;
-  date: string;
-}
-
-interface Message {
-  sender: 'buyer' | 'supplier';
-  text: string;
-  time: string;
-}
-
-interface Stats {
-  active: number;
-  completed: number;
-  savings: number;
-  messages: number;
-}
-
 type PageType = 'home' | 'search' | 'dealhub' | 'profile';
 type DealFilter = 'All' | 'Active' | 'Completed' | 'Inbound';
+type DealGroups = Record<DealFilter, Deal[]>;
+type SaveDeal = (action: DealAction) => Promise<string>;
 
-// ==========================================
-// MOCK DATA
-// ==========================================
-
-const INITIAL_DEALS: Deal[] = [
-  {
-    id: '1',
-    product: 'Industrial Pumps (5 HP)',
-    offer: '₹12,000',
-    target: '₹10,800',
-    status: 'Counter-Offer Sent',
-    progress: 60,
-    supplier: 'Pumpits, Inc.'
-  },
-  {
-    id: '2',
-    product: 'LED Panel Lights (20W)',
-    offer: '₹450/unit',
-    target: '₹390/unit',
-    status: 'Awaiting Seller Response',
-    progress: 30,
-    supplier: 'BrightLight Co.'
-  },
-  {
-    id: '3',
-    product: 'Safety Helmets (1000 pcs)',
-    offer: '₹180/unit',
-    target: '₹150/unit',
-    status: 'Agreement Reached!',
-    progress: 100,
-    supplier: 'Helmets, Ltd.'
-  },
-];
-
-const INITIAL_OFFERS: Offer[] = [
-  {
-    id: '1',
-    product: 'Steel Pipes (Grade A)',
-    supplier: 'SteelWorth',
-    supplierDetails: 'Ahmedabad, GJ',
-    offerAmount: '₹450/meter',
-    date: '2 hours ago'
-  },
-  {
-    id: '2',
-    product: 'CNC Machine Parts',
-    supplier: 'PrecisionTools',
-    supplierDetails: 'Pune, MH',
-    offerAmount: '₹12,500/set',
-    date: '5 hours ago'
-  },
-  {
-    id: '3',
-    product: 'Safety Gloves (Nitrile)',
-    supplier: 'SafeHands',
-    supplierDetails: 'Delhi, DL',
-    offerAmount: '₹120/pair',
-    date: '1 day ago'
-  },
-];
+function dealStatus(deal: Deal) {
+  if (deal.completed) return 'Agreement Reached';
+  return deal.offer ? 'Offer Received' : 'Quote Requested';
+}
 
 // ==========================================
 // CONSTANTS & CONFIG
@@ -122,10 +37,6 @@ const SIZES = {
     sm: 16,
     md: 20,
     lg: 24,
-  },
-  container: {
-    max: 'max-w-7xl',
-    content: 'max-w-4xl',
   },
 } as const;
 
@@ -179,7 +90,7 @@ const Header = ({ currentPage, setPage, onSearch, notificationCount }: HeaderPro
 
       {/* Actions - Right */}
       <div className="flex items-center gap-4">
-        <button className="relative p-2 rounded-full hover:bg-slate-100 transition-colors">
+        <button aria-label="View negotiations" onClick={() => setPage('dealhub')} className="relative p-2 rounded-full hover:bg-slate-100 transition-colors">
           <Bell size={SIZES.icon.md} className="text-slate-600" />
           {notificationCount > 0 && (
             <span className="absolute top-0 right-0 w-5 h-5 bg-red-500 rounded-full text-xs text-white flex items-center justify-center font-bold border-2 border-white">
@@ -245,10 +156,11 @@ const Navigation = ({ currentPage, setPage }: NavigationProps) => {
 
 interface HomePageProps {
   setPage: (page: PageType) => void;
-  stats: Stats;
+  groups: DealGroups;
+  onViewDeal: (deal: Deal) => void;
 }
 
-const HomePage = ({ setPage, stats }: HomePageProps) => (
+const HomePage = ({ setPage, groups, onViewDeal }: HomePageProps) => (
   <div className="max-w-7xl mx-auto px-6 py-8 space-y-8 animate-fade-in">
     {/* Hero Banner */}
     <div className="bg-gradient-to-r from-blue-900 to-blue-800 rounded-2xl p-8 text-white shadow-lg relative overflow-hidden">
@@ -256,9 +168,11 @@ const HomePage = ({ setPage, stats }: HomePageProps) => (
       <div className="relative z-10 max-w-2xl">
         <h1 className="text-3xl font-bold mb-3">Welcome back, Buyer!</h1>
         <p className="text-blue-100 mb-6 text-lg">
-          You have {stats.active} active negotiations and {stats.messages} new supplier messages waiting for your response.
+          {groups.Active.length
+            ? `You have ${groups.Active.length} active negotiation${groups.Active.length === 1 ? '' : 's'}.`
+            : 'Request a quote to start a negotiation with a supplier.'}
         </p>
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-4">
           <button
             onClick={() => setPage('dealhub')}
             className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-lg font-medium transition-all shadow-md hover:shadow-lg"
@@ -275,77 +189,38 @@ const HomePage = ({ setPage, stats }: HomePageProps) => (
       </div>
     </div>
 
-    {/* Stats Grid - Symmetric 3 columns */}
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
       {[
-        {
-          icon: Briefcase,
-          label: 'Active Deals',
-          value: stats.active,
-          color: 'blue',
-          progress: 75
-        },
-        {
-          icon: CheckCircle,
-          label: 'Completed This Month',
-          value: stats.completed,
-          color: 'green',
-          progress: 50
-        },
-        {
-          icon: TrendingUp,
-          label: 'Total Savings',
-          value: `₹${stats.savings.toLocaleString()}`,
-          color: 'orange',
-          progress: 80
-        },
-      ].map((stat, idx) => (
-        <div
-          key={idx}
-          className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer group"
-        >
-          <div className="flex items-center gap-4 mb-4">
-            <div className={`p-3 bg-${stat.color}-50 text-${stat.color}-700 rounded-xl group-hover:bg-${stat.color}-100 transition-colors`}>
-              <stat.icon size={SIZES.icon.lg} />
-            </div>
-            <div>
-              <p className="text-slate-500 text-sm font-medium">{stat.label}</p>
-              <h3 className="text-2xl font-bold text-slate-800">{stat.value}</h3>
-            </div>
+        { icon: Briefcase, label: 'Active Deals', value: groups.Active.length, color: 'bg-blue-50 text-blue-700' },
+        { icon: CheckCircle, label: 'Completed Deals', value: groups.Completed.length, color: 'bg-green-50 text-green-700' },
+        { icon: Inbox, label: 'Inbound Offers', value: groups.Inbound.length, color: 'bg-orange-50 text-orange-700' },
+      ].map(stat => (
+        <div key={stat.label} className="flex items-center gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+          <div className={`p-3 rounded-xl ${stat.color}`}>
+            <stat.icon size={SIZES.icon.lg} />
           </div>
-          <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-            <div
-              className={`bg-${stat.color}-500 h-full rounded-full transition-all duration-1000`}
-              style={{ width: `${stat.progress}%` }}
-            />
+          <div>
+            <p className="text-slate-500 text-sm font-medium">{stat.label}</p>
+            <h3 className="text-2xl font-bold text-slate-800">{stat.value}</h3>
           </div>
         </div>
       ))}
     </div>
 
-    {/* Recent Activity */}
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="p-6 border-b border-slate-100 flex justify-between items-center">
         <h3 className="font-bold text-lg">Recent Activity</h3>
-        <button className="text-blue-700 text-sm font-medium hover:underline">View All</button>
+        <button onClick={() => setPage('dealhub')} className="text-blue-700 text-sm font-medium hover:underline">View All</button>
       </div>
       <div className="divide-y divide-slate-100">
-        {[1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className="p-4 flex items-center gap-4 hover:bg-slate-50 transition-colors cursor-pointer"
-          >
-            <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
-              <Package size={SIZES.icon.md} />
-            </div>
-            <div className="flex-1">
-              <p className="font-medium text-slate-800">New quote received for Industrial Pumps</p>
-              <p className="text-sm text-slate-500">{i * 2} hours ago • Supplier {String.fromCharCode(64 + i)}</p>
-            </div>
-            <button className="text-sm border border-slate-300 px-4 py-1.5 rounded-lg hover:bg-white hover:text-blue-600 transition-colors">
-              View
-            </button>
-          </div>
+        {groups.All.length === 0 && <p className="p-6 text-sm text-slate-500">Nothing available.</p>}
+        {groups.All.slice(0, 3).map(deal => (
+          <button key={deal.id} onClick={() => onViewDeal(deal)}
+            className="w-full text-left p-4 flex items-center gap-4 hover:bg-slate-50">
+            <Package size={SIZES.icon.md} className="text-slate-500 shrink-0" />
+            <span className="flex-1 truncate font-medium text-slate-800">{deal.product}</span>
+            <span className="text-sm text-slate-500">{dealStatus(deal)}</span>
+          </button>
         ))}
       </div>
     </div>
@@ -353,232 +228,146 @@ const HomePage = ({ setPage, stats }: HomePageProps) => (
 );
 
 // ==========================================
-// DEAL HUB PAGE WITH SYMMETRIC FILTERS
+// DEAL HUB PAGE
 // ==========================================
 
+const dealFilters: { id: DealFilter; label: string; icon: LucideIcon }[] = [
+  { id: 'All', label: 'All Negotiations', icon: LayoutGrid },
+  { id: 'Active', label: 'Active Deals', icon: Activity },
+  { id: 'Completed', label: 'Completed Deals', icon: CheckCircle },
+  { id: 'Inbound', label: 'Inbound Offers', icon: Inbox },
+];
+
 interface DealHubPageProps {
-  deals: Deal[];
-  offers: Offer[];
+  groups: DealGroups;
+  activeFilter: DealFilter;
+  onFilter: (filter: DealFilter) => void;
   onViewDeal: (deal: Deal) => void;
   onCreateNew: () => void;
 }
 
-const DealHubPage = ({ deals, offers, onViewDeal, onCreateNew }: DealHubPageProps) => {
-  const [activeFilter, setActiveFilter] = useState<DealFilter>('All');
-
-  const filteredDeals = useMemo(() => {
-    switch (activeFilter) {
-      case 'Active':
-        return deals.filter(d => d.progress < 100 && d.status !== 'Agreement Reached!');
-      case 'Completed':
-        return deals.filter(d => d.progress === 100 || d.status === 'Agreement Reached!');
-      case 'Inbound':
-        return deals.filter(d =>
-          d.status === 'Awaiting Seller Response' ||
-          d.status === 'Quote Requested' ||
-          d.status === 'Counter-Offer Sent'
-        );
-      case 'All':
-      default:
-        return deals;
-    }
-  }, [deals, activeFilter]);
-
-  const counts = useMemo(() => ({
-    All: deals.length,
-    Active: deals.filter(d => d.progress < 100 && d.status !== 'Agreement Reached!').length,
-    Completed: deals.filter(d => d.progress === 100 || d.status === 'Agreement Reached!').length,
-    Inbound: deals.filter(d =>
-      d.status === 'Awaiting Seller Response' ||
-      d.status === 'Quote Requested' ||
-      d.status === 'Counter-Offer Sent'
-    ).length,
-  }), [deals]);
-
-  const filterItems: { id: DealFilter; label: string; icon: LucideIcon }[] = [
-    { id: 'All', label: 'All Negotiations', icon: LayoutGrid },
-    { id: 'Active', label: 'Active Deals', icon: Activity },
-    { id: 'Completed', label: 'Completed Deals', icon: CheckCircle },
-    { id: 'Inbound', label: 'Inbound Offers', icon: Inbox },
-  ];
+const DealHubPage = ({ groups, activeFilter, onFilter, onViewDeal, onCreateNew }: DealHubPageProps) => {
+  const filteredDeals = groups[activeFilter];
+  const showOffers = activeFilter === 'All' || activeFilter === 'Inbound';
+  const cards = showOffers ? filteredDeals.filter(deal => !deal.offer || deal.completed) : filteredDeals;
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 animate-fade-in">
-      <div className="grid grid-cols-12 gap-8">
-        {/* Sidebar - Symmetric width */}
-        <aside className="col-span-12 md:col-span-3 space-y-6">
-          <div>
-            <h3 className="font-semibold text-slate-700 mb-3">Quick Filters</h3>
-            <button className="w-full border border-slate-300 rounded-lg px-4 py-2.5 flex items-center justify-between bg-white hover:border-blue-400 transition-colors text-sm">
-              <span className="flex items-center gap-2">
-                <Filter size={14} /> All filters
-              </span>
-              <ChevronDown size={16} />
-            </button>
+    <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 sm:py-8 animate-fade-in">
+      <div className="grid grid-cols-12 gap-6 lg:gap-8">
+        <aside className="col-span-12 md:col-span-4 lg:col-span-3">
+          <h3 className="font-semibold text-slate-700 mb-3">Quick Filters</h3>
+          <div className="grid grid-cols-2 gap-1 md:grid-cols-1">
+            {dealFilters.map(({ id, icon: Icon, label }) => (
+              <button key={id} onClick={() => onFilter(id)} aria-pressed={activeFilter === id}
+                className={`flex items-center gap-2 px-2 sm:px-4 py-3 rounded-lg text-left text-sm sm:text-base transition-all ${
+                  activeFilter === id
+                    ? 'bg-blue-50 text-blue-900 font-medium border-l-4 border-blue-900'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}>
+                <Icon className="shrink-0" size={SIZES.icon.md} />
+                <span className="flex-1">{label}</span>
+                {groups[id].length > 0 && (
+                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-blue-100 text-blue-900">
+                    {groups[id].length}
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
-
-          <ul className="space-y-1">
-            {filterItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeFilter === item.id;
-              const count = counts[item.id];
-
-              return (
-                <li
-                  key={item.id}
-                  onClick={() => setActiveFilter(item.id)}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer transition-all ${
-                    isActive
-                      ? 'bg-blue-50 text-blue-900 font-medium border-l-4 border-blue-900'
-                      : 'text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon size={SIZES.icon.md} />
-                  <span className="flex-1">{item.label}</span>
-                  {count > 0 && (
-                    <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-                      isActive
-                        ? 'bg-blue-200 text-blue-800'
-                        : 'bg-slate-200 text-slate-600'
-                    }`}>
-                      {count}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
         </aside>
 
-        {/* Main Content - Symmetric grid */}
-        <div className="col-span-12 md:col-span-9 space-y-6">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-800">
-                {activeFilter === 'All' && 'All Negotiations'}
-                {activeFilter === 'Active' && 'Active Deals'}
-                {activeFilter === 'Completed' && 'Completed Deals'}
-                {activeFilter === 'Inbound' && 'Inbound Offers'}
-              </h2>
-              <p className="text-sm text-slate-500 mt-1">
-                {filteredDeals.length} deal{filteredDeals.length !== 1 ? 's' : ''} found
-              </p>
-            </div>
-            <button
-              onClick={onCreateNew}
-              className="bg-blue-900 text-white px-5 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium hover:bg-blue-800 transition-all shadow-md hover:shadow-lg"
-            >
+        <div className="col-span-12 min-w-0 md:col-span-8 lg:col-span-9 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-2xl font-bold text-slate-800">
+              {dealFilters.find(item => item.id === activeFilter)?.label}
+            </h2>
+            <button onClick={onCreateNew}
+              className="bg-blue-900 text-white px-5 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium hover:bg-blue-800 transition-all shadow-md hover:shadow-lg">
               <Plus size={SIZES.icon.md} />
-              <span>Create New</span>
+              Create New
             </button>
           </div>
 
-          {/* Deals Grid - Symmetric cards */}
-          {filteredDeals.length > 0 ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-              {filteredDeals.map((deal) => (
-                <div
-                  key={deal.id}
-                  onClick={() => onViewDeal(deal)}
-                  className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-lg transition-all cursor-pointer group relative overflow-hidden"
-                >
-                  {/* Progress bar */}
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-slate-100">
-                    <div
-                      className={`h-full transition-all duration-1000 ${
-                        deal.progress === 100 ? 'bg-green-500' : 'bg-blue-500'
-                      }`}
-                      style={{ width: `${deal.progress}%` }}
-                    />
-                  </div>
-
-                  <div className="flex justify-between items-start mb-4 mt-2">
-                    <h3 className="font-semibold text-lg text-slate-800 group-hover:text-blue-700 transition-colors line-clamp-1">
-                      {deal.product}
-                    </h3>
-                    <ChevronDown size={16} className="text-slate-400 rotate-[-90deg] group-hover:translate-x-1 transition-transform flex-shrink-0" />
-                  </div>
-
-                  <div className="space-y-3 mb-4">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-500">Current Offer:</span>
-                      <span className="font-semibold text-slate-800">{deal.offer}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-500">Your Target:</span>
-                      <span className="font-medium text-slate-700">{deal.target}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-                    <span className={`px-3 py-1.5 rounded-full text-xs font-medium ${
-                      deal.progress === 100
-                        ? 'bg-green-100 text-green-700'
-                        : deal.status === 'Awaiting Seller Response'
-                        ? 'bg-yellow-100 text-yellow-700'
-                        : 'bg-blue-100 text-blue-700'
-                    }`}>
-                      {deal.status}
-                    </span>
-                    <span className="text-xs text-slate-400 truncate max-w-[120px]">
-                      {deal.supplier}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-16 bg-white rounded-xl border border-dashed border-slate-300">
-              <Package size={64} className="mx-auto mb-4 text-slate-200" />
-              <h3 className="text-lg font-medium text-slate-700 mb-1">No {activeFilter.toLowerCase()} deals found</h3>
-              <p className="text-sm text-slate-500 mb-4">Get started by creating a new negotiation</p>
-              <button
-                onClick={onCreateNew}
-                className="bg-blue-900 text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-blue-800 transition-colors"
-              >
-                Create New Deal
-              </button>
+          {filteredDeals.length === 0 && (
+            <div role="status" className="text-center px-4 py-16 bg-white rounded-xl border border-dashed border-slate-300">
+              <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-blue-50 text-blue-800">
+                <Inbox size={28} />
+              </div>
+              <h3 className="text-lg font-semibold text-slate-800">Nothing available.</h3>
+              {groups.All.length === 0 ? (
+                <p className="mt-1 text-sm text-slate-500">New negotiations and offers will appear here.</p>
+              ) : (
+                <button onClick={() => onFilter('All')} className="mt-2 text-sm font-medium text-blue-800 hover:underline">
+                  View all negotiations
+                </button>
+              )}
             </div>
           )}
 
-          {/* Offers Table */}
-          {(activeFilter === 'All' || activeFilter === 'Inbound') && offers.length > 0 && (
-            <div className="mt-8">
-              <h3 className="text-lg font-bold text-slate-800 mb-4">Recent Offers</h3>
-              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+          {cards.length > 0 && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+              {cards.map(deal => (
+                <button key={deal.id} onClick={() => onViewDeal(deal)}
+                  className={`text-left bg-white border border-slate-200 border-t-4 rounded-xl p-5 shadow-sm hover:shadow-lg transition-all group overflow-hidden ${
+                    deal.completed ? 'border-t-green-500' : 'border-t-blue-500'
+                  }`}>
+                  <div className="flex justify-between items-center gap-2 mb-4">
+                    <span className="font-semibold text-lg text-slate-800 group-hover:text-blue-700 truncate">
+                      {deal.product}
+                    </span>
+                    <ChevronDown size={16} className="text-slate-400 -rotate-90 group-hover:translate-x-1 shrink-0" />
+                  </div>
+                  <div className="space-y-3 mb-4 text-sm text-slate-500">
+                    <div className="flex justify-between gap-2">
+                      Current Offer
+                      <span className="font-semibold text-slate-800 break-all">{deal.offer || 'Pending'}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      Your Target
+                      <span className="font-medium text-slate-700 break-all">{deal.target ? `₹${deal.target}/unit` : 'Unspecified'}</span>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 items-center justify-between pt-4 border-t border-slate-100">
+                    <span className={`px-3 py-1.5 rounded-full text-xs font-medium shrink-0 ${
+                      deal.completed ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'
+                    }`}>
+                      {dealStatus(deal)}
+                    </span>
+                    <span className="text-xs text-slate-500 truncate">{deal.supplier}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {showOffers && groups.Inbound.length > 0 && (
+            <section>
+              {activeFilter === 'All' && <h3 className="text-lg font-bold text-slate-800 mb-4">Recent Offers</h3>}
+              <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto shadow-sm">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 border-b border-slate-200">
                     <tr>
-                      <th className="p-4 text-left font-semibold text-slate-700 w-1/3">Product</th>
-                      <th className="p-4 text-left font-semibold text-slate-700 w-1/3">Supplier</th>
-                      <th className="p-4 text-right font-semibold text-slate-700 w-1/6">Amount</th>
-                      <th className="p-4 text-center font-semibold text-slate-700 w-1/6">Action</th>
+                      <th className="p-4 text-left font-semibold text-slate-700">Product</th>
+                      <th className="p-4 text-left font-semibold text-slate-700">Supplier</th>
+                      <th className="p-4 text-right font-semibold text-slate-700">Amount</th>
+                      <th className="p-4 text-center font-semibold text-slate-700">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {offers.map((offer) => (
-                      <tr key={offer.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="p-4">
-                          <p className="font-medium text-slate-800">{offer.product}</p>
-                          <p className="text-xs text-slate-400 mt-0.5">{offer.date}</p>
-                        </td>
-                        <td className="p-4">
-                          <p className="font-medium text-slate-700">{offer.supplier}</p>
-                          <p className="text-xs text-slate-500 mt-0.5">{offer.supplierDetails}</p>
-                        </td>
-                        <td className="p-4 text-right font-bold text-slate-800">{offer.offerAmount}</td>
+                    {groups.Inbound.map(deal => (
+                      <tr key={deal.id} className="hover:bg-slate-50">
+                        <td className="p-4 font-medium text-slate-800">{deal.product}</td>
+                        <td className="p-4 text-slate-700">{deal.supplier}</td>
+                        <td className="p-4 text-right font-bold text-slate-800">{deal.offer}</td>
                         <td className="p-4 text-center">
-                          <button className="text-blue-600 hover:text-blue-800 font-medium text-sm px-4 py-1.5 rounded-lg hover:bg-blue-50 transition-colors">
-                            View
-                          </button>
+                          <button onClick={() => onViewDeal(deal)} className="text-blue-700 font-medium hover:underline">View</button>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </div>
+            </section>
           )}
         </div>
       </div>
@@ -679,105 +468,83 @@ const ProfilePage = () => (
 interface NegotiationModalProps {
   deal: Deal;
   onClose: () => void;
-  onUpdate: (deal: Deal) => void;
+  save: SaveDeal;
+  saving: boolean;
 }
 
-const NegotiationModal = ({ deal, onClose, onUpdate }: NegotiationModalProps) => {
-  const [messages, setMessages] = useState<Message[]>([
-    { sender: 'supplier', text: `Hi, regarding the ${deal.product}. We can offer ${deal.offer}.`, time: '10:00 AM' },
-    { sender: 'buyer', text: `That is a bit high. Our target is ${deal.target}.`, time: '10:30 AM' }
-  ]);
+const NegotiationModal = ({ deal, onClose, save, saving }: NegotiationModalProps) => {
   const [input, setInput] = useState('');
-  const [offerPrice, setOfferPrice] = useState(deal.offer);
+  const [error, setError] = useState('');
 
-  const handleSend = useCallback(() => {
-    if (!input.trim()) return;
-    setMessages(prev => [...prev, { sender: 'buyer', text: input, time: 'Just now' }]);
-    setInput('');
+  async function sendMessage(event: React.FormEvent) {
+    event.preventDefault();
+    if (saving || !input.trim()) return;
+    const message = await save({ action: 'message', id: deal.id, text: input });
+    setError(message);
+    if (!message) setInput('');
+  }
 
-    setTimeout(() => {
-      setMessages(prev => [...prev, {
-        sender: 'supplier',
-        text: 'Let me check with my manager and get back to you.',
-        time: 'Just now'
-      }]);
-    }, 1500);
-  }, [input]);
-
-  const handleAccept = useCallback(() => {
-    onUpdate({ ...deal, status: 'Agreement Reached!', progress: 100 });
-    onClose();
-  }, [deal, onUpdate, onClose]);
+  async function accept() {
+    if (saving || !deal.offer) return;
+    const message = await save({ action: 'accept', id: deal.id, offer: deal.offer });
+    setError(message);
+    if (!message) onClose();
+  }
 
   return (
     <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] animate-slide-up">
-        {/* Header */}
-        <div className="p-5 border-b border-slate-200 flex justify-between items-center bg-slate-50">
-          <div>
-            <h3 className="font-bold text-lg text-slate-800">Negotiation: {deal.product}</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Supplier: {deal.supplier}</p>
+      <div role="dialog" aria-label="Negotiation" className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-y-auto max-h-[90vh] break-words">
+        <div className="p-5 border-b border-slate-200 flex justify-between items-start bg-slate-50">
+          <div className="min-w-0">
+            <h3 className="font-bold text-lg text-slate-800">{deal.product}</h3>
+            <p className="text-sm text-slate-600">{dealStatus(deal)}{deal.supplier && ` · ${deal.supplier}`}</p>
+            <p className="text-sm text-slate-600">Quantity {deal.quantity}{deal.target && ` · Target ₹${deal.target}/unit`}</p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-200 rounded-full transition-colors">
+          <button onClick={onClose} aria-label="Close" className="p-2 hover:bg-slate-200 rounded-full transition-colors">
             <X size={20} />
           </button>
         </div>
-
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/50">
-          {messages.map((msg, idx) => (
+        <div className="p-5 space-y-4">
+          {deal.messages.length === 0 && <p className="text-center text-sm text-slate-500">No messages yet.</p>}
+          {deal.messages.map((msg, idx) => (
             <div key={idx} className={`flex ${msg.sender === 'buyer' ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[80%] p-4 rounded-2xl text-sm ${
                 msg.sender === 'buyer'
                   ? 'bg-blue-900 text-white rounded-br-none'
-                  : 'bg-white border border-slate-200 text-slate-800 rounded-bl-none shadow-sm'
+                  : 'bg-slate-100 text-slate-800 rounded-bl-none'
               }`}>
                 <p>{msg.text}</p>
-                <div className={`text-[10px] mt-2 ${msg.sender === 'buyer' ? 'text-blue-200' : 'text-slate-400'}`}>
-                  {msg.time}
-                </div>
+                <time className="text-xs opacity-80" dateTime={msg.time}>{new Date(msg.time).toLocaleString()}</time>
               </div>
             </div>
           ))}
         </div>
-
-        {/* Input Area */}
-        <div className="p-5 border-t border-slate-200 bg-white space-y-4">
-          <div className="flex gap-3">
-            <div className="flex-1">
-              <label className="text-xs text-slate-500 mb-1.5 block">Current Offer</label>
-              <input
-                type="text"
-                value={offerPrice}
-                onChange={(e) => setOfferPrice(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-800 outline-none"
-              />
-            </div>
-            <div className="flex items-end">
-              <button
-                onClick={handleAccept}
-                className="bg-green-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
-              >
+        <div className="p-5 border-t border-slate-200 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm">Current Offer <strong>{deal.offer || 'Pending'}</strong></p>
+            {deal.offer && !deal.completed && (
+              <button onClick={accept} disabled={saving}
+                className="bg-green-700 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-green-800">
                 Accept Deal
               </button>
-            </div>
+            )}
           </div>
-          <div className="flex gap-3">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Type a message..."
-              className="flex-1 border border-slate-300 rounded-full px-5 py-2.5 text-sm focus:outline-none focus:border-blue-800"
-            />
-            <button
-              onClick={handleSend}
-              className="bg-blue-900 text-white p-2.5 rounded-full hover:bg-blue-800 transition-colors"
-            >
-              <Send size={18} />
-            </button>
-          </div>
+          {!deal.completed && (
+            <form onSubmit={sendMessage} className="flex gap-3">
+              <input
+                type="text" aria-label="Message" maxLength={2000} disabled={saving}
+                value={input}
+                onChange={event => setInput(event.target.value)}
+                placeholder="Type a message..."
+                className="min-w-0 flex-1 border border-slate-300 rounded-full px-5 py-2.5 text-sm focus:outline-none focus:border-blue-800"
+              />
+              <button aria-label="Send" disabled={saving || !input.trim()}
+                className="bg-blue-900 text-white p-2.5 rounded-full hover:bg-blue-800 disabled:opacity-50">
+                <Send size={18} />
+              </button>
+            </form>
+          )}
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         </div>
       </div>
     </div>
@@ -787,54 +554,56 @@ const NegotiationModal = ({ deal, onClose, onUpdate }: NegotiationModalProps) =>
 interface QuoteModalProps {
   product: QuoteItem | null;
   onClose: () => void;
-  onSubmit: (deal: Deal) => void;
+  save: SaveDeal;
+  saving: boolean;
+  onCreated: () => void;
 }
 
-const QuoteModal = ({ product, onClose, onSubmit }: QuoteModalProps) => {
+const QuoteModal = ({ product, onClose, save, saving, onCreated }: QuoteModalProps) => {
+  const [error, setError] = useState('');
   const [productName, setProductName] = useState(product?.name || '');
   const [supplier, setSupplier] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [targetPrice, setTargetPrice] = useState('');
 
-  const handleSubmit = useCallback(() => {
-    onSubmit({
-      id: Date.now().toString(),
-      product: productName || 'New Product',
-      offer: 'Pending',
-      target: `₹${targetPrice}/unit`,
-      status: 'Quote Requested',
-      progress: 10,
-      supplier: supplier || 'TBD'
-    });
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (saving) return;
+    const message = await save({ action: 'create', product: productName, supplier, quantity, target: targetPrice });
+    if (message) {
+      setError(message);
+      return;
+    }
     onClose();
-  }, [productName, supplier, targetPrice, onSubmit, onClose]);
+    onCreated();
+  }
 
   return (
     <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-full overflow-y-auto break-words p-6 animate-slide-up">
+      <div role="dialog" aria-label="Request quote" className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-full overflow-y-auto break-words p-6 animate-slide-up">
         {/* Header */}
         <div className="flex justify-between items-center mb-6">
           <h3 className="font-bold text-xl">{product ? 'Request Quote' : 'Create New Deal'}</h3>
-          <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
+          <button onClick={onClose} disabled={saving} aria-label="Close" className="p-2 hover:bg-slate-100 rounded-full transition-colors">
             <X size={20} />
           </button>
         </div>
 
-        {/* Product Info */}
-        <div className="mb-6 p-4 bg-slate-50 rounded-xl border border-slate-200">
-          <p className="text-xs text-slate-500 mb-1 uppercase tracking-wide">Product Details</p>
-          <p className="font-semibold text-slate-800">{product ? product.name : 'New Product'}</p>
-          {product && <p className="text-sm text-slate-500 mt-1">{product.category}</p>}
-        </div>
+        {product && (
+          <div className="mb-6 p-4 bg-slate-50 rounded-xl border border-slate-200">
+            <p className="font-semibold text-slate-800">{product.name}</p>
+            <p className="text-sm text-slate-500 mt-1">{product.category}</p>
+          </div>
+        )}
 
-        {/* Form */}
-        <div className="space-y-5">
+        <form className="space-y-5" onSubmit={handleSubmit}>
           {!product && (
             <>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Product Name</label>
+                <label htmlFor="quote-product" className="block text-sm font-medium text-slate-700 mb-1.5">Product Name</label>
                 <input
                   type="text"
+                  id="quote-product" required maxLength={250}
                   value={productName}
                   onChange={(e) => setProductName(e.target.value)}
                   className="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-blue-800 outline-none transition-all"
@@ -842,9 +611,10 @@ const QuoteModal = ({ product, onClose, onSubmit }: QuoteModalProps) => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Supplier</label>
+                <label htmlFor="quote-supplier" className="block text-sm font-medium text-slate-700 mb-1.5">Supplier</label>
                 <input
                   type="text"
+                  id="quote-supplier" maxLength={160}
                   value={supplier}
                   onChange={(e) => setSupplier(e.target.value)}
                   className="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-blue-800 outline-none transition-all"
@@ -854,20 +624,22 @@ const QuoteModal = ({ product, onClose, onSubmit }: QuoteModalProps) => {
             </>
           )}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">Quantity Required</label>
+            <label htmlFor="quote-quantity" className="block text-sm font-medium text-slate-700 mb-1.5">Quantity Required</label>
             <input
               type="number"
+              id="quote-quantity" required min={1}
               value={quantity}
               onChange={(e) => setQuantity(Number(e.target.value))}
               className="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-blue-800 outline-none transition-all"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">Target Price (per unit)</label>
+            <label htmlFor="quote-target" className="block text-sm font-medium text-slate-700 mb-1.5">Target Price (per unit)</label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-medium">₹</span>
               <input
                 type="number"
+                id="quote-target" min={0} step="0.01"
                 value={targetPrice}
                 onChange={(e) => setTargetPrice(e.target.value)}
                 className="w-full border border-slate-300 rounded-lg pl-8 pr-4 py-2.5 focus:ring-2 focus:ring-blue-800 outline-none transition-all"
@@ -875,13 +647,13 @@ const QuoteModal = ({ product, onClose, onSubmit }: QuoteModalProps) => {
               />
             </div>
           </div>
-          <button
-            onClick={handleSubmit}
-            className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors shadow-lg mt-2"
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          <button type="submit" disabled={saving || !productName.trim()}
+            className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 disabled:opacity-50 transition-colors shadow-lg mt-2"
           >
-            {product ? 'Send Request' : 'Create Deal'}
+            {saving ? 'Saving…' : product ? 'Send Request' : 'Create Deal'}
           </button>
-        </div>
+        </form>
       </div>
     </div>
   );
@@ -901,19 +673,29 @@ export default function BuyerDashboard({ catalog, initialQuery, initialCategory 
     initialQuery !== undefined || initialCategory !== undefined ? 'search' : 'home'
   );
   const [filters, setFilters] = useState({ query: initialQuery ?? '', categoryId: initialCategory ?? '' });
-  const [deals, setDeals] = useState<Deal[]>(INITIAL_DEALS);
-  const [offers] = useState<Offer[]>(INITIAL_OFFERS);
-  const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
+  const [activeFilter, setActiveFilter] = useState<DealFilter>('All');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [quoteProduct, setQuoteProduct] = useState<QuoteItem | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
-  const [stats, setStats] = useState<Stats>({
-    active: 12,
-    completed: 8,
-    savings: 45200,
-    messages: 5
-  });
+  const { deals, loadError, saving, save } = useDeals(
+    currentPage === 'home' || currentPage === 'dealhub' ? currentPage : null
+  );
+  const all = deals ?? [];
+  const active = all.filter(deal => !deal.completed);
+  const groups: DealGroups = {
+    All: all,
+    Active: active,
+    Completed: all.filter(deal => deal.completed),
+    Inbound: active.filter(deal => deal.offer),
+  };
+  const selectedDeal = all.find(deal => deal.id === selectedId);
+
+  function viewDeal(deal: Deal) {
+    setSelectedId(deal.id);
+  }
 
   function setPage(page: PageType) {
+    if (page === 'dealhub') setActiveFilter('All');
     setCurrentPage(page);
     window.scrollTo(0, 0);
     if (page === 'search') router.refresh();
@@ -931,49 +713,35 @@ export default function BuyerDashboard({ catalog, initialQuery, initialCategory 
     };
   }, [currentPage, router]);
 
-  const handleViewDeal = useCallback((deal: Deal) => {
-    setSelectedDeal(deal);
-  }, []);
-
-  const handleUpdateDeal = useCallback((updatedDeal: Deal) => {
-    setDeals(prev => prev.map(d => d.id === updatedDeal.id ? updatedDeal : d));
-    setStats(prev => ({
-      ...prev,
-      active: prev.active - 1,
-      completed: prev.completed + 1
-    }));
-  }, []);
-
-  const handleCreateNew = useCallback(() => {
-    setIsCreatingNew(true);
-  }, []);
-
-  const handleSubmitQuote = useCallback((newDeal: Deal) => {
-    setDeals(prev => [newDeal, ...prev]);
-    setStats(prev => ({ ...prev, active: prev.active + 1 }));
-  }, []);
-
-  const renderContent = () => {
-    switch (currentPage) {
-      case 'home':
-        return <HomePage setPage={setPage} stats={stats} />;
-      case 'search':
-        return <SearchProducts catalog={catalog} filters={filters} onChange={setFilters} onGetQuote={setQuoteProduct} />;
-      case 'dealhub':
-        return (
-          <DealHubPage
-            deals={deals}
-            offers={offers}
-            onViewDeal={handleViewDeal}
-            onCreateNew={handleCreateNew}
-          />
-        );
-      case 'profile':
-        return <ProfilePage />;
-      default:
-        return <HomePage setPage={setPage} stats={stats} />;
+  function renderContent() {
+    if (currentPage === 'search') {
+      return <SearchProducts catalog={catalog} filters={filters} onChange={setFilters} onGetQuote={setQuoteProduct} />;
     }
-  };
+    if (currentPage === 'profile') return <ProfilePage />;
+    if (!deals && !loadError) {
+      return <p role="status" className="p-8 text-center text-slate-600">Loading negotiations…</p>;
+    }
+    return (
+      <>
+        {loadError && (
+          <p role="alert" className="mx-auto max-w-7xl px-6 pt-6 text-red-700">
+            Could not refresh negotiations. Retrying automatically.
+          </p>
+        )}
+        {(!loadError || all.length > 0) && (currentPage === 'home' ? (
+          <HomePage setPage={setPage} groups={groups} onViewDeal={viewDeal} />
+        ) : (
+          <DealHubPage
+            groups={groups}
+            activeFilter={activeFilter}
+            onFilter={setActiveFilter}
+            onViewDeal={viewDeal}
+            onCreateNew={() => setIsCreatingNew(true)}
+          />
+        ))}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
@@ -985,7 +753,7 @@ export default function BuyerDashboard({ catalog, initialQuery, initialCategory 
             setFilters({ query, categoryId: '' });
             setPage('search');
           }}
-          notificationCount={stats.messages}
+          notificationCount={groups.Inbound.length}
         />
         <Navigation currentPage={currentPage} setPage={setPage} />
       </div>
@@ -997,8 +765,9 @@ export default function BuyerDashboard({ catalog, initialQuery, initialCategory 
       {selectedDeal && (
         <NegotiationModal
           deal={selectedDeal}
-          onClose={() => setSelectedDeal(null)}
-          onUpdate={handleUpdateDeal}
+          onClose={() => setSelectedId(null)}
+          save={save}
+          saving={saving}
         />
       )}
 
@@ -1009,7 +778,9 @@ export default function BuyerDashboard({ catalog, initialQuery, initialCategory 
             setQuoteProduct(null);
             setIsCreatingNew(false);
           }}
-          onSubmit={handleSubmitQuote}
+          save={save}
+          saving={saving}
+          onCreated={() => setPage('dealhub')}
         />
       )}
     </div>

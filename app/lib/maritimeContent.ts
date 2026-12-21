@@ -17,7 +17,11 @@ export function readContent(): MaritimeContent {
   if (!existsSync(documentPath)) {
     return { heading: 'Maritime Categories & Services', revision: 'initial', categories: originals };
   }
-  return JSON.parse(readFileSync(documentPath, 'utf8'));
+  const content: MaritimeContent = JSON.parse(readFileSync(documentPath, 'utf8'));
+  for (const category of content.categories) {
+    category.description ??= originals.find(original => original.id === category.id)?.description;
+  }
+  return content;
 }
 
 export class CategoryError extends Error {
@@ -31,6 +35,8 @@ const update = z.object({
   heading: z.string().trim().min(1).max(160),
   id: z.string(),
   name: z.string().trim().min(1).max(160),
+  description: z.string().trim().max(500).optional(),
+  relatedIds: z.array(z.string().max(160)).max(4).optional(),
   services: z.array(z.string().trim().min(1).max(250)).min(1).max(100),
   mediaType: z.enum(['image', 'video']),
   originalImage: z.boolean(),
@@ -50,7 +56,15 @@ export function saveContent(input: unknown, upload?: { temp: string; filename: s
   if (!previous || !original) throw new CategoryError('Category not found.', 404);
   if (upload && upload.type !== mediaType) throw new CategoryError('Choose the matching media type.');
 
-  const category = { ...previous, name, services, mediaType };
+  const relatedIds = result.data.relatedIds ?? previous.relatedIds ?? [];
+  if (new Set(relatedIds).size !== relatedIds.length ||
+      relatedIds.some(other => other === id || !content.categories.some(item => item.id === other))) {
+    throw new CategoryError('Choose up to four different related categories.');
+  }
+  const category = {
+    ...previous, name, services, mediaType, relatedIds,
+    description: result.data.description ?? previous.description,
+  };
   if (originalImage) category.image = original.image;
   if (upload) category[mediaType] = mediaPrefix + upload.filename;
   if (mediaType === 'video' && !category.video) throw new CategoryError('Choose a video to upload.');

@@ -11,7 +11,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import CategoryCard from './CategoryCard';
-import type { MaritimeContent } from './marineCategories';
+import { categoryHref, type MaritimeContent } from './marineCategories';
 
 
 // Use the original IDs so admin edits and sorting cannot change which icon opens a category.
@@ -133,7 +133,6 @@ export default function Home({ content }: { content: MaritimeContent }) {
   const [isUserScrolled, setIsUserScrolled] = useState(false);
   const [isFormFocused, setIsFormFocused] = useState(false);
   const [categorySearch, setCategorySearch] = useState('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -228,7 +227,6 @@ export default function Home({ content }: { content: MaritimeContent }) {
 
   const normalizedCategoryQuery = categorySearch.trim().toLowerCase();
   const filteredCategories = marineCategories.filter((category) => {
-    if (selectedCategoryId) return category.id === selectedCategoryId;
     return !normalizedCategoryQuery ||
       category.name.toLowerCase().includes(normalizedCategoryQuery) ||
       category.services.some((service) => service.toLowerCase().includes(normalizedCategoryQuery));
@@ -361,17 +359,14 @@ export default function Home({ content }: { content: MaritimeContent }) {
           {marineCategories.map((category) => {
             const icon = categoryIcons[category.id];
             return (
-              <a
+              <Link
                 key={category.id}
-                href="#maritime-categories"
-                onClick={() => {
-                  setCategorySearch('');
-                  setSelectedCategoryId(category.id);
-                }}
+                href={categoryHref(category.id)}
+                prefetch={false}
                 className={`relative block rounded-xl transition-all duration-300 hover:scale-110 hover:drop-shadow-2xl focus-visible:outline focus-visible:outline-blue-600 ${sizeMap[icon?.sizeClass ?? 'xlarge']}`}
               >
                 <CategoryIcon name={category.name} src={icon?.image} />
-              </a>
+              </Link>
             );
           })}
         </div>
@@ -379,27 +374,15 @@ export default function Home({ content }: { content: MaritimeContent }) {
 
       {/* MARITIME CATEGORY SECTIONS */}
       <div id="maritime-categories" className="scroll-mt-14 bg-slate-50 py-12 md:py-16">
-        <div className={`mx-auto px-4 md:px-8 ${selectedCategoryId ? 'max-w-6xl' : 'max-w-[1600px]'}`}>
+        <div className="mx-auto max-w-[1600px] px-4 md:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
             <h2 className="min-w-0 break-words text-2xl md:text-3xl font-bold text-blue-900">
               {content.heading}
             </h2>
-            {selectedCategoryId && (
-              <button
-                type="button"
-                onClick={() => setSelectedCategoryId(null)}
-                className="font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900"
-              >
-                Show all categories
-              </button>
-            )}
             <input
               type="search"
               value={categorySearch}
-              onChange={(e) => {
-                setSelectedCategoryId(null);
-                setCategorySearch(e.target.value);
-              }}
+              onChange={event => setCategorySearch(event.target.value)}
               placeholder="Search category or service"
               aria-label="Search categories"
               className="w-full sm:w-80 md:w-96 px-4 py-2.5 border border-gray-300 rounded-lg bg-white text-sm text-gray-800 focus:border-blue-600 focus:outline-none shadow-sm"
@@ -411,7 +394,7 @@ export default function Home({ content }: { content: MaritimeContent }) {
               No matching maritime categories or services found.
             </p>
           ) : (
-            <div className={`grid grid-cols-1 gap-x-10 gap-y-11 ${selectedCategoryId ? '' : 'lg:grid-cols-2'}`}>
+            <div className="grid grid-cols-1 gap-x-10 gap-y-11 lg:grid-cols-2">
               {filteredCategories.map((category) => (
                 <CategoryCard key={category.id} category={category} />
               ))}

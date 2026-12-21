@@ -38,11 +38,15 @@ export function writeStore(store: Store, section: Store['activity'][number]['sec
 export function publicData(store: Store, user: Actor): AdminData {
   const { revision, sample, settings, activity, records } = store;
   const restricted = user.role !== 'admin';
-  const categories = readContent().categories.map(({ id, name, image, mediaType }) => ({ id, name, image, mediaType }));
+  const categories = readContent().categories.map(({ id, name, image, mediaType, services }) => ({ id, name, image, mediaType, services }));
+  const sellers = records.sellers.map(row => {
+    const category = categories.find(item => item.id === row.categoryId);
+    return category ? { ...row, category: category.name } : row;
+  });
   return {
     revision, sample, user, settings, categories, backups: restricted ? [] : store.backups,
     activity: restricted ? activity.filter(a => !['admins', 'subadmins', 'settings'].includes(a.section)) : activity,
-    records: restricted ? { ...records, admins: [], subadmins: [] } : records,
+    records: restricted ? { ...records, sellers, admins: [], subadmins: [] } : { ...records, sellers },
   };
 }
 

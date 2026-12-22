@@ -1,6 +1,8 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { ArrowUpRight, Search } from 'lucide-react';
 import type { BuyerCatalog } from '../../lib/buyerCatalog';
+import { categoryHref } from '../Home/marineCategories';
 
 export type QuoteItem = { name: string; category: string };
 type Filters = { query: string; categoryId: string };
@@ -113,22 +115,31 @@ export default function SearchProducts({ catalog, filters, onChange, onGetQuote 
                     <video src={category.video} aria-label={category.name} poster={category.image}
                       controls playsInline preload="none" className="h-full w-full object-contain" />
                   ) : (
-                    <Image src={category.image} alt="" fill sizes="(max-width: 768px) 100vw, 400px"
-                      unoptimized={category.image.startsWith('/api/')} className="object-cover" />
+                    <>
+                      <Image src={category.image} alt="" fill sizes="(max-width: 768px) 100vw, 400px"
+                        unoptimized={category.image.startsWith('/api/')} className="object-cover" />
+                      <Link href={categoryHref(category.id)} prefetch={false} aria-label={`Explore ${category.name}`}
+                        className="absolute inset-0 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-blue-500" />
+                    </>
                   )}
                 </div>
-                <h3 className="px-5 pb-2 pt-4 text-lg font-bold text-blue-900">{category.name}</h3>
+                <h3 className="text-lg font-bold text-blue-900">
+                  <Link href={categoryHref(category.id)} prefetch={false}
+                    className="block px-5 pb-2 pt-4 hover:underline underline-offset-4 focus-visible:underline">
+                    {category.name}
+                  </Link>
+                </h3>
                 <ul className="divide-y divide-slate-100 pb-2">
                   {category.services.map((name, index) => (
                     <li key={index}>
-                      <button
-                        onClick={() => onGetQuote({ name, category: category.name })}
-                        aria-label={`Get Quote for ${name}`}
+                      <Link
+                        href={categoryHref(category.id, name)}
+                        prefetch={false}
                         className="flex w-full items-center justify-between gap-2 px-5 py-2.5 text-left text-sm hover:bg-blue-50 hover:text-blue-800"
                       >
                         <span className="min-w-0">{name}</span>
                         <ArrowUpRight size={16} className="shrink-0 text-blue-700" />
-                      </button>
+                      </Link>
                     </li>
                   ))}
                 </ul>

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { Download, LoaderCircle, Pencil, Save, Trash2 } from 'lucide-react';
-import { directory, isTeam, type Row, type Section } from './model';
+import { directory, isTeam, recordName, type Row, type Section } from './model';
 import { Badge, Dialog, Warning } from './ui';
 import { useWorkspace } from './workspace';
 
@@ -62,7 +62,7 @@ export default function RecordDialog({ section, editor, close, change }: {
     {mode==='view' && row ? <>
       <div className="p-5">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="break-words text-xl font-semibold">{row.name}</h3><Badge status={row.status}/>
+          <h3 className="break-words text-xl font-semibold">{recordName(row)}</h3><Badge status={row.status}/>
         </div>
         <dl className="grid gap-4 sm:grid-cols-2">
           {config.fields.filter(f=>f.key!=='name' && row[f.key]).map(f=>{
@@ -84,7 +84,7 @@ export default function RecordDialog({ section, editor, close, change }: {
     </> : <form onSubmit={save} onChange={()=>setChanged(true)}>
       <fieldset disabled={busy} className="min-w-0">
         <div className="p-5">
-          {mode==='delete' ? <p className="break-words text-sm leading-6">This will permanently remove <strong>{ids.length===1?current.name:ids.length+' selected records'}</strong> and any attached files.</p> :
+          {mode==='delete' ? <p className="break-words text-sm leading-6">This will permanently remove <strong>{ids.length===1?recordName(current):ids.length+' selected records'}</strong> and any attached files.</p> :
             <div className="grid gap-4 sm:grid-cols-2">
               {config.fields.map(f=>{
                 const value = row ? row[f.key] : initial[f.key];

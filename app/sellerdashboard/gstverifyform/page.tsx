@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { marineCategories } from '../../component/Home/marineCategories';
+import PortPicker from './PortPicker';
 
 interface Product {
   id: string;
@@ -62,39 +63,6 @@ const businessTypes = [
   'Consultant (legal, insurance, class)',
   'Training Institute',
   'Other',
-];
-
-const ports = [
-  'Mumbai',
-  'Nhava Sheva (JNPT)',
-  'Chennai',
-  'Kochi',
-  'Kolkata',
-  'Visakhapatnam',
-  'Mundra',
-  'Kandla',
-  'Singapore',
-  'Dubai / Jebel Ali',
-  'Rotterdam',
-  'Shanghai',
-  'London',
-  'Hamburg',
-  'Hong Kong',
-  'New York',
-  'Houston',
-  'Sydney',
-];
-
-const regionsAndPorts = [
-  'All Indian Ports',
-  'Middle East / Gulf',
-  'Southeast Asia',
-  'East Asia',
-  'Europe',
-  'North & South America',
-  'Africa',
-  'Worldwide',
-  ...ports,
 ];
 
 const certificationOptions = ['ISO 9001', 'Class approved', 'IMPA member', 'Other'];
@@ -152,7 +120,9 @@ function SellerOnboardingForm() {
   const [taxId, setTaxId] = useState('');
   const [about, setAbout] = useState('');
   const [certs, setCerts] = useState<string[]>(['ISO 9001', 'Class approved']);
+  const [showOtherCert, setShowOtherCert] = useState(false);
   const [otherCert, setOtherCert] = useState('');
+  const certInputRef = useRef<HTMLInputElement>(null);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [website, setWebsite] = useState('');
   const [socialLinks, setSocialLinks] = useState('');
@@ -267,6 +237,21 @@ function SellerOnboardingForm() {
     { label: 'Products and photos', done: productsComplete },
   ];
 
+  const customCerts = certs.filter((cert) => !certificationOptions.includes(cert));
+  const certDraft = otherCert.trim().replace(/\s+/g, ' ');
+  const certName = [...certificationOptions, ...customCerts].find(
+    (cert) => cert.toLowerCase() === certDraft.toLowerCase()
+  ) ?? certDraft;
+  const certError = certName === 'Other'
+    ? 'Enter the name of the certification.'
+    : certs.includes(certName) ? 'This certification is already selected.' : '';
+
+  const addCertification = () => {
+    if (!certName || certError) return;
+    setCerts((prev) => [...prev, certName]);
+    setOtherCert('');
+  };
+
   // Step navigation
   const handleBasicSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -280,6 +265,7 @@ function SellerOnboardingForm() {
       setStepError('Please select at least one product or service offered.');
       return;
     }
+    if (showOtherCert) addCertification();
     setStepError(null);
     setCurrentStep('photos');
   };
@@ -296,6 +282,10 @@ function SellerOnboardingForm() {
   };
 
   const toggleCert = (cert: string) => {
+    if (cert === 'Other') {
+      setShowOtherCert((open) => !open);
+      return;
+    }
     setCerts((prev) => (prev.includes(cert) ? prev.filter((item) => item !== cert) : [...prev, cert]));
   };
 
@@ -764,25 +754,7 @@ function SellerOnboardingForm() {
                       <label htmlFor="cityPort" className={labelClass}>
                         City / Port <span className="text-red-500">*</span>
                       </label>
-                      <div className="relative mt-1.5">
-                        <select
-                          id="cityPort"
-                          name="cityPort"
-                          required
-                          value={cityPort}
-                          onChange={(e) => setCityPort(e.target.value)}
-                          className={selectClass}
-                        >
-                          <option value="">Select city or port</option>
-                          {ports.map((port) => (
-                            <option key={port} value={port}>
-                              {port}
-                            </option>
-                          ))}
-                          <option value="Other">Other</option>
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
-                      </div>
+                      <PortPicker id="cityPort" value={cityPort} onChange={setCityPort} />
                       {cityPort === 'Other' && (
                         <input
                           id="customCityPort"
@@ -988,25 +960,7 @@ function SellerOnboardingForm() {
                       <label htmlFor="servedRegions" className={labelClass}>
                         Ports / Regions Served
                       </label>
-                      <div className="relative mt-1.5">
-                        <select
-                          id="servedRegions"
-                          name="servedRegions"
-                          value=""
-                          onChange={(e) => handleAddRegion(e.target.value)}
-                          className={selectClass}
-                        >
-                          <option value="">Select ports or regions</option>
-                          {regionsAndPorts
-                            .filter((item) => !servedRegions.includes(item))
-                            .map((item) => (
-                              <option key={item} value={item}>
-                                {item}
-                              </option>
-                            ))}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
-                      </div>
+                      <PortPicker id="servedRegions" selected={servedRegions} onChange={handleAddRegion} />
                       {servedRegions.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {servedRegions.map((item) => (
@@ -1061,16 +1015,20 @@ function SellerOnboardingForm() {
                       />
                     </div>
 
-                    <div className="sm:col-span-2">
-                      <span className={labelClass}>Certifications</span>
+                    <fieldset className="min-w-0 sm:col-span-2">
+                      <legend className={labelClass}>Certifications</legend>
+                      {certs.map((cert) => (
+                        <input key={cert} type="hidden" name="certifications" value={cert} />
+                      ))}
                       <div className="mt-2 flex flex-wrap gap-2">
                         {certificationOptions.map((cert) => {
-                          const active = certs.includes(cert);
+                          const active = cert === 'Other' ? showOtherCert : certs.includes(cert);
                           return (
                             <button
                               key={cert}
                               type="button"
                               aria-pressed={active}
+                              aria-expanded={cert === 'Other' ? showOtherCert : undefined}
                               onClick={() => toggleCert(cert)}
                               className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                                 active
@@ -1084,18 +1042,64 @@ function SellerOnboardingForm() {
                           );
                         })}
                       </div>
-                      {certs.includes('Other') && (
-                        <input
-                          id="otherCert"
-                          name="otherCert"
-                          type="text"
-                          value={otherCert}
-                          onChange={(e) => setOtherCert(e.target.value)}
-                          placeholder="Specify other certification"
-                          className={`${fieldClass} mt-2.5 max-w-sm`}
-                        />
+                      {showOtherCert && (
+                        <div className="mt-1 max-w-md">
+                          <div className="flex items-end gap-2">
+                            <input
+                              ref={certInputRef}
+                              id="otherCert"
+                              type="text"
+                              aria-label="Certification name"
+                              aria-describedby="certificationHint"
+                              aria-invalid={Boolean(certError)}
+                              value={otherCert}
+                              onChange={(e) => setOtherCert(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                                e.preventDefault();
+                                addCertification();
+                              }}
+                              placeholder="e.g. ISO 14001"
+                              className={`${fieldClass} min-w-0`}
+                            />
+                            <button
+                              type="button"
+                              aria-label="Add certification"
+                              disabled={!certName || Boolean(certError)}
+                              onClick={() => {
+                                addCertification();
+                                certInputRef.current?.focus();
+                              }}
+                              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg bg-[#0D7A6F] px-4 text-sm font-semibold text-white hover:bg-[#0B665D] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <Plus className="h-4 w-4" />
+                              Add
+                            </button>
+                          </div>
+                          <p id="certificationHint" role="status" className={`mt-1.5 text-xs ${certError ? 'text-red-600' : 'text-gray-500'}`}>
+                            {certError || 'Add one certification at a time using Add or Enter.'}
+                          </p>
+                        </div>
                       )}
-                    </div>
+                      <div aria-live="polite" className="mt-2 flex flex-wrap gap-2 empty:hidden">
+                        {customCerts.map((cert) => (
+                          <span
+                            key={cert}
+                            className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#A3D4CE] bg-[#E6F4F2] py-1 pl-3 pr-1 text-xs font-medium text-[#0D7A6F]"
+                          >
+                            <span className="min-w-0 break-words">{cert}</span>
+                            <button
+                              type="button"
+                              aria-label={`Remove ${cert}`}
+                              onClick={() => toggleCert(cert)}
+                              className="shrink-0 rounded-full p-1 hover:bg-[#CDE8E5]"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </fieldset>
 
                     <div className="sm:col-span-2">
                       <div className="rounded-lg border border-gray-200 px-4 py-3">

@@ -6,7 +6,7 @@ import { ArrowRight, ArrowUpRight, ContactRound, Package, Plus, Store, Users, Vi
 import { useWorkspace } from '../workspace';
 import { useState } from 'react';
 import { downloadCsv } from '../csv';
-import { directory, sections, isTeam, type Section } from '../model';
+import { directory, sections, isTeam, recordName, type Section } from '../model';
 import { Avatar, Badge, PageTitle } from '../ui';
 
 const metrics = [
@@ -38,7 +38,7 @@ export default function Overview() {
       <select className="mm-secondary" aria-label="Import or export section" value={section} onChange={e=>setSection(e.target.value as Section)}>
         {sections.filter(key=>user.role==='admin'||!isTeam(key)).map(key=><option key={key} value={key}>{directory[key].title}</option>)}
       </select>
-      <Link className="mm-secondary" href={directory[section].url+'?import=1'}>Import CSV</Link>
+      <Link className="mm-secondary" href={directory[section].url+'?import=1'}>Import</Link>
       <button className="mm-secondary" onClick={()=>downloadCsv(section,records[section])}>Export CSV</button>
       <Link href="/admin/product?new=1" className="mm-secondary"><Plus size={16}/> Add product</Link>
       <Link href="/admin/lead?new=1" className="mm-primary"><Plus size={16}/> Add lead</Link>
@@ -67,7 +67,7 @@ export default function Overview() {
           <thead><tr><th>Buyer</th><th className="hidden sm:table-cell">Enquiry</th><th>Status</th></tr></thead>
           <tbody>{leads.slice(0,5).map(lead => <tr key={lead.id}>
             <td><Link href={'/admin/lead?record='+lead.id} className="flex items-center gap-3 text-slate-900 hover:text-teal-700">
-              <Avatar name={lead.name}/><span className="min-w-0"><span className="block truncate font-semibold">{lead.name}</span><span className="block text-xs text-slate-500">{lead.dateTime}</span></span>
+              <Avatar name={recordName(lead)}/><span className="min-w-0"><span className="block truncate font-semibold">{recordName(lead)}</span><span className="block text-xs text-slate-500">{lead.dateTime}</span></span>
             </Link></td>
             <td className="hidden sm:table-cell">{lead.product}</td><td><Badge status={lead.status}/></td>
           </tr>)}</tbody>

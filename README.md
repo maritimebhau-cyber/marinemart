@@ -29,6 +29,19 @@ visible. An open negotiation with an `offer` appears under **Inbound Offers**.
 The buyer API accepts quote requests, messages and offer acceptance. Supplier
 submission and delivery are separate integrations that are not connected yet.
 
+## Seller port directory
+
+The [seller onboarding form](http://localhost:3000/sellerdashboard/gstverifyform)
+uses a local copy of [UNECE UN/LOCODE 2025-1](https://unlocode.unece.org/publications/)
+for both port fields. The directory comes from the
+[CSV conversion](https://github.com/datasets/un-locode/tree/2025-1) and includes
+maritime and inland water locations (functions 1 and 8). The generator excludes
+codes marked for removal and groups alternate names under one code.
+
+To update the directory, change the release tag in `scripts/generate-ports.mjs`,
+run `node scripts/generate-ports.mjs` and commit the regenerated `ports.json`.
+The form needs no external API to search the directory.
+
 ## Maritime categories and services
 
 Open [Admin → Maritime Categories](http://localhost:3000/admin/maritime-categories).

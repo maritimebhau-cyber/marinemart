@@ -22,13 +22,22 @@ const action = z.object({
   preferences: settings.optional(), password: z.string().max(72).optional(),
 });
 
-function validate(section: Section, fields: Record<string, string>, categories: Map<string, string>, old?: Row): Row {
+function validate(section: Section, fields: Record<string, string>, categories: Map<string, string>,
+  { old, importing }: { old?: Row; importing?: boolean }): Row {
   const info = directory[section];
   const row: Row = { id: old?.id || randomUUID(), name: '', status: fields.status || info.statuses[0] };
+  if (importing) {
+    if (isTeam(section)) row.status = 'Inactive';
+    else if (section === 'sellers') row.status = 'Pending';
+    else row.status = info.statuses.find(status => status.toLowerCase() === row.status.toLowerCase()) || row.status;
+  }
   if (!info.statuses.includes(row.status)) throw new AdminError('Choose a valid status.');
   for (const field of info.fields) {
-    const value = field.type === 'file' ? old?.[field.key] || '' : fields[field.key] || '';
-    if (!value && field.required && field.type !== 'file') throw new AdminError(`Enter ${field.label.toLowerCase()}.`);
+    let value = field.type === 'file' ? old?.[field.key] || '' : fields[field.key] || '';
+    if (importing && value && field.choices) {
+      value = field.choices.find(choice => choice.toLowerCase() === value.toLowerCase()) || value;
+    }
+    if (!importing && !value && field.required && field.type !== 'file') throw new AdminError(`Enter ${field.label.toLowerCase()}.`);
     if (value && field.type === 'email' && !z.email().safeParse(value).success) throw new AdminError('Enter a valid email address.');
     if (value && field.choices && !field.choices.includes(value)) throw new AdminError(`Check ${field.label}.`);
     if (value && field.type === 'number' && (!/^\d+$/.test(value) || (field.key === 'spamScore' && +value > 100))) {
@@ -36,9 +45,10 @@ function validate(section: Section, fields: Record<string, string>, categories: 
     }
     row[field.key] = value;
   }
+  if (importing && !info.fields.some(field => row[field.key])) throw new AdminError('Match at least one column with data.');
   if (section === 'sellers') row.categoryId = categories.get(row.category.toLowerCase()) || toCategorySlug(row.category);
-  if (section === 'leads' && !row.phone && !row.email) throw new AdminError('Enter a phone number or email address.');
-  if (section === 'orders' && !/^\d{1,10}(\.\d{1,2})?$/.test(row.amount)) throw new AdminError('Enter an amount such as 125.50.');
+  if (!importing && section === 'leads' && !row.phone && !row.email) throw new AdminError('Enter a phone number or email address.');
+  if (section === 'orders' && row.amount && !/^\d{1,10}(\.\d{1,2})?$/.test(row.amount)) throw new AdminError('Enter an amount such as 125.50.');
   return row;
 }
 
@@ -112,7 +122,7 @@ export async function POST(request: NextRequest) {
       let description: string;
       const categories = new Map(section === 'sellers' ? readContent().categories.map(c => [c.name.toLowerCase(), c.id]) : []);
       if (op === 'save') {
-        const row = validate(section, fields, categories, first);
+        const row = validate(section, fields, categories, { old: first });
         if (section === 'orders' && list.some(item => item.reference === row.reference && item.id !== row.id)) {
           throw new AdminError('Use a unique order number.');
         }
@@ -138,15 +148,13 @@ export async function POST(request: NextRequest) {
         const references = new Set(store.records.orders.map(r => r.reference));
         const imported = rows.map((entry, index) => {
           try {
-            const row = validate(section, entry, categories);
-            if (isTeam(section)) {
+            const row = validate(section, entry, categories, { importing: true });
+            if (isTeam(section) && row.email) {
               const email = row.email.toLowerCase();
               if (emails.has(email)) throw new AdminError('This email is already assigned to a team member.');
               emails.add(email);
-              row.status = 'Inactive';
             }
-            if (section === 'sellers') row.status = 'Pending';
-            if (section === 'orders') {
+            if (section === 'orders' && row.reference) {
               if (references.has(row.reference)) throw new AdminError('Use a unique order number.');
               references.add(row.reference);
             }

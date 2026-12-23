@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Anchor, ArrowUpRight, Bell, ChevronRight, CircleHelp, ContactRound, ExternalLink, Images, LayoutDashboard, LogOut, Menu, Package, Search, Settings2, ShieldCheck, ShoppingBag, Store, Users, UserRoundCog, X } from 'lucide-react';
 import { useWorkspace } from '../workspace';
-import { directory, isRestricted, sections } from '../model';
+import { directory, isRestricted, recordName, sections } from '../model';
 import { Avatar, Dialog } from '../ui';
 
 const links = [
@@ -54,7 +54,7 @@ export default function AdminShell({ children }: {children:ReactNode}) {
   const results = modal !== 'search' ? [] : [
     ...items.map(item => ({ name:item.label, group:item.group, url:item.url })),
     ...sections.flatMap(section => records[section].map(row => ({
-      name:row.name, group:directory[section].title, url:directory[section].url + '?record=' + row.id,
+      name:recordName(row), group:directory[section].title, url:directory[section].url + '?record=' + row.id,
     }))),
     ...user.role === 'admin' ? data.categories.map(cat => ({
       name:cat.name, group:'Maritime categories', url:'/admin/maritime-categories?category=' + cat.id,

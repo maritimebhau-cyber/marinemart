@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Download, Eye, ListFilter, Pencil, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
 import Image from 'next/image';
-import { directory, type Section, type Row } from './model';
+import { directory, recordName, type Section, type Row } from './model';
 import { useWorkspace } from './workspace';
-import { Avatar, Badge, Dialog, PageTitle, Warning } from './ui';
+import { Avatar, Badge, PageTitle, Warning } from './ui';
 import RecordDialog, {type Editor} from './RecordDialog';
-import { downloadCsv, readCsv } from './csv';
+import { downloadCsv } from './csv';
+import ImportDialog from './ImportDialog';
 
 export default function RecordsPage({ section }: { section:Section }) {
   const params=useSearchParams();
@@ -30,8 +31,6 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
   const [importing,setImporting]=useState(importOpen);
-  const [csv,setCsv]=useState<Record<string,string>[]>([]);
-  const [csvError,setCsvError]=useState('');
   const size=Number(data.settings.pageSize);
   const query=search.trim().toLowerCase();
   const isProduct=section==='products';
@@ -49,7 +48,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
   if(sort.key) filtered.sort((a,b)=>(a[sort.key]||'').localeCompare(b[sort.key]||'',undefined,{numeric:true})*(sort.asc?1:-1));
   const pages=Math.max(Math.ceil(filtered.length/size),1);
   const activePage=Math.min(page,pages-1);
-  const visible=filtered.slice(activePage*size,(activePage+1)*size);
+  const visible=filtered.slice(activePage*size,(activePage+1)*size).map(row=>row.name?row:{...row,name:recordName(row)});
   const checked=visible.length>0 && visible.every(row=>selected.includes(row.id));
   function resetPage(){setPage(0);setSelected([]);}
   function clear(){setSearch('');setFilter('');setCategory('');setDays('');resetPage();}
@@ -73,7 +72,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
   return <div className="mm-page">
     <PageTitle title={config.title} description={config.subtitle}>
       <button className="mm-icon" aria-label="Refresh records" onClick={async()=>{await refresh();setSelected([]);}} disabled={busy}><RefreshCw size={17}/></button>
-      <button className="mm-secondary" onClick={()=>{setCsvError('');setCsv([]);setImporting(true);}}><Upload size={16}/> Import</button>
+      <button className="mm-secondary" onClick={()=>setImporting(true)}><Upload size={16}/> Import</button>
       <button className="mm-secondary" onClick={()=>downloadCsv(section,filtered)} disabled={!filtered.length}><Download size={16}/> Export CSV</button>
       <button className="mm-primary" onClick={()=>open('add')}><Plus size={17}/> Add {config.singular}</button>
     </PageTitle>
@@ -133,7 +132,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
                 {isProduct && row.image?<Image unoptimized src={'/api/admin/files/'+row.image} width={36} height={36} className="size-9 shrink-0 rounded-lg object-cover" alt=""/>:<Avatar name={row.name}/>}
                 <button onClick={()=>open('view',row)} className="min-w-0 text-left">
                   <span className="block font-semibold text-slate-900 hover:text-teal-700">{row.name}</span>
-                  <span className="block max-w-[205px] truncate text-xs text-slate-500">{row[config.secondary]}</span>
+                  {row[config.secondary]!==row.name && <span className="block max-w-[205px] truncate text-xs text-slate-500">{row[config.secondary]}</span>}
                 </button>
               </div>
             </td>
@@ -171,24 +170,9 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
       </footer>
     </div>
     {editor && <RecordDialog editor={editor} section={section} change={setEditor} close={close}/>}
-    {importing && <Dialog title={'Import '+config.title} close={()=>{if(!busy)setImporting(false);}}>
-      <div className="space-y-4 p-5 text-sm">
-        <p>Choose a CSV file with up to 1,000 rows. Each row creates a new record.</p>
-        <p>Allowed statuses: {config.statuses.join(', ')}.</p>
-        {section==='sellers' && <p>Sellers start as Pending. Attach the required documents before activation.</p>}
-        {['admins','subadmins'].includes(section) && <p>Staff start as Inactive. Set a password and activate each account in Edit.</p>}
-        <button className="font-semibold text-teal-700" onClick={()=>downloadCsv(section,[])}>Download CSV template</button>
-        <input type="file" className="block max-w-full" accept=".csv" aria-label={config.title+' CSV'} disabled={busy} onChange={async e=>{
-          const file=e.target.files?.[0];setCsv([]);setCsvError('');
-          if(!file)return;
-          try{setCsv(await readCsv(section,file));}catch(reason){setCsvError(reason instanceof Error?reason.message:'Invalid CSV.');}
-        }}/>
-        <Warning message={csvError}/>
-        <button className="mm-primary" disabled={!csv.length||busy} onClick={async()=>{
-          try {await update({op:'import',section,rows:csv});setImporting(false);clear();setMessage(csv.length+' records imported.');}
-          catch(reason){setCsvError(reason instanceof Error?reason.message:'Import failed.');}
-        }}>Import {csv.length||''} records</button>
-      </div>
-    </Dialog>}
+    {importing && <ImportDialog section={section} close={count=>{
+      setImporting(false);
+      if(count) {clear();setError('');setMessage(count+(count===1?' record':' records')+' imported.');}
+    }}/>}
   </div>;
 }

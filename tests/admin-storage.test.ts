@@ -1,0 +1,109 @@
+// Set ADMIN_TEST_DATABASE_URL to a local PostgreSQL database, then run with npx tsx --test.
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import test from 'node:test';
+import { Client } from 'pg';
+import { NextRequest } from 'next/server';
+import { mapRows, matchColumns, readImportFile } from '../app/admin/importFile';
+import { POST } from '../app/api/admin/workspace/route';
+import { GET as privateFile } from '../app/api/admin/files/[filename]/route';
+import { GET as publicImage } from '../app/api/product-images/[filename]/route';
+import { readBackup } from '../app/lib/adminBackup';
+import { readStore, issueSession, sessionName, writeStore, readAdminFile } from '../app/lib/adminStore';
+import { db } from '../app/lib/leadStorage';
+import { readBuyerCatalog } from '../app/lib/buyerCatalog';
+
+const connectionString = process.env.ADMIN_TEST_DATABASE_URL;
+test('PostgreSQL workspace saves, attachments, backups and concurrent edits', { skip: !connectionString }, async () => {
+  const url = new URL(connectionString!);
+  assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname));
+  const client = new Client({ connectionString });
+  const schema = 'mm_test_' + randomUUID().replaceAll('-', '');
+  await client.connect();
+  await client.query('CREATE SCHEMA ' + schema);
+  url.searchParams.set('options', '-c search_path=' + schema);
+  process.env.DATABASE_URL = url.toString();
+  delete process.env.BLOB_STORE_ID;
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  process.env.VERCEL = '1';
+  process.env.MARINEMART_ADMIN_KEY = randomUUID();
+  process.env.MARINEMART_SUBADMIN_PASSWORD = randomUUID();
+  try {
+    assert.equal((await db().query('SELECT current_schema() AS name')).rows[0].name, schema);
+    const [first, second] = await Promise.all([readStore(), readStore()]);
+    assert.equal(first.revision, 'initial');
+    assert.equal(first.sample, false);
+    const origin = 'https://example.test';
+    const request = (user: string, body: FormData) => new NextRequest(origin + '/api/admin/workspace', {
+      method: 'POST', body, headers: { origin, host: 'example.test', cookie: sessionName + '=' + issueSession(first, user) },
+    });
+    async function update(action: object, form = new FormData(), user = 'owner') {
+      form.set('action', JSON.stringify({ ...action, revision: (await readStore()).revision }));
+      return POST(request(user, form));
+    }
+    const rows = [{ name: 'Test seller', status: 'Active', id: 'external' }];
+    const subadmin = 'configured-subadmin';
+    const imported = await update({ op: 'import', section: 'sellers', rows }, undefined, subadmin);
+    assert.equal(imported.status, 200);
+    assert.equal((await imported.json()).passwords, undefined);
+    const [seller] = (await readStore()).records.sellers;
+    assert.notEqual(seller.id, 'external');
+    assert.equal(seller.status, 'Pending');
+    assert.equal((await update({ op: 'import', section: 'admins', rows }, undefined, subadmin)).status, 403);
+    await assert.rejects(writeStore(second, 'settings', 'stale initial write'), { status: 409 });
+
+    // Exercise the same mapping and multipart request as the import dialog.
+    const csv = new File(['Full name,Email ID\r\n"Bay, Inc",bay@example.org\r\nPort,port@example.org'], 'buyers.csv');
+    const parsed = await readImportFile(csv);
+    const buyers = mapRows(parsed.rows, matchColumns('buyers', parsed.headings));
+    const response = await update({ op: 'import', section: 'buyers', rows: buyers });
+    assert.equal(response.status, 200);
+    const revisionAfterImport = (await response.json()).revision;
+    // Read outside the application pool so an in-memory-only save cannot pass.
+    const persisted = await client.query(`SELECT data->'records'->'buyers' AS buyers FROM ${schema}.mm_admin_workspace`);
+    assert.deepEqual(persisted.rows[0].buyers.map((row: { name: string }) => row.name), ['Bay, Inc', 'Port']);
+    const invalid = await update({ op: 'import', section: 'buyers', rows: [buyers[0], { email: 'invalid' }] });
+    assert.equal(invalid.status, 400);
+    assert.match((await invalid.json()).error, /Row 3/);
+    assert.equal((await readStore()).revision, revisionAfterImport);
+
+    const form = new FormData();
+    const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    form.set('image', new File([png], 'image.png'));
+    const fields = { name: 'Cable', category: 'Equipment', subCategory: 'Lines', minOrder: '2', status: 'Active' };
+    assert.equal((await update({ op: 'save', section: 'products', fields }, form)).status, 200);
+    const saved = await readStore();
+    const [product] = saved.records.products;
+    assert.equal((await readBuyerCatalog()).products[0].id, product.id);
+    const context = { params: Promise.resolve({ filename: product.image }) };
+    assert.equal((await privateFile(new NextRequest(origin), context)).status, 401);
+    const image = await publicImage(new Request(origin), context);
+    assert.deepEqual(new Uint8Array(await image.arrayBuffer()), png);
+
+    assert.equal((await update({ op: 'backup' })).status, 200);
+    const store = await readStore();
+    const [backup] = store.backups;
+    const snapshot = await readBackup(store, backup.id);
+    assert.equal(backup.size, Buffer.byteLength(JSON.stringify(snapshot)) + png.length);
+    assert.equal((await update({ op: 'delete', section: 'products', ids: [product.id] })).status, 200);
+    assert.equal(await readAdminFile(product.image), undefined);
+    assert.equal((await update({ op: 'restore', ids: [backup.id] })).status, 200);
+    assert.deepEqual(await readAdminFile(product.image), Buffer.from(png));
+    assert.equal((await update({ op: 'deleteBackup', ids: [backup.id] })).status, 200);
+    assert.equal((await readStore()).backups.length, 0);
+    assert.deepEqual(await readAdminFile(product.image), Buffer.from(png));
+    await assert.rejects(writeStore(saved, 'settings', 'stale update'), { status: 409 });
+
+    const current = await readStore();
+    const revision = current.revision;
+    await assert.rejects(writeStore(current, 'products', 'duplicate upload', {
+      kind: 'files', added: new Map([[product.image, Buffer.from('invalid')]]), removed: [],
+    }), { code: '23505' });
+    assert.equal((await readStore()).revision, revision);
+    assert.deepEqual(await readAdminFile(product.image), Buffer.from(png));
+  } finally {
+    await db().end();
+    await client.query('DROP SCHEMA ' + schema + ' CASCADE');
+    await client.end();
+  }
+});

@@ -10,11 +10,11 @@ import { pipeline } from 'node:stream/promises';
 import { categoryUploadLimit } from '../../../component/Home/marineCategories';
 import { CategoryError, mediaDirectory, saveContent } from '../../../lib/maritimeContent';
 
-function authorize(request: NextRequest) {
+async function authorize(request: NextRequest) {
   requireOrigin(request);
   const key = process.env.MARINEMART_ADMIN_KEY;
   if (key && equalSecrets(request.headers.get('x-admin-key') || '', key)) return;
-  if (actor(request, readStore()).role !== 'admin') {
+  if (actor(request, await readStore()).role !== 'admin') {
     throw new AdminError('Administrator access required.', 403);
   }
 }
@@ -84,7 +84,7 @@ async function receiveEdit(request: Request, temp: string) {
 export async function POST(request: NextRequest) {
   const temp = path.join(mediaDirectory, randomUUID() + '.part');
   try {
-    authorize(request);
+    await authorize(request);
     if (Number(request.headers.get('content-length')) > categoryUploadLimit + 256 * 1024) {
       throw new CategoryError('Choose a file up to 512 MB.', 413);
     }

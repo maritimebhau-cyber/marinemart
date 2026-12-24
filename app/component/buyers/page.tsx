@@ -9,7 +9,7 @@ export default async function BuyerPage({ searchParams }: {
   const { q, category } = await searchParams;
   return (
     <BuyerDashboard
-      catalog={readBuyerCatalog()}
+      catalog={await readBuyerCatalog()}
       initialQuery={typeof q === 'string' ? q : undefined}
       initialCategory={typeof category === 'string' ? category : undefined}
     />

@@ -19,6 +19,6 @@ export default async function Page({ params }: Props) {
   const { categories } = readContent();
   const category = categories.find(item => item.id === id);
   if (!category) notFound();
-  return <CategoryPage key={id} category={category} suppliers={categorySuppliers(category)}
+  return <CategoryPage key={id} category={category} suppliers={await categorySuppliers(category)}
     related={relatedCategories(category, categories)} />;
 }

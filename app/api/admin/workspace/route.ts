@@ -1,11 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import path from 'node:path';
 import { hash } from 'bcryptjs';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { directory, isTeam, sections, type Row, type Section } from '../../../admin/model';
-import { actor, adminDir, AdminError, failure, publicData, readStore, requireOrigin, writeStore } from '../../../lib/adminStore';
+import { actor, AdminError, failure, publicData, readStore, requireOrigin, writeStore } from '../../../lib/adminStore';
 import { manageBackup, readBackup } from '../../../lib/adminBackup';
 
 import { settings } from '../../../admin/preferences';
@@ -52,7 +50,7 @@ function validate(section: Section, fields: Record<string, string>, categories: 
   return row;
 }
 
-async function attachments(form: FormData, section: Section, row: Row, added: string[]) {
+async function attachments(form: FormData, section: Section, row: Row, added: Map<string, Buffer>) {
   for (const field of directory[section].fields.filter(item => item.type === 'file')) {
     if (form.has('remove-' + field.key)) row[field.key] = '';
     const file = form.get(field.key);
@@ -64,23 +62,21 @@ async function attachments(form: FormData, section: Section, row: Row, added: st
         : section === 'sellers' && sig.startsWith('255044462d') ? 'pdf' : '';
       if (!ext) throw new AdminError('Choose a JPEG or PNG image, or a PDF for seller documents.');
       const filename = randomUUID() + '.' + ext;
-      mkdirSync(adminDir, { recursive: true });
-      writeFileSync(path.join(adminDir, filename), bytes, { flag: 'wx', mode: 0o600 });
-      added.push(filename);
+      added.set(filename, bytes);
       row[field.key] = filename;
     }
     if (field.required && !row[field.key]) throw new AdminError(`Upload ${field.label}.`);
   }
 }
 
-export function GET(request: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
-    const store = readStore();
+    const store = await readStore();
     const user = actor(request, store);
     const backup = request.nextUrl.searchParams.get('backup');
     if (backup) {
       if (user.role !== 'admin') throw new AdminError('Administrator access required.', 403);
-      return Response.json(readBackup(store, backup), { headers: {
+      return Response.json(await readBackup(store, backup), { headers: {
         'Cache-Control': 'private, no-store', 'Content-Disposition': 'attachment; filename="marketplace.json"',
       } });
     }
@@ -89,12 +85,11 @@ export function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const added: string[] = [];
+  const added = new Map<string, Buffer>();
   const removed: string[] = [];
-  let saved = false;
   try {
     requireOrigin(request);
-    const store = readStore();
+    const store = await readStore();
     const user = actor(request, store);
     if (Number(request.headers.get('content-length')) > 17 * 1024 * 1024) throw new AdminError('Upload is too large.', 413);
     const form = await request.formData();
@@ -107,10 +102,10 @@ export async function POST(request: NextRequest) {
     }
     if (op === 'backup' || op === 'restore' || op === 'deleteBackup') {
       if (user.role !== 'admin') throw new AdminError('Administrator access required.', 403);
-      manageBackup(store, op, ids[0]);
+      await manageBackup(store, op, ids[0]);
     } else if (op === 'settings' && preferences) {
       store.settings = preferences;
-      writeStore(store, 'settings', 'Updated workspace settings');
+      await writeStore(store, 'settings', 'Updated workspace settings');
     } else if (section) {
       const list = store.records[section];
       const selected = list.filter(item => ids.includes(item.id));
@@ -184,17 +179,8 @@ export async function POST(request: NextRequest) {
           if (file && !store.records[section].some(item => item[field.key] === file)) removed.push(file);
         }
       }
-      writeStore(store, section, description);
+      await writeStore(store, section, description, { kind: 'files', added, removed });
     } else throw new AdminError('Select a section.');
-    saved = true;
     return Response.json(publicData(store, user));
   } catch (error) { return failure(error); }
-  finally {
-    for (const file of saved ? removed : added) {
-      if (/^[a-f0-9-]{36}\.(jpg|png|pdf)$/.test(file)) {
-        try { rmSync(path.join(adminDir, file), { force: true }); }
-        catch (error) { console.error('Admin file cleanup failed', error); }
-      }
-    }
-  }
 }

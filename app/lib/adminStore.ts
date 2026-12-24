@@ -1,9 +1,11 @@
 import { randomUUID, createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
 import { defaults, type AdminData, type Records } from '../admin/model';
 import { readContent } from './maritimeContent';
+import { BlobError } from '@vercel/blob';
+import { hasHostedStorage, loadFile, loadWorkspace, saveWorkspace, useBlob, type Changes } from './adminDatabase';
 import samples from './adminSamples.json';
 
 export const adminDir = path.join(process.env.MARINEMART_DATA_DIR || path.join(process.cwd(), '.marinemart'), 'admin');
@@ -16,23 +18,76 @@ export class AdminError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
 }
 
-export function readStore(): Store {
-  if (existsSync(filename)) return JSON.parse(readFileSync(filename, 'utf8'));
-  const sample = process.env.NODE_ENV === 'development';
+function emptyStore(sample: boolean): Store {
   const empty: Records = { admins: [], subadmins: [], buyers: [], sellers: [], leads: [], products: [], orders: [] };
   return { revision: 'initial', sample, records: sample ? structuredClone(samples) : empty,
-    passwords: {}, settings: defaults, activity: [], backups: [] };
+    passwords: {}, settings: { ...defaults }, activity: [], backups: [] };
 }
 
-export function writeStore(store: Store, section: Store['activity'][number]['section'], action: string) {
-  if (store.revision !== readStore().revision) throw new AdminError('Newer changes exist. Reload to continue.', 409);
+function requireLocalStorage() {
+  if (process.env.VERCEL) {
+    throw new AdminError('Admin storage is unavailable. Connect private Vercel Blob or PostgreSQL and redeploy.', 503);
+  }
+}
+
+function readLocalStore(): Store {
+  requireLocalStorage();
+  if (existsSync(filename)) return JSON.parse(readFileSync(filename, 'utf8'));
+  return emptyStore(process.env.NODE_ENV === 'development');
+}
+
+export async function readStore(): Promise<Store> {
+  if (!hasHostedStorage()) return readLocalStore();
+  return await loadWorkspace() ?? emptyStore(false);
+}
+
+// Keep the public catalogue available while a new Vercel project is being configured.
+export async function publicListings(section: 'sellers' | 'products') {
+  if (process.env.VERCEL && !hasHostedStorage()) return [];
+  return (await readStore()).records[section].filter(row => row.status === 'Active');
+}
+
+export async function readAdminFile(name: string) {
+  if (hasHostedStorage()) return loadFile(name);
+  requireLocalStorage();
+  const file = path.join(adminDir, name);
+  return existsSync(file) ? readFileSync(file) : undefined;
+}
+
+export async function writeStore(store: Store, section: Store['activity'][number]['section'], action: string, changes?: Changes) {
+  const previous = store.revision;
+  const conflict = new AdminError('Newer changes exist. Reload to continue.', 409);
   store.revision = randomUUID();
   store.activity.unshift({ at: new Date().toISOString(), section, action });
   store.activity = store.activity.slice(0, 50);
+  if (hasHostedStorage()) {
+    if (!await saveWorkspace(previous, store, changes)) throw conflict;
+    return;
+  }
+  if (previous !== readLocalStore().revision) throw conflict;
   mkdirSync(adminDir, { recursive: true });
   const temp = path.join(adminDir, store.revision + '.tmp');
-  writeFileSync(temp, JSON.stringify(store), { flag: 'wx', mode: 0o600 });
-  renameSync(temp, filename);
+  const added: string[] = [];
+  let saved = false;
+  try {
+    if (changes?.kind === 'files') {
+      for (const [name, content] of changes.added) {
+        writeFileSync(path.join(adminDir, name), content, { flag: 'wx', mode: 0o600 });
+        added.push(name);
+      }
+    }
+    writeFileSync(temp, JSON.stringify(store), { flag: 'wx', mode: 0o600 });
+    renameSync(temp, filename);
+    saved = true;
+  } finally {
+    const removed = changes?.kind === 'files' ? changes.removed : [];
+    for (const file of saved ? removed : added) {
+      if (/^[a-f0-9-]{36}\.(jpg|png|pdf)$/.test(file)) {
+        try { rmSync(path.join(adminDir, file), { force: true }); }
+        catch (error) { console.error('Admin file cleanup failed', error); }
+      }
+    }
+  }
 }
 
 export function publicData(store: Store, user: Actor): AdminData {
@@ -58,7 +113,7 @@ export function requireOrigin(request: NextRequest) {
 }
 
 export function localAccess(request: NextRequest) {
-  return process.env.NODE_ENV === 'development' && !process.env.MARINEMART_ADMIN_KEY &&
+  return process.env.NODE_ENV === 'development' && !hasHostedStorage() && !process.env.MARINEMART_ADMIN_KEY &&
     /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(request.headers.get('host') || '');
 }
 
@@ -111,6 +166,14 @@ export function actor(request: NextRequest, store: Store): Actor {
 
 export function failure(error: unknown) {
   if (error instanceof AdminError) return Response.json({ error: error.message }, { status: error.status });
+  if (error instanceof BlobError || (useBlob() && error instanceof Error && 'code' in error)) {
+    console.error('Private admin storage request failed', error.name);
+    return Response.json({ error: 'Private storage is unavailable. Refresh to check your records before retrying.' }, { status: 503 });
+  }
+  if (hasHostedStorage() && error instanceof Error && 'code' in error) {
+    console.error('Admin database request failed', error.code);
+    return Response.json({ error: 'Admin database unavailable. Check the PostgreSQL connection and table permissions.' }, { status: 503 });
+  }
   console.error('Admin request failed', error);
   return Response.json({ error: 'The request failed. Check server storage and try again.' }, { status: 500 });
 }

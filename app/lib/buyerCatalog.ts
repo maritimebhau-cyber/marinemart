@@ -1,17 +1,16 @@
 import { toCategorySlug } from '../component/Home/marineCategories';
-import { readStore } from './adminStore';
+import { publicListings } from './adminStore';
 import { readContent } from './maritimeContent';
 
 const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ');
 
-export function readBuyerCatalog() {
+export async function readBuyerCatalog() {
   const categories = [...readContent().categories];
   const byName = new Map(categories.map(category => [normalize(category.name), category]));
   const byId = new Map(categories.map(category => [category.id, category]));
 
   // Products store a category label. The original slug still identifies a renamed category.
-  const products = readStore().records.products
-    .filter(row => row.status === 'Active')
+  const products = (await publicListings('products'))
     .map(row => {
       const label = normalize(row.category);
       let category = byName.get(label) ?? byId.get(toCategorySlug(label));
@@ -39,4 +38,4 @@ export function readBuyerCatalog() {
   return { categories, products };
 }
 
-export type BuyerCatalog = ReturnType<typeof readBuyerCatalog>;
+export type BuyerCatalog = Awaited<ReturnType<typeof readBuyerCatalog>>;

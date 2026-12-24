@@ -65,8 +65,8 @@ function MoreCard({ icon, title, desc, btn, variant }: CardProps) {
 }
 
 /* ================= MAIN PAGE ================= */
-export default function BuyerPage() {
-  const { categories, products } = readBuyerCatalog();
+export default async function BuyerPage() {
+  const { categories, products } = await readBuyerCatalog();
   return (
     <div className={styles.container}>
       {/* ===== SEARCH BAR ===== */}

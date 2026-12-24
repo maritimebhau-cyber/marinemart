@@ -83,7 +83,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     try {
       const response = await fetch('/api/admin/workspace', { cache: 'no-store' });
       if (response.status === 401) setData(null);
-      else if (!response.ok) throw new Error();
+      else if (!response.ok) {
+        const message = (await response.json().catch(() => null))?.error;
+        setError(message || 'Could not load admin records.');
+        return;
+      }
       else setData(await response.json());
       setError('');
     } catch { setError('Could not load admin records.'); }
@@ -100,6 +104,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     try {
       const response = await fetch('/api/admin/workspace', { method: 'POST', body: form });
       if (response.status === 401) { setData(null); return; }
+      if (response.status === 413) throw new Error('The upload is too large for the server. Try a smaller file or fewer rows.');
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Unable to save. Please try again.');
       setData(result);

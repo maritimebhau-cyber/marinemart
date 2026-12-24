@@ -1,5 +1,5 @@
 import { toCategorySlug, type EditableCategory } from '../component/Home/marineCategories';
-import { readStore } from './adminStore';
+import { publicListings } from './adminStore';
 
 // Stable IDs keep recommendations intact when an administrator renames a category.
 const groups = [
@@ -25,9 +25,8 @@ export function relatedCategories(category: EditableCategory, categories: Editab
   });
 }
 
-export function categorySuppliers(category: EditableCategory) {
-  return readStore().records.sellers.filter(row => {
-    if (row.status !== 'Active') return false;
+export async function categorySuppliers(category: EditableCategory) {
+  return (await publicListings('sellers')).filter(row => {
     if (row.categoryId) return row.categoryId === category.id;
     return row.category.toLowerCase() === category.name.toLowerCase() || toCategorySlug(row.category) === category.id;
   }).map(row => {
@@ -42,4 +41,4 @@ export function categorySuppliers(category: EditableCategory) {
   });
 }
 
-export type PublicSupplier = ReturnType<typeof categorySuppliers>[number];
+export type PublicSupplier = Awaited<ReturnType<typeof categorySuppliers>>[number];

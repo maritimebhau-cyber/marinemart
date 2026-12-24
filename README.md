@@ -95,6 +95,37 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Vercel
 
+### Saving admin CSV imports
+
+The import dialog accepts up to 1,000 rows per file and a maximum file size
+of 2 MB. The server saves the mapped records in private Vercel Blob or PostgreSQL. A failed validation
+or a concurrent edit leaves the previous revision intact.
+
+1. For MarineMart on Vercel, connect a **private** Blob store to Production.
+   The server uses the linked `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID`.
+   Keep these server-side and use a separate store for any preview environment.
+2. Redeploy, then open `/admin`. The first save creates `admin/workspace.json`.
+   Attachments and backup snapshots also stay in the private store.
+3. Import a CSV and reload the records page to verify the save. If an edit
+   conflict occurs, reload before retrying.
+
+Blob takes precedence when both storage providers are configured. Changing stores
+does not move data. For PostgreSQL deployments without Blob, set `DATABASE_URL`
+or `POSTGRES_URL`. The first read creates the admin tables. If the runtime role
+cannot create tables, run `db/admin.sql` in one transaction with a migration role
+and grant the runtime role read and write access to those tables.
+
+Without hosted storage, local development can use `.marinemart/admin`. Vercel
+requires persistent storage and will refuse to use local files for admin records.
+To migrate a file workspace to PostgreSQL, pause edits and run `node scripts/migrate-admin.mjs`
+with the destination database configured. It leaves local files intact and
+refuses to replace an existing database workspace. Category media and DealHub
+have separate storage requirements.
+
+To run the import and persistence tests, set `ADMIN_TEST_DATABASE_URL` to a
+local PostgreSQL database and run `npx tsx --test tests/admin-import.test.ts tests/admin-storage.test.ts`.
+The persistence test creates and removes its own schema.
+
 ### Admin sign-in
 
 Git ignores `.env.local`, so a Git deployment does not include your local

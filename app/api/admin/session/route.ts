@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     const bucket = attempts.get(login) || { expires: now + 60000, count: 0 };
     if (bucket.count >= 8) throw new AdminError('Too many attempts. Try again in a minute.', 429);
     attempts.set(login, { ...bucket, count: bucket.count + 1 });
-    const store = readStore();
+    const store = await readStore();
     const staff = [...store.records.admins, ...store.records.subadmins]
       .find(row => row.email?.toLowerCase() === email && row.status === 'Active');
     const id = username

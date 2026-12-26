@@ -5,7 +5,7 @@ import { adminDir, AdminError, writeStore, type Store } from './adminStore';
 import { hasHostedStorage, loadFile } from './adminDatabase';
 
 const marketplace = ['buyers', 'sellers', 'products', 'orders', 'leads'] as const;
-type Backup = Pick<Store, 'settings' | 'sellerColumns'> & {records: Pick<Store['records'], typeof marketplace[number]>};
+type Backup = Pick<Store, 'settings' | 'buyerColumns' | 'sellerColumns'> & {records: Pick<Store['records'], typeof marketplace[number]>};
 const snapshotFiles = (data: Backup) => [
   ...data.records.products.map(product => product.image),
   ...data.records.sellers.flatMap(seller => [seller.gstinCertificate, seller.panCard, seller.shopCertificate]),
@@ -32,7 +32,10 @@ export async function manageBackup(store: Store, op: 'backup' | 'restore' | 'del
   const filename = path.join(dir, 'records.json');
   if (op === 'backup') {
     const { buyers, sellers, products, leads, orders } = store.records;
-    const snapshot = { records: {buyers, sellers, products, leads, orders}, settings: store.settings, sellerColumns: store.sellerColumns };
+    const snapshot = {
+      records: {buyers, sellers, products, leads, orders}, settings: store.settings,
+      buyerColumns: store.buyerColumns, sellerColumns: store.sellerColumns,
+    };
     const data = Buffer.from(JSON.stringify(snapshot));
     const files = snapshotFiles(snapshot);
     let size = data.length;
@@ -54,7 +57,9 @@ export async function manageBackup(store: Store, op: 'backup' | 'restore' | 'del
     const previous = snapshotFiles(store);
     if (!hasHostedStorage()) for (const file of files) copyFileSync(path.join(dir, file), path.join(adminDir, file));
     for (const section of marketplace) store.records[section] = backup.records[section];
+    store.buyerColumns = backup.buyerColumns;
     store.sellerColumns = backup.sellerColumns;
+    delete store.recentImports;
     store.settings = backup.settings;
     await writeStore(store, 'settings', 'Restored marketplace records and settings', { kind: 'restore', id, files });
     if (hasHostedStorage()) return;

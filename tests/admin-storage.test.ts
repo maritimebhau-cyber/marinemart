@@ -112,6 +112,29 @@ test('PostgreSQL workspace saves, attachments, backups and concurrent edits', { 
     assert.match((await invalid.json()).error, /Row 3/);
     assert.equal((await readStore()).revision, revisionAfterImport);
 
+    // Two uploads start on the same page revision. Replaying one request must not add it twice.
+    function submitFromOriginalPage(action: object) {
+      const body = new FormData();
+      body.set('action', JSON.stringify({ revision: revisionAfterImport, ...action }));
+      return POST(request('owner', body));
+    }
+    const batch = { op: 'import', section: 'buyers', rows: [{ name: 'East', 'custom:ID': '001', 'custom:Region': 'E' }] };
+    const other = { ...batch, rows: [{ name: 'West', 'custom:ID': '002', 'custom:REGION': 'W' }] };
+    const responses = await Promise.all([batch, other, batch].map(submitFromOriginalPage));
+    assert.deepEqual(responses.map(result => result.status), [200, 200, 200]);
+    const merged = await readStore();
+    const region = merged.buyerColumns!.filter(key => key.toLowerCase() === 'custom:region');
+    assert.equal(region.length, 1);
+    const importedBuyers = merged.records.buyers.slice(0, 2);
+    assert.equal(merged.records.buyers.length, 4);
+    assert.deepEqual(importedBuyers.map(row => row[region[0]]).sort(), ['E', 'W']);
+    assert.deepEqual(importedBuyers.map(row => row['custom:ID']).sort(), ['001', '002']);
+    assert.ok(importedBuyers.every(row => row.id !== row['custom:ID']));
+    assert.equal((await submitFromOriginalPage(batch)).status, 200);
+    assert.equal((await readStore()).revision, merged.revision);
+    assert.equal((await submitFromOriginalPage({ op: 'delete', section: 'buyers', ids: [importedBuyers[0].id] })).status, 409);
+    assert.deepEqual(merged.sellerColumns, columns);
+
     const form = new FormData();
     const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
     form.set('image', new File([png], 'image.png'));
@@ -131,6 +154,7 @@ test('PostgreSQL workspace saves, attachments, backups and concurrent edits', { 
     const snapshot = await readBackup(store, backup.id);
     assert.equal(backup.size, Buffer.byteLength(JSON.stringify(snapshot)) + png.length);
     assert.deepEqual(snapshot.sellerColumns, columns);
+    assert.deepEqual(snapshot.buyerColumns, merged.buyerColumns);
     const more = matchColumns('sellers', ['HOME_PORT', 'Dock'], store.sellerColumns);
     const extra = await update({ op: 'import', section: 'sellers', columns: more, rows: mapRows([['Surat', '01']], more) });
     assert.equal(extra.status, 200);
@@ -142,6 +166,7 @@ test('PostgreSQL workspace saves, attachments, backups and concurrent edits', { 
     assert.equal(await readAdminFile(product.image), undefined);
     assert.equal((await update({ op: 'restore', ids: [backup.id] })).status, 200);
     assert.deepEqual((await readStore()).sellerColumns, columns);
+    assert.deepEqual((await readStore()).buyerColumns, merged.buyerColumns);
     assert.deepEqual(await readAdminFile(product.image), Buffer.from(png));
     assert.equal((await update({ op: 'deleteBackup', ids: [backup.id] })).status, 200);
     assert.equal((await readStore()).backups.length, 0);

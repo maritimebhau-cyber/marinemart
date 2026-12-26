@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { downloadCsv } from './csv';
 import { importColumns, mapRows, matchColumns, readImportFile, type ImportTable } from './importFile';
 import { directory, isTeam, type Section } from './model';
-import { customFields, isCustomKey, mergeSellerColumns } from './sellerColumns';
+import { columnProperty, customFields, isCustomKey, mergeColumns, savedColumns } from './recordColumns';
 import { Dialog, Warning } from './ui';
 import { useWorkspace } from './workspace';
 
@@ -16,8 +16,8 @@ export default function ImportDialog({ section, close }: { section: Section; clo
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const config = directory[section];
-  const saved = section === 'sellers' ? data.sellerColumns ?? [] : [];
-  const fields = importColumns(section, mergeSellerColumns(saved, table?.matches ?? []));
+  const saved = savedColumns(data, section);
+  const fields = importColumns(section, mergeColumns(section, saved, table?.matches ?? []));
   const newKeys = new Set(table?.matches.filter(key => isCustomKey(key) && !saved.includes(key)));
   const newLabels = customFields(mapping.filter(key => newKeys.has(key))).map(field => field.label);
   const rows = table ? mapRows(table.rows, mapping) : [];
@@ -43,7 +43,7 @@ export default function ImportDialog({ section, close }: { section: Section; clo
 
   async function save() {
     try {
-      await update({ op: 'import', section, rows, columns: section === 'sellers' ? mapping.filter(Boolean) : undefined });
+      await update({ op: 'import', section, rows, columns: columnProperty(section) ? mapping.filter(Boolean) : undefined });
       close(rows.length);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Import failed.');
@@ -53,7 +53,7 @@ export default function ImportDialog({ section, close }: { section: Section; clo
   return <Dialog title={'Import ' + config.title} close={() => { if (!busy) close(); }}>
     <div className="space-y-4 p-5 text-sm">
       <p>Choose Excel, OpenDocument, CSV, delimited text or a JSON array. Each row creates a new record.
-        {section === 'sellers' && ' New headings on the first sheet become seller columns automatically.'}</p>
+        {columnProperty(section) && ' New headings on the first sheet become columns automatically.'}</p>
       <label className="mm-field">File (up to 2 MB and 1,000 rows)
         <input type="file" disabled={busy || reading} onChange={event => choose(event.target.files?.[0])} />
       </label>

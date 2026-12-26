@@ -101,12 +101,17 @@ The import dialog accepts up to 1,000 rows per file and a maximum file size
 of 2 MB. The server saves the mapped records in private Vercel Blob or PostgreSQL. A failed validation
 or a concurrent edit leaves the previous revision intact.
 
-In **Admin → Sellers**, use the first row for headings. New headings become
-editable seller columns when the import succeeds. Under **Review columns**,
-you can skip a column or map it to an existing field. Later imports reuse
-matching headings and add new seller records. ID, status, password and
-document fields are excluded from automatic mapping. Use **Jump to column**
-on wide tables to find a field. CSV exports and templates include custom columns.
+In **Admin → Buyers** and **Admin → Sellers**, use the first row for headings.
+New headings become editable columns when the import succeeds. Under **Review
+columns**, you can skip a column or map it to an existing field. Buyer and seller
+columns are independent. A buyer sheet's ID column is saved as text alongside
+the system-generated record ID. Seller IDs, seller status, passwords and
+document uploads are excluded from automatic mapping. Use **Jump to column**
+to find a field on wide tables. CSV exports and templates include custom columns.
+
+If a concurrent save wins, buyer and seller imports retry against the latest
+records. Retrying the same request from the same page revision uses the saved
+result. A fresh upload on a newer revision creates new records.
 
 1. For MarineMart on Vercel, connect a **private** Blob store to Production.
    The server uses the linked `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID`.
@@ -130,7 +135,7 @@ refuses to replace an existing database workspace. Category media and DealHub
 have separate storage requirements.
 
 To run the import and persistence tests, set `ADMIN_TEST_DATABASE_URL` to a
-local PostgreSQL database and run `npx tsx --test tests/admin-import.test.ts tests/admin-storage.test.ts`.
+local PostgreSQL database and run `npx tsx --test tests/admin-import.test.ts tests/admin-storage.test.ts tests/admin-blob.test.ts`.
 The persistence test creates and removes its own schema.
 
 ### Admin sign-in

@@ -1,10 +1,10 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { directory, isTeam, sections, type Field, type Row, type Section } from '../../../admin/model';
-import { isCustomKey, mergeSellerColumns } from '../../../admin/sellerColumns';
-import { actor, AdminError, failure, publicData, readStore, requireOrigin, writeStore } from '../../../lib/adminStore';
+import { columnProperty, isCustomKey, mergeColumns, normalizeHeading, savedColumns } from '../../../admin/recordColumns';
+import { actor, AdminError, failure, publicData, readStore, requireOrigin, writeStore, type Store } from '../../../lib/adminStore';
 import { manageBackup, readBackup } from '../../../lib/adminBackup';
 
 import { settings } from '../../../admin/preferences';
@@ -66,6 +66,40 @@ function validate(section: Section, fields: Record<string, string>, categories: 
   return row;
 }
 
+function appendImport(store: Store, section: Section, rows: Record<string, string>[], columns?: string[]) {
+  const property = columnProperty(section);
+  const existing = savedColumns(store, section);
+  // A concurrent upload may already have created these columns with different capitalization.
+  const known = new Map(existing.filter(isCustomKey).map(key => [normalizeHeading(key), key]));
+  const canonical = (key: string) => isCustomKey(key) ? known.get(normalizeHeading(key)) ?? key : key;
+  const mapped = mergeColumns(section, existing, (columns ?? rows.flatMap(Object.keys)).map(canonical));
+  if (property) store[property] = mapped;
+  const custom = mapped.filter(isCustomKey);
+  const categories = new Map(section === 'sellers' ? readContent().categories.map(c => [c.name.toLowerCase(), c.id]) : []);
+  const emails = new Set([...store.records.admins, ...store.records.subadmins].map(r => r.email.toLowerCase()));
+  const references = new Set(store.records.orders.map(r => r.reference));
+  const imported = rows.map((entry, index) => {
+    try {
+      const fields = known.size ? Object.fromEntries(Object.entries(entry).map(([key, value]) => [canonical(key), value])) : entry;
+      const row = validate(section, fields, categories, { importing: true, custom });
+      if (isTeam(section) && row.email) {
+        const email = row.email.toLowerCase();
+        if (emails.has(email)) throw new AdminError('This email is already assigned to a team member.');
+        emails.add(email);
+      }
+      if (section === 'orders' && row.reference) {
+        if (references.has(row.reference)) throw new AdminError('Use a unique order number.');
+        references.add(row.reference);
+      }
+      return row;
+    } catch (error) {
+      if (error instanceof AdminError) throw new AdminError('Row ' + (index + 2) + ': ' + error.message);
+      throw error;
+    }
+  });
+  store.records[section].unshift(...imported);
+}
+
 async function attachments(form: FormData, section: Section, row: Row, added: Map<string, Buffer>) {
   for (const field of directory[section].fields.filter(item => item.type === 'file')) {
     if (form.has('remove-' + field.key)) row[field.key] = '';
@@ -105,18 +139,38 @@ export async function POST(request: NextRequest) {
   const removed: string[] = [];
   try {
     requireOrigin(request);
-    const store = await readStore();
-    const user = actor(request, store);
+    let store = await readStore();
+    let user = actor(request, store);
     if (Number(request.headers.get('content-length')) > 17 * 1024 * 1024) throw new AdminError('Upload is too large.', 413);
     const form = await request.formData();
     const parsed = action.safeParse(JSON.parse(String(form.get('action'))));
     if (!parsed.success) throw new AdminError('Check the form fields and try again.');
-    const { revision, op, section, ids, fields, rows, preferences, password } = parsed.data;
-    if (revision !== store.revision) throw new AdminError('Another update was saved. Reload before editing again.', 409);
+    const { revision, op, section, ids, fields, rows, columns, preferences, password } = parsed.data;
+    const canAppend = op === 'import' && section && columnProperty(section) && rows && !ids.length;
+    if (!canAppend && revision !== store.revision) throw new AdminError('Another update was saved. Reload before editing again.', 409);
     if (user.role !== 'admin' && (op === 'settings' || (section && isTeam(section)))) {
       throw new AdminError('Administrator access required.', 403);
     }
-    if (op === 'backup' || op === 'restore' || op === 'deleteBackup') {
+    if (op === 'import' && section && rows && !ids.length) {
+      // Bind retries to the original request. A fresh, intentional upload has a new revision.
+      const key = createHash('sha256').update(JSON.stringify([user.id, revision, section, columns, rows])).digest('hex');
+      for (let attempt = 0; ; attempt++) {
+        if (canAppend && store.recentImports?.includes(key)) break;
+        appendImport(store, section, rows, columns);
+        if (canAppend) store.recentImports = [key, ...(store.recentImports ?? [])].slice(0, 50);
+        try {
+          await writeStore(store, section, `Imported ${rows.length} ${directory[section].title}`);
+          break;
+        } catch (error) {
+          if (!canAppend || !(error instanceof AdminError) || error.status !== 409) throw error;
+          // Discard the rejected snapshot. Never resubmit it over another editor's changes.
+          store = await readStore();
+          user = actor(request, store);
+          if (store.recentImports?.includes(key)) break;
+          if (attempt >= 2) throw new AdminError('Could not save the import. Your file is still selected. Try Import again.', 409);
+        }
+      }
+    } else if (op === 'backup' || op === 'restore' || op === 'deleteBackup') {
       if (user.role !== 'admin') throw new AdminError('Administrator access required.', 403);
       await manageBackup(store, op, ids[0]);
     } else if (op === 'settings' && preferences) {
@@ -132,11 +186,8 @@ export async function POST(request: NextRequest) {
       }
       let description: string;
       const categories = new Map(section === 'sellers' ? readContent().categories.map(c => [c.name.toLowerCase(), c.id]) : []);
-      if (section === 'sellers' && op === 'import' && rows) {
-        store.sellerColumns = mergeSellerColumns(store.sellerColumns, parsed.data.columns ?? rows.flatMap(Object.keys));
-      }
-      const custom = section === 'sellers' ? store.sellerColumns?.filter(isCustomKey) : undefined;
       if (op === 'save') {
+        const custom = savedColumns(store, section).filter(isCustomKey);
         const row = validate(section, fields, categories, { old: first, custom });
         if (section === 'orders' && list.some(item => item.reference === row.reference && item.id !== row.id)) {
           throw new AdminError('Use a unique order number.');
@@ -158,29 +209,6 @@ export async function POST(request: NextRequest) {
         if (first) list[list.indexOf(first)] = row;
         else list.unshift(row);
         description = `${first ? 'Updated' : 'Added'} ${row.name}`;
-      } else if (op === 'import' && rows && !ids.length) {
-        const emails = new Set([...store.records.admins, ...store.records.subadmins].map(r => r.email.toLowerCase()));
-        const references = new Set(store.records.orders.map(r => r.reference));
-        const imported = rows.map((entry, index) => {
-          try {
-            const row = validate(section, entry, categories, { importing: true, custom });
-            if (isTeam(section) && row.email) {
-              const email = row.email.toLowerCase();
-              if (emails.has(email)) throw new AdminError('This email is already assigned to a team member.');
-              emails.add(email);
-            }
-            if (section === 'orders' && row.reference) {
-              if (references.has(row.reference)) throw new AdminError('Use a unique order number.');
-              references.add(row.reference);
-            }
-            return row;
-          } catch (error) {
-            if (error instanceof AdminError) throw new AdminError('Row ' + (index + 2) + ': ' + error.message);
-            throw error;
-          }
-        });
-        list.unshift(...imported);
-        description = `Imported ${rows.length} ${directory[section].title}`;
       } else if (op === 'delete' && first) {
         store.records[section] = list.filter(row => !ids.includes(row.id));
         if (isTeam(section)) for (const id of ids) delete store.passwords[id];

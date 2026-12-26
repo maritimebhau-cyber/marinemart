@@ -5,18 +5,40 @@ import { utils, write } from 'xlsx';
 import { buildCsv } from '../app/admin/csv';
 import { mapRows, matchColumns, readImportFile } from '../app/admin/importFile';
 import { recordName, sections } from '../app/admin/model';
-import { mergeSellerColumns, recordFields } from '../app/admin/sellerColumns';
+import { mergeColumns, savedColumns } from '../app/admin/recordColumns';
 
-test('every admin section accepts extra, repeated and missing columns without importing IDs', async () => {
+test('sheet IDs never replace application IDs, including in repeated or incomplete columns', async () => {
   const file = new File(["\ufeffID,name,Extra,Name,\r\n42,\"Bay, Inc\",note,Other,\r\n43,North\r\n44,,unused"], 'contacts.csv');
   const { headings, rows } = await readImportFile(file);
   for (const section of sections) {
     const mapped = mapRows(rows, matchColumns(section, headings));
+    if (section === 'buyers') {
+      assert.deepEqual(mapped, [
+        { 'custom:ID': '42', name: 'Bay, Inc', 'custom:Extra': 'note', 'custom:Name (2)': 'Other' },
+        { 'custom:ID': '43', name: 'North' }, { 'custom:ID': '44', 'custom:Extra': 'unused' },
+      ]);
+      continue;
+    }
     assert.deepEqual(mapped, section === 'sellers' ? [
       { name: 'Bay, Inc', 'custom:Extra': 'note', 'custom:Name (2)': 'Other' },
       { name: 'North' }, { 'custom:Extra': 'unused' },
     ] : [{ name: 'Bay, Inc' }, { name: 'North' }]);
   }
+});
+
+test('maps all eight buyer headings, keeps leading zeros and reuses columns on export', async () => {
+  const csv = 'ID,Name,Department,City,Age,Salary_INR,Performance_Score,Join_Date\r\n007,Sam,Sales,Kochi,28,50000,94,2024-03-12';
+  const { headings, rows } = await readImportFile(new File([csv], 'buyers.csv'));
+  const mapping = matchColumns('buyers', headings);
+  assert.equal(mapping.filter(Boolean).length, 8);
+  const [buyer] = mapRows(rows, mapping);
+  assert.equal(buyer['custom:ID'], '007');
+  assert.equal(buyer.name, 'Sam');
+  assert.equal(buyer['custom:City'], 'Kochi');
+  const exported = buildCsv('buyers', [{ ...buyer, id: 'internal', status: 'Active', name: buyer.name }], mapping);
+  const sheet = await readImportFile(new File([exported], 'buyers.csv'));
+  assert.deepEqual(mapRows(sheet.rows, matchColumns('buyers', sheet.headings, mapping)), [{...buyer, status: 'Active'}]);
+  assert.deepEqual(matchColumns('buyers', ['salary inr', 'PASSWORD'], mapping), ['custom:Salary_INR', '']);
 });
 
 test('handles nonstandard extensions, common aliases and escaped phone numbers', async () => {
@@ -44,21 +66,21 @@ test('reuses columns on repeat uploads and keeps data under duplicate or blank h
   const file = new File([write(book, { bookType: 'xlsx', type: 'array' })], 'sellers.xlsx');
   const { headings, rows } = await readImportFile(file);
   const mapping = matchColumns('sellers', headings);
-  const saved = mergeSellerColumns([], mapping);
+  const saved = mergeColumns('sellers', [], mapping);
   assert.deepEqual(saved, ['name', 'custom:Home port', 'custom:Home port (2)', 'custom:Column 4', 'custom:Empty field']);
   assert.deepEqual(mapRows(rows, mapping), [{
     name: 'Acme', 'custom:Home port': 'Kochi', 'custom:Home port (2)': 'Goa', 'custom:Column 4': '0045',
   }]);
   const next = matchColumns('sellers', ['HOME_PORT', 'home-port', 'Business type'], saved);
   assert.deepEqual(next, ['custom:Home port', 'custom:Home port (2)', 'businessType']);
-  assert.deepEqual(mergeSellerColumns(saved, next), [...saved, 'businessType']);
-  assert.equal(recordFields('buyers', saved).some(field => field.label === 'Home port'), false);
+  assert.deepEqual(mergeColumns('sellers', saved, next), [...saved, 'businessType']);
+  assert.deepEqual(savedColumns({ sellerColumns: saved }, 'buyers'), []);
 });
 
 test('keeps system, password and document columns out of the seller schema', () => {
   const blocked = ['id', 'Status', 'Password', 'categoryId', 'PAN Card', 'GSTIN certificate', '__proto__', 'constructor'];
   assert.deepEqual(matchColumns('sellers', blocked), blocked.map(() => ''));
-  assert.deepEqual(mergeSellerColumns([], [...blocked, ...blocked.map(name => 'custom:' + name)]), []);
+  assert.deepEqual(mergeColumns('sellers', [], [...blocked, ...blocked.map(name => 'custom:' + name)]), []);
 });
 
 test('seller export and template preserve custom columns and escape spreadsheet formulas', async () => {

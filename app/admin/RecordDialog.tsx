@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { Download, LoaderCircle, Pencil, Save, Trash2 } from 'lucide-react';
 import { directory, isTeam, recordName, type Row, type Section } from './model';
-import { recordFields } from './sellerColumns';
+import { recordFields, savedColumns } from './recordColumns';
 import { Badge, Dialog, Warning } from './ui';
 import { useWorkspace } from './workspace';
 
@@ -15,7 +15,7 @@ export default function RecordDialog({ section, editor, close, change }: {
 }) {
   const { data, update, busy } = useWorkspace();
   const config = directory[section];
-  const fields = recordFields(section, data.sellerColumns);
+  const fields = recordFields(section, savedColumns(data, section));
   const { mode, ids } = editor;
   const row = data.records[section].find(item=>item.id===ids[0]);
   const [categoryName, setCategoryName] = useState(row?.category ?? '');

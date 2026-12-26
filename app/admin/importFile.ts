@@ -2,7 +2,7 @@ import Papa from 'papaparse';
 import type { WorkSheet } from 'xlsx';
 import { columns } from './csv';
 import { isTeam, type Section } from './model';
-import { customKey, customFields, normalizeHeading } from './sellerColumns';
+import { columnProperty, customKey, customFields, normalizeHeading } from './recordColumns';
 
 export type ImportTable = { headings: string[]; rows: string[][] };
 const maxRows = 1000;
@@ -88,11 +88,11 @@ const aliases: Record<string, string[]> = {
   reference: ['Order no', 'Order ID'],
 };
 
-export function importColumns(section: Section, sellerColumns?: string[]) {
-  return columns(section, sellerColumns).filter(field => field.key !== 'status' || (section !== 'sellers' && !isTeam(section)));
+export function importColumns(section: Section, saved?: string[]) {
+  return columns(section, saved).filter(field => field.key !== 'status' || (section !== 'sellers' && !isTeam(section)));
 }
 
-export function matchColumns(section: Section, headings: string[], sellerColumns: string[] = []) {
+export function matchColumns(section: Section, headings: string[], saved: string[] = []) {
   const names = headings.map(normalizeHeading);
   const mapping = headings.map(() => '');
   for (const field of importColumns(section)) {
@@ -104,21 +104,21 @@ export function matchColumns(section: Section, headings: string[], sellerColumns
       }
     }
   }
-  if (section === 'sellers') {
-    const existing = new Map(customFields(sellerColumns)
+  if (columnProperty(section)) {
+    const existing = new Map(customFields(saved)
       .map(field => [normalizeHeading(field.label), field.key]));
     const used = new Set(names.filter((_, index) => mapping[index]));
     // A repeated heading gets its own field, including when the first copy matched a built-in field.
     const counts = new Map<string, number>();
     for (const [index, heading] of headings.entries()) {
-      if (mapping[index] || !customKey(heading)) continue;
+      if (mapping[index] || !customKey(section, heading)) continue;
       const name = names[index];
       let label = heading;
       let count = counts.get(name) ?? 1;
       while (used.has(normalizeHeading(label))) label = heading + ' (' + (++count) + ')';
       counts.set(name, count);
       const normalized = normalizeHeading(label);
-      mapping[index] = existing.get(normalized) ?? customKey(label);
+      mapping[index] = existing.get(normalized) ?? customKey(section, label);
       used.add(normalized);
     }
   }

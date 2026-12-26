@@ -127,6 +127,7 @@ export type Preferences = typeof defaults;
 export type AdminData = {
   revision: string;
   records: Records;
+  buyerColumns?: string[];
   sellerColumns?: string[];
   settings: Preferences;
   activity: { at: string; action: string; section: Section | 'settings' }[];

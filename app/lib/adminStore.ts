@@ -12,7 +12,10 @@ export const adminDir = path.join(process.env.MARINEMART_DATA_DIR || path.join(p
 const filename = path.join(adminDir, 'workspace.json');
 export const sessionName = 'marinemart_admin';
 export type Actor = AdminData['user'];
-export type Store = Omit<AdminData, 'user' | 'categories'> & { passwords: Record<string, string> };
+export type Store = Omit<AdminData, 'user' | 'categories'> & {
+  passwords: Record<string, string>;
+  recentImports?: string[];
+};
 
 export class AdminError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
@@ -99,7 +102,8 @@ export function publicData(store: Store, user: Actor): AdminData {
     return category ? { ...row, category: category.name } : row;
   });
   return {
-    revision, sample, user, settings, categories, sellerColumns: store.sellerColumns, backups: restricted ? [] : store.backups,
+    revision, sample, user, settings, categories, backups: restricted ? [] : store.backups,
+    buyerColumns: store.buyerColumns, sellerColumns: store.sellerColumns,
     activity: restricted ? activity.filter(a => !['admins', 'subadmins', 'settings'].includes(a.section)) : activity,
     records: restricted ? { ...records, sellers, admins: [], subadmins: [] } : { ...records, sellers },
   };

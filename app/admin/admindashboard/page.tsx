@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUpRight, ContactRound, Package, Plus, Store, Users, Vi
 import { useWorkspace } from '../workspace';
 import { useState } from 'react';
 import { downloadCsv } from '../csv';
+import { savedColumns } from '../recordColumns';
 import { directory, sections, isTeam, recordName, type Section } from '../model';
 import { Avatar, Badge, PageTitle } from '../ui';
 
@@ -39,7 +40,7 @@ export default function Overview() {
         {sections.filter(key=>user.role==='admin'||!isTeam(key)).map(key=><option key={key} value={key}>{directory[key].title}</option>)}
       </select>
       <Link className="mm-secondary" href={directory[section].url+'?import=1'}>Import</Link>
-      <button className="mm-secondary" onClick={()=>downloadCsv(section,records[section],data.sellerColumns)}>Export CSV</button>
+      <button className="mm-secondary" onClick={()=>downloadCsv(section,records[section],savedColumns(data, section))}>Export CSV</button>
       <Link href="/admin/product?new=1" className="mm-secondary"><Plus size={16}/> Add product</Link>
       <Link href="/admin/lead?new=1" className="mm-primary"><Plus size={16}/> Add lead</Link>
     </PageTitle>

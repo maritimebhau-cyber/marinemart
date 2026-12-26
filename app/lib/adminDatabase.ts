@@ -79,7 +79,8 @@ export async function saveWorkspace(previous: string, store: Store, changes?: Ch
       store.backups[0].size += Number(size.rows[0].bytes);
     }
     const saved = previous === 'initial'
-      ? await client.query('INSERT INTO mm_admin_workspace (id, data) VALUES (1, $1) ON CONFLICT DO NOTHING', [store])
+      ? await client.query(`INSERT INTO mm_admin_workspace (id, data) VALUES (1, $1)
+          ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data WHERE mm_admin_workspace.data->>'revision' = 'initial'`, [store])
       : await client.query("UPDATE mm_admin_workspace SET data = $1 WHERE id = 1 AND data->>'revision' = $2", [store, previous]);
     if (!saved.rowCount) {
       await client.query('ROLLBACK');

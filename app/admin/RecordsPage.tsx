@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Download, Eye, ListFilter, Pencil, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
 import Image from 'next/image';
 import { directory, recordName, type Section, type Row } from './model';
-import { recordFields } from './sellerColumns';
+import { recordFields, savedColumns } from './recordColumns';
 import { useWorkspace } from './workspace';
 import { Avatar, Badge, PageTitle, Warning } from './ui';
 import RecordDialog, {type Editor} from './RecordDialog';
@@ -69,9 +69,9 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
       setSelected([]);setMessage('Status updated.');setError('');
     } catch(reason) {setError(reason instanceof Error?reason.message:'Status update failed.');}
   }
-  const labels = new Map(recordFields(section, data.sellerColumns).map(field => [field.key, field.label]));
+  const imported = savedColumns(data, section);
+  const labels = new Map(recordFields(section, imported).map(field => [field.key, field.label]));
   labels.set('status', 'Status');
-  const imported = section === 'sellers' ? data.sellerColumns ?? [] : [];
   const detailColumns = [...new Set([...imported, ...config.columns])].filter(key => key !== 'name');
   const displayColumns = ['name', ...detailColumns, 'status'];
   const wide = detailColumns.length > config.columns.length;
@@ -80,7 +80,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
     <PageTitle title={config.title} description={config.subtitle}>
       <button className="mm-icon" aria-label="Refresh records" onClick={async()=>{await refresh();setSelected([]);}} disabled={busy}><RefreshCw size={17}/></button>
       <button className="mm-secondary" onClick={()=>setImporting(true)}><Upload size={16}/> Import</button>
-      <button className="mm-secondary" onClick={()=>downloadCsv(section,filtered,data.sellerColumns)} disabled={!filtered.length}><Download size={16}/> Export CSV</button>
+      <button className="mm-secondary" onClick={()=>downloadCsv(section,filtered,imported)} disabled={!filtered.length}><Download size={16}/> Export CSV</button>
       <button className="mm-primary" onClick={()=>open('add')}><Plus size={17}/> Add {config.singular}</button>
     </PageTitle>
     {message && <p role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-teal-50 px-4 py-2 text-sm font-medium text-teal-800">

@@ -1,4 +1,4 @@
-import { BlobError, BlobPreconditionFailedError, del, get, put } from '@vercel/blob';
+import { BlobError, BlobPreconditionFailedError, del, get, head, put } from '@vercel/blob';
 import type { Changes } from './adminDatabase';
 import type { Store } from './adminStore';
 
@@ -50,6 +50,22 @@ async function cleanup(paths: string[]) {
   catch { console.error('Could not remove unused private admin files.'); }
 }
 
+async function publishWorkspace(body: string, version?: Version) {
+  const json = { ...options, contentType: 'application/json' };
+  if (!version) return put(workspacePath, body, { ...json, allowOverwrite: false });
+  try {
+    return await put(workspacePath, body, { ...json, ifMatch: version.etag });
+  } catch (error) {
+    if (!(error instanceof BlobPreconditionFailedError)) throw error;
+    // get() exposes the HTTP ETag, which can be quoted differently from the write API's tag.
+    // Only retry with the metadata spelling of the same tag, never with a newer version.
+    const { etag } = await head(workspacePath);
+    const unquote = (tag: string) => tag.replace(/^(?:W\/)?"([^"]+)"$/, '$1');
+    if (!etag || etag === version.etag || unquote(etag) !== unquote(version.etag)) throw error;
+    return put(workspacePath, body, { ...json, ifMatch: etag });
+  }
+}
+
 export async function saveBlobWorkspace(previous: string, store: Store, changes?: Changes) {
   const version = versions.get(store);
   if (!version && previous !== 'initial') return false;
@@ -78,10 +94,7 @@ export async function saveBlobWorkspace(previous: string, store: Store, changes?
   // This single conditional write publishes the complete import. The first
   // write is create-only. Later writes require the exact version we loaded.
   try {
-    await put(workspacePath, JSON.stringify({ store, backupFiles }), {
-      ...options, contentType: 'application/json',
-      ...(version ? { ifMatch: version.etag } : { allowOverwrite: false }),
-    });
+    await publishWorkspace(JSON.stringify({ store, backupFiles }), version);
   } catch (error) {
     if (error instanceof BlobPreconditionFailedError ||
         (!version && error instanceof BlobError && /already exists/i.test(error.message))) {

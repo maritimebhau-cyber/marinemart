@@ -53,6 +53,43 @@ test('PostgreSQL workspace saves, attachments, backups and concurrent edits', { 
     await assert.rejects(writeStore(second, 'settings', 'stale initial write'), { status: 409 });
 
     // Exercise the same mapping and multipart request as the import dialog.
+    const sellerCsv = await readImportFile(new File([
+      'Company name,Business type,Verified seller,Responds quickly,Year established,Email address\r\n' +
+      '"Bay, Inc",Ship Chandler / Supplier,TRUE,0,Unknown,not supplied\r\n' +
+      'Harbour,manufacturer,Unconfirmed,y,2008,contact@example.org',
+    ], 'sellers-template.csv'));
+    const sellers = mapRows(sellerCsv.rows, matchColumns('sellers', sellerCsv.headings));
+    const uploaded = await update({ op: 'import', section: 'sellers', rows: sellers });
+    assert.equal(uploaded.status, 200, await uploaded.text());
+    const [bay, harbour] = (await readStore()).records.sellers;
+    assert.equal(bay.businessType, 'Ship Chandler / Supplier');
+    assert.equal(bay.verified, 'Yes');
+    assert.equal(bay.quickReply, 'No');
+    assert.equal(bay.yearEstablished, 'Unknown');
+    assert.equal(bay.email, 'not supplied');
+    assert.equal(harbour.businessType, 'Manufacturer');
+    assert.equal(harbour.verified, 'Unconfirmed');
+    assert.equal(harbour.quickReply, 'Yes');
+    assert.equal(bay.status, 'Pending');
+    assert.equal(harbour.status, 'Pending');
+    const activate = { op: 'status', section: 'sellers', ids: [bay.id], fields: { status: 'Active' } };
+    assert.equal((await update(activate)).status, 400);
+
+    // A reviewer can correct other fields without replacing the imported business type.
+    const edit = { op: 'save', section: 'sellers', ids: [bay.id], fields: {
+      ...bay, category: 'Marine Supply', gstin: '123456789012345', contact: 'Sam', designation: 'Owner',
+      phone: '1234567890', state: 'Goa', city: 'Panaji', pincode: '403001', address: '1 Port Road',
+    } };
+    const invalidEdit = await update(edit);
+    assert.match((await invalidEdit.json()).error, /Year established/);
+    const corrected = { ...edit, fields: { ...edit.fields, yearEstablished: '2010', email: 'bay@example.org' } };
+    const documents = new FormData();
+    for (const key of ['gstinCertificate', 'panCard']) documents.set(key, new File(['%PDF-1.4'], key + '.pdf'));
+    const edited = await update(corrected, documents);
+    assert.equal(edited.status, 200, await edited.text());
+    assert.equal((await readStore()).records.sellers[0].businessType, bay.businessType);
+    assert.equal((await update({ op: 'delete', section: 'sellers', ids: [bay.id] })).status, 200);
+
     const csv = new File(['Full name,Email ID\r\n"Bay, Inc",bay@example.org\r\nPort,port@example.org'], 'buyers.csv');
     const parsed = await readImportFile(csv);
     const buyers = mapRows(parsed.rows, matchColumns('buyers', parsed.headings));

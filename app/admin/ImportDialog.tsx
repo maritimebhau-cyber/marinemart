@@ -79,7 +79,7 @@ export default function ImportDialog({ section, close }: { section: Section; clo
         {!rows.length ? <p role="status">Match a column with data to continue.</p> :
           rows.length < table.rows.length && <p>Skipping {table.rows.length - rows.length} rows with no matched data.</p>}
       </div>}
-      {section === 'sellers' ? <p>Sellers start as Pending. Attach the required documents before activation.</p> :
+      {section === 'sellers' ? <p>You can use any business type. Sellers start as Pending. Review their details and attach the required documents before activation.</p> :
         isTeam(section) ? <p>Staff start as Inactive. Set a password and activate each account in Edit.</p> :
           <p>Available statuses include {config.statuses.join(', ')}.</p>}
       <Warning message={error} />

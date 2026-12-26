@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { directory, isTeam, sections, type Row, type Section } from '../../../admin/model';
+import { directory, isTeam, sections, type Field, type Row, type Section } from '../../../admin/model';
 import { actor, AdminError, failure, publicData, readStore, requireOrigin, writeStore } from '../../../lib/adminStore';
 import { manageBackup, readBackup } from '../../../lib/adminBackup';
 
@@ -20,6 +20,14 @@ const action = z.object({
   preferences: settings.optional(), password: z.string().max(72).optional(),
 });
 
+function importValue(field: Field, value: string) {
+  if (field.key === 'verified' || field.key === 'quickReply') {
+    if (/^(y|true|1)$/i.test(value)) return 'Yes';
+    if (/^(n|false|0)$/i.test(value)) return 'No';
+  }
+  return field.choices?.find(choice => choice.toLowerCase() === value.toLowerCase()) ?? value;
+}
+
 function validate(section: Section, fields: Record<string, string>, categories: Map<string, string>,
   { old, importing }: { old?: Row; importing?: boolean }): Row {
   const info = directory[section];
@@ -31,17 +39,17 @@ function validate(section: Section, fields: Record<string, string>, categories: 
   }
   if (!info.statuses.includes(row.status)) throw new AdminError('Choose a valid status.');
   for (const field of info.fields) {
-    let value = field.type === 'file' ? old?.[field.key] || '' : fields[field.key] || '';
-    if (importing && value && field.choices) {
-      value = field.choices.find(choice => choice.toLowerCase() === value.toLowerCase()) || value;
-    }
+    const raw = field.type === 'file' ? old?.[field.key] || '' : fields[field.key] || '';
+    const value = importing ? importValue(field, raw) : raw;
+    row[field.key] = value;
+    // Pending sellers can keep spreadsheet values for review in the editor.
+    if (importing && section === 'sellers') continue;
     if (!importing && !value && field.required && field.type !== 'file') throw new AdminError(`Enter ${field.label.toLowerCase()}.`);
     if (value && field.type === 'email' && !z.email().safeParse(value).success) throw new AdminError('Enter a valid email address.');
-    if (value && field.choices && !field.choices.includes(value)) throw new AdminError(`Check ${field.label}.`);
+    if (value && field.choices && value !== old?.[field.key] && !field.choices.includes(value)) throw new AdminError(`Check ${field.label}.`);
     if (value && field.type === 'number' && (!/^\d+$/.test(value) || (field.key === 'spamScore' && +value > 100))) {
       throw new AdminError(`Check ${field.label}.`);
     }
-    row[field.key] = value;
   }
   if (importing && !info.fields.some(field => row[field.key])) throw new AdminError('Match at least one column with data.');
   if (section === 'sellers') row.categoryId = categories.get(row.category.toLowerCase()) || toCategorySlug(row.category);

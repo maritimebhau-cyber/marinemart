@@ -89,6 +89,8 @@ export default function RecordDialog({ section, editor, close, change }: {
               {config.fields.map(f=>{
                 const value = row ? row[f.key] : initial[f.key];
                 const attributes = {name:f.key,required:f.required,defaultValue:value || ''};
+                // A number input would silently clear imported text such as "Unknown".
+                const inputType = f.key === 'yearEstablished' && value && !/^\d+$/.test(value) ? 'text' : f.type || 'text';
                 if (f.key === 'listedServices' && category) {
                   const selected = row?.listedServices?.split('\n') ?? [];
                   return <fieldset key={category.id} className="sm:col-span-2">
@@ -116,9 +118,13 @@ export default function RecordDialog({ section, editor, close, change }: {
                 </div>;
                 return <label key={f.key} className={'mm-field '+(f.type==='textarea'?'sm:col-span-2':'')}>
                   {f.label}{f.required?' *':''}
-                  {f.choices ? <select {...attributes}><option value="">Select one</option>{f.choices.map(choice=><option key={choice}>{choice}</option>)}</select> :
+                  {f.choices ? <select {...attributes}>
+                    <option value="">Select one</option>
+                    {value && !f.choices.includes(value) && <option value={value}>{value}</option>}
+                    {f.choices.map(choice=><option key={choice}>{choice}</option>)}
+                  </select> :
                     f.type==='textarea'? <textarea rows={3} maxLength={5000} {...attributes}/> :
-                    <input {...attributes} type={f.type||'text'} autoComplete="off" maxLength={f.key==='gstin'?15:250}
+                    <input {...attributes} type={inputType} autoComplete="off" maxLength={f.key==='gstin'?15:250}
                       onChange={f.key==='category' ? event => setCategoryName(event.target.value) : undefined}
                       min={f.key==='yearEstablished'?1800:0}
                       max={f.key==='spamScore'?100:f.key==='yearEstablished'?new Date().getFullYear():undefined}

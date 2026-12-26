@@ -13,6 +13,7 @@ type Action = {
   password?: string;
   preferences?: Preferences;
   rows?: Record<string, string>[];
+  columns?: string[];
 };
 type Workspace = {
   data: AdminData;

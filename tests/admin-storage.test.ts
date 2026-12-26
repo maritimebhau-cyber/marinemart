@@ -54,14 +54,20 @@ test('PostgreSQL workspace saves, attachments, backups and concurrent edits', { 
 
     // Exercise the same mapping and multipart request as the import dialog.
     const sellerCsv = await readImportFile(new File([
-      'Company name,Business type,Verified seller,Responds quickly,Year established,Email address\r\n' +
-      '"Bay, Inc",Ship Chandler / Supplier,TRUE,0,Unknown,not supplied\r\n' +
-      'Harbour,manufacturer,Unconfirmed,y,2008,contact@example.org',
+      'Company name,Business type,Verified seller,Responds quickly,Year established,Email address,Home port,Agent code\r\n' +
+      '"Bay, Inc",Ship Chandler / Supplier,TRUE,0,Unknown,not supplied,Mumbai,\r\n' +
+      'Harbour,manufacturer,Unconfirmed,y,2008,contact@example.org,Kochi,',
     ], 'sellers-template.csv'));
-    const sellers = mapRows(sellerCsv.rows, matchColumns('sellers', sellerCsv.headings));
-    const uploaded = await update({ op: 'import', section: 'sellers', rows: sellers });
-    assert.equal(uploaded.status, 200, await uploaded.text());
-    const [bay, harbour] = (await readStore()).records.sellers;
+    const columns = matchColumns('sellers', sellerCsv.headings);
+    const sellers = mapRows(sellerCsv.rows, columns);
+    const uploaded = await update({ op: 'import', section: 'sellers', rows: sellers, columns });
+    assert.equal(uploaded.status, 200);
+    assert.deepEqual((await uploaded.json()).sellerColumns, columns);
+    const loaded = await readStore();
+    assert.deepEqual(loaded.sellerColumns, columns);
+    const [bay, harbour] = loaded.records.sellers;
+    assert.equal(bay['custom:Home port'], 'Mumbai');
+    assert.equal(harbour['custom:Home port'], 'Kochi');
     assert.equal(bay.businessType, 'Ship Chandler / Supplier');
     assert.equal(bay.verified, 'Yes');
     assert.equal(bay.quickReply, 'No');
@@ -82,12 +88,14 @@ test('PostgreSQL workspace saves, attachments, backups and concurrent edits', { 
     } };
     const invalidEdit = await update(edit);
     assert.match((await invalidEdit.json()).error, /Year established/);
-    const corrected = { ...edit, fields: { ...edit.fields, yearEstablished: '2010', email: 'bay@example.org' } };
+    const corrected = { ...edit, fields: { ...edit.fields, yearEstablished: '2010', email: 'bay@example.org', 'custom:Home port': 'Goa' } };
     const documents = new FormData();
     for (const key of ['gstinCertificate', 'panCard']) documents.set(key, new File(['%PDF-1.4'], key + '.pdf'));
     const edited = await update(corrected, documents);
     assert.equal(edited.status, 200, await edited.text());
-    assert.equal((await readStore()).records.sellers[0].businessType, bay.businessType);
+    const [updated] = (await readStore()).records.sellers;
+    assert.equal(updated.businessType, bay.businessType);
+    assert.equal(updated['custom:Home port'], 'Goa');
     assert.equal((await update({ op: 'delete', section: 'sellers', ids: [bay.id] })).status, 200);
 
     const csv = new File(['Full name,Email ID\r\n"Bay, Inc",bay@example.org\r\nPort,port@example.org'], 'buyers.csv');
@@ -122,9 +130,18 @@ test('PostgreSQL workspace saves, attachments, backups and concurrent edits', { 
     const [backup] = store.backups;
     const snapshot = await readBackup(store, backup.id);
     assert.equal(backup.size, Buffer.byteLength(JSON.stringify(snapshot)) + png.length);
+    assert.deepEqual(snapshot.sellerColumns, columns);
+    const more = matchColumns('sellers', ['HOME_PORT', 'Dock'], store.sellerColumns);
+    const extra = await update({ op: 'import', section: 'sellers', columns: more, rows: mapRows([['Surat', '01']], more) });
+    assert.equal(extra.status, 200);
+    const extended = await readStore();
+    assert.deepEqual(extended.sellerColumns, [...columns, 'custom:Dock']);
+    assert.equal(extended.records.sellers[0]['custom:Dock'], '01');
+    assert.equal(extended.records.sellers[0].status, 'Pending');
     assert.equal((await update({ op: 'delete', section: 'products', ids: [product.id] })).status, 200);
     assert.equal(await readAdminFile(product.image), undefined);
     assert.equal((await update({ op: 'restore', ids: [backup.id] })).status, 200);
+    assert.deepEqual((await readStore()).sellerColumns, columns);
     assert.deepEqual(await readAdminFile(product.image), Buffer.from(png));
     assert.equal((await update({ op: 'deleteBackup', ids: [backup.id] })).status, 200);
     assert.equal((await readStore()).backups.length, 0);

@@ -3,6 +3,7 @@ import { hash } from 'bcryptjs';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { directory, isTeam, sections, type Field, type Row, type Section } from '../../../admin/model';
+import { isCustomKey, mergeSellerColumns } from '../../../admin/sellerColumns';
 import { actor, AdminError, failure, publicData, readStore, requireOrigin, writeStore } from '../../../lib/adminStore';
 import { manageBackup, readBackup } from '../../../lib/adminBackup';
 
@@ -17,6 +18,7 @@ const action = z.object({
   section: z.enum(sections).optional(),
   ids: z.array(z.string()).max(1000).default([]),
   fields: values.default({}), rows: z.array(values).min(1).max(1000).optional(),
+  columns: z.array(z.string()).optional(),
   preferences: settings.optional(), password: z.string().max(72).optional(),
 });
 
@@ -29,7 +31,7 @@ function importValue(field: Field, value: string) {
 }
 
 function validate(section: Section, fields: Record<string, string>, categories: Map<string, string>,
-  { old, importing }: { old?: Row; importing?: boolean }): Row {
+  { old, importing, custom = [] }: { old?: Row; importing?: boolean; custom?: string[] }): Row {
   const info = directory[section];
   const row: Row = { id: old?.id || randomUUID(), name: '', status: fields.status || info.statuses[0] };
   if (importing) {
@@ -51,7 +53,13 @@ function validate(section: Section, fields: Record<string, string>, categories: 
       throw new AdminError(`Check ${field.label}.`);
     }
   }
-  if (importing && !info.fields.some(field => row[field.key])) throw new AdminError('Match at least one column with data.');
+  for (const key of custom) {
+    const value = fields[key] ?? old?.[key];
+    if (value) row[key] = value;
+  }
+  if (importing && !info.fields.some(field => row[field.key]) && !custom.some(key => row[key])) {
+    throw new AdminError('Match at least one column with data.');
+  }
   if (section === 'sellers') row.categoryId = categories.get(row.category.toLowerCase()) || toCategorySlug(row.category);
   if (!importing && section === 'leads' && !row.phone && !row.email) throw new AdminError('Enter a phone number or email address.');
   if (section === 'orders' && row.amount && !/^\d{1,10}(\.\d{1,2})?$/.test(row.amount)) throw new AdminError('Enter an amount such as 125.50.');
@@ -124,8 +132,12 @@ export async function POST(request: NextRequest) {
       }
       let description: string;
       const categories = new Map(section === 'sellers' ? readContent().categories.map(c => [c.name.toLowerCase(), c.id]) : []);
+      if (section === 'sellers' && op === 'import' && rows) {
+        store.sellerColumns = mergeSellerColumns(store.sellerColumns, parsed.data.columns ?? rows.flatMap(Object.keys));
+      }
+      const custom = section === 'sellers' ? store.sellerColumns?.filter(isCustomKey) : undefined;
       if (op === 'save') {
-        const row = validate(section, fields, categories, { old: first });
+        const row = validate(section, fields, categories, { old: first, custom });
         if (section === 'orders' && list.some(item => item.reference === row.reference && item.id !== row.id)) {
           throw new AdminError('Use a unique order number.');
         }
@@ -151,7 +163,7 @@ export async function POST(request: NextRequest) {
         const references = new Set(store.records.orders.map(r => r.reference));
         const imported = rows.map((entry, index) => {
           try {
-            const row = validate(section, entry, categories, { importing: true });
+            const row = validate(section, entry, categories, { importing: true, custom });
             if (isTeam(section) && row.email) {
               const email = row.email.toLowerCase();
               if (emails.has(email)) throw new AdminError('This email is already assigned to a team member.');

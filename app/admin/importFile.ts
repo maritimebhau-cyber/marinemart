@@ -2,6 +2,7 @@ import Papa from 'papaparse';
 import type { WorkSheet } from 'xlsx';
 import { columns } from './csv';
 import { isTeam, type Section } from './model';
+import { customKey, customFields, normalizeHeading } from './sellerColumns';
 
 export type ImportTable = { headings: string[]; rows: string[][] };
 const maxRows = 1000;
@@ -72,7 +73,10 @@ export async function readImportFile(file: File): Promise<ImportTable> {
   if (!rows.length) throw new Error('Include a heading row and at least one data row.');
   if (rows.length > maxRows) throw new Error(tooManyRows);
   const width = Math.max(headings.length, ...rows.map(row => row.length));
-  return { headings: Array.from({ length: width }, (_, index) => headings[index]?.trim() || ''), rows };
+  const labels = Array.from({ length: width }, (_, index) =>
+    headings[index]?.trim().replace(/^'(?=[=+@\-])/, '') ||
+    (rows.some(row => row[index]?.trim()) ? 'Column ' + (index + 1) : ''));
+  return { headings: labels, rows };
 }
 
 const aliases: Record<string, string[]> = {
@@ -84,22 +88,38 @@ const aliases: Record<string, string[]> = {
   reference: ['Order no', 'Order ID'],
 };
 
-export function importColumns(section: Section) {
-  return columns(section).filter(field => field.key !== 'status' || (section !== 'sellers' && !isTeam(section)));
+export function importColumns(section: Section, sellerColumns?: string[]) {
+  return columns(section, sellerColumns).filter(field => field.key !== 'status' || (section !== 'sellers' && !isTeam(section)));
 }
 
-const normalize = (heading: string) => heading.toLowerCase().replace(/[\s._-]+/g, '');
-
-export function matchColumns(section: Section, headings: string[]) {
-  const names = headings.map(normalize);
+export function matchColumns(section: Section, headings: string[], sellerColumns: string[] = []) {
+  const names = headings.map(normalizeHeading);
   const mapping = headings.map(() => '');
   for (const field of importColumns(section)) {
     for (const label of [field.label, field.key, ...(aliases[field.key] ?? [])]) {
-      const index = names.indexOf(normalize(label));
+      const index = names.indexOf(normalizeHeading(label));
       if (index >= 0 && !mapping[index]) {
         mapping[index] = field.key;
         break;
       }
+    }
+  }
+  if (section === 'sellers') {
+    const existing = new Map(customFields(sellerColumns)
+      .map(field => [normalizeHeading(field.label), field.key]));
+    const used = new Set(names.filter((_, index) => mapping[index]));
+    // A repeated heading gets its own field, including when the first copy matched a built-in field.
+    const counts = new Map<string, number>();
+    for (const [index, heading] of headings.entries()) {
+      if (mapping[index] || !customKey(heading)) continue;
+      const name = names[index];
+      let label = heading;
+      let count = counts.get(name) ?? 1;
+      while (used.has(normalizeHeading(label))) label = heading + ' (' + (++count) + ')';
+      counts.set(name, count);
+      const normalized = normalizeHeading(label);
+      mapping[index] = existing.get(normalized) ?? customKey(label);
+      used.add(normalized);
     }
   }
   return mapping;

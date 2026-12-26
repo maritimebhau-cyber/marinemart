@@ -127,6 +127,7 @@ export type Preferences = typeof defaults;
 export type AdminData = {
   revision: string;
   records: Records;
+  sellerColumns?: string[];
   settings: Preferences;
   activity: { at: string; action: string; section: Section | 'settings' }[];
   categories: { id: string; name: string; image: string; mediaType: string; services: string[] }[];
@@ -137,6 +138,7 @@ export type AdminData = {
 
 export const isTeam = (section: Section) => section === 'admins' || section === 'subadmins';
 // Keep missing names blank in the editor and exports, while making partial imports identifiable.
-export const recordName = (row: Row) => row.name || row.contact || row.email || row.phone || row.reference || row.product || 'Unnamed record';
+export const recordName = (row: Row) => row.name || row.contact || row.email || row.phone || row.reference || row.product ||
+  Object.entries(row).find(([key, value]) => key.startsWith('custom:') && value)?.[1] || 'Unnamed record';
 export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
 export const isRestricted = (url: string) => ['/admin/maritime-categories', '/admin/setting', directory.admins.url, directory.subadmins.url].includes(url);

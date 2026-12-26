@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server';
 import { defaults, type AdminData, type Records } from '../admin/model';
 import { readContent } from './maritimeContent';
 import { BlobError } from '@vercel/blob';
-import { hasHostedStorage, loadFile, loadWorkspace, saveWorkspace, useBlob, type Changes } from './adminDatabase';
+import { hasHostedStorage, loadFile, loadWorkspace, saveWorkspace, usesBlobStorage, type Changes } from './adminDatabase';
 import samples from './adminSamples.json';
 
 export const adminDir = path.join(process.env.MARINEMART_DATA_DIR || path.join(process.cwd(), '.marinemart'), 'admin');
@@ -99,7 +99,7 @@ export function publicData(store: Store, user: Actor): AdminData {
     return category ? { ...row, category: category.name } : row;
   });
   return {
-    revision, sample, user, settings, categories, backups: restricted ? [] : store.backups,
+    revision, sample, user, settings, categories, sellerColumns: store.sellerColumns, backups: restricted ? [] : store.backups,
     activity: restricted ? activity.filter(a => !['admins', 'subadmins', 'settings'].includes(a.section)) : activity,
     records: restricted ? { ...records, sellers, admins: [], subadmins: [] } : { ...records, sellers },
   };
@@ -166,7 +166,7 @@ export function actor(request: NextRequest, store: Store): Actor {
 
 export function failure(error: unknown) {
   if (error instanceof AdminError) return Response.json({ error: error.message }, { status: error.status });
-  if (error instanceof BlobError || (useBlob() && error instanceof Error && 'code' in error)) {
+  if (error instanceof BlobError || (usesBlobStorage() && error instanceof Error && 'code' in error)) {
     console.error('Private admin storage request failed', error.name);
     return Response.json({ error: 'Private storage is unavailable. Refresh to check your records before retrying.' }, { status: 503 });
   }

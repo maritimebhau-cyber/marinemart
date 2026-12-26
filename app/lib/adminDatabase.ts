@@ -6,8 +6,8 @@ import { loadBlobFile, loadBlobWorkspace, saveBlobWorkspace } from './adminBlob'
 import type { Store } from './adminStore';
 
 // Keep the admin workspace on Blob even if a database is later added for leads.
-export const useBlob = () => Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
-export const hasHostedStorage = () => useBlob() || Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL);
+export const usesBlobStorage = () => Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
+export const hasHostedStorage = () => usesBlobStorage() || Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL);
 
 export type Changes =
   | { kind: 'files'; added: Map<string, Buffer>; removed: string[] }
@@ -16,7 +16,7 @@ export type Changes =
   | { kind: 'deleteBackup'; id: string };
 
 export async function loadWorkspace(): Promise<Store | undefined> {
-  if (useBlob()) return loadBlobWorkspace();
+  if (usesBlobStorage()) return loadBlobWorkspace();
   const query = 'SELECT data FROM mm_admin_workspace WHERE id = 1';
   const pool = db();
   try {
@@ -31,7 +31,7 @@ export async function loadWorkspace(): Promise<Store | undefined> {
 }
 
 export async function loadFile(name: string, scope = 'live'): Promise<Buffer | undefined> {
-  if (useBlob()) return loadBlobFile(name, scope);
+  if (usesBlobStorage()) return loadBlobFile(name, scope);
   const result = await db().query<{ content: Buffer }>(
     'SELECT content FROM mm_admin_files WHERE scope = $1 AND name = $2', [scope, name]);
   return result.rows[0]?.content;
@@ -68,7 +68,7 @@ async function applyChanges(client: PoolClient, changes: Changes) {
 
 // The revision check and every file change commit together, even across separate function instances.
 export async function saveWorkspace(previous: string, store: Store, changes?: Changes): Promise<boolean> {
-  if (useBlob()) return saveBlobWorkspace(previous, store, changes);
+  if (usesBlobStorage()) return saveBlobWorkspace(previous, store, changes);
   const client = await db().connect();
   try {
     await client.query('BEGIN');

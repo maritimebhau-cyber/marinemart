@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Download, Eye, ListFilter, Pencil, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
 import Image from 'next/image';
 import { directory, recordName, type Section, type Row } from './model';
+import { recordFields } from './sellerColumns';
 import { useWorkspace } from './workspace';
 import { Avatar, Badge, PageTitle, Warning } from './ui';
 import RecordDialog, {type Editor} from './RecordDialog';
@@ -31,6 +32,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
   const [importing,setImporting]=useState(importOpen);
+  const table = useRef<HTMLTableElement>(null);
   const size=Number(data.settings.pageSize);
   const query=search.trim().toLowerCase();
   const isProduct=section==='products';
@@ -67,13 +69,18 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
       setSelected([]);setMessage('Status updated.');setError('');
     } catch(reason) {setError(reason instanceof Error?reason.message:'Status update failed.');}
   }
-  const displayColumns=['name',...config.columns];
+  const labels = new Map(recordFields(section, data.sellerColumns).map(field => [field.key, field.label]));
+  labels.set('status', 'Status');
+  const imported = section === 'sellers' ? data.sellerColumns ?? [] : [];
+  const detailColumns = [...new Set([...imported, ...config.columns])].filter(key => key !== 'name');
+  const displayColumns = ['name', ...detailColumns, 'status'];
+  const wide = detailColumns.length > config.columns.length;
   const activeFilters=Boolean(query||filter||category||days);
   return <div className="mm-page">
     <PageTitle title={config.title} description={config.subtitle}>
       <button className="mm-icon" aria-label="Refresh records" onClick={async()=>{await refresh();setSelected([]);}} disabled={busy}><RefreshCw size={17}/></button>
       <button className="mm-secondary" onClick={()=>setImporting(true)}><Upload size={16}/> Import</button>
-      <button className="mm-secondary" onClick={()=>downloadCsv(section,filtered)} disabled={!filtered.length}><Download size={16}/> Export CSV</button>
+      <button className="mm-secondary" onClick={()=>downloadCsv(section,filtered,data.sellerColumns)} disabled={!filtered.length}><Download size={16}/> Export CSV</button>
       <button className="mm-primary" onClick={()=>open('add')}><Plus size={17}/> Add {config.singular}</button>
     </PageTitle>
     {message && <p role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-teal-50 px-4 py-2 text-sm font-medium text-teal-800">
@@ -103,6 +110,17 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
           </select>
         </>}
         {activeFilters && <button className="flex items-center gap-1 text-sm font-medium text-teal-700" onClick={clear}><ListFilter size={15}/> Clear filters</button>}
+        {wide && <select className="mm-input ml-auto max-w-60 max-[700px]:hidden" aria-label="Jump to column" value=""
+          onChange={event => {
+            const index = displayColumns.indexOf(event.target.value);
+            const header = table.current?.tHead?.rows[0].cells[index];
+            if (index === 0) table.current?.parentElement?.scrollTo({ left: 0 });
+            else header?.scrollIntoView({ block: 'nearest', inline: 'center' });
+            header?.querySelector('button')?.focus({ preventScroll: true });
+          }}>
+          <option value="" disabled>Jump to column ({displayColumns.length})</option>
+          {displayColumns.map(key => <option key={key} value={key}>{labels.get(key)}</option>)}
+        </select>}
       </div>
       {isProduct && selected.length>0 && <div className="flex flex-wrap items-center gap-3 bg-slate-100 px-4 py-3 text-sm">
         <b>{selected.length} selected</b>
@@ -113,13 +131,13 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
         <button className="ml-auto" onClick={()=>setSelected([])}>Clear selection</button>
       </div>}
       <div className="overflow-x-auto">
-        <table className="mm-table mm-responsive">
+        <table ref={table} className={'mm-table mm-responsive' + (wide ? ' mm-wide' : '')}>
           <thead><tr>
-            {[...displayColumns,'status'].map(column=><th key={column} aria-sort={sort.key===column?sort.asc?'ascending':'descending':'none'}>
+            {displayColumns.map(column=><th key={column} aria-sort={sort.key===column?sort.asc?'ascending':'descending':'none'}>
               <div className="flex items-center gap-3">
                 {column==='name' && isProduct && <input type="checkbox" aria-label="Select all on page" checked={checked} onChange={()=>setSelected(checked?selected.filter(id=>!visible.some(r=>r.id===id)):Array.from(new Set([...selected,...visible.map(r=>r.id)])))}/>}
                 <button className="flex items-center gap-1" onClick={()=>{setSort({key:column,asc:column!==sort.key||!sort.asc});setPage(0);}}>
-                  {column==='status'?'Status':config.fields.find(f=>f.key===column)?.label}
+                  {labels.get(column)}
                   {sort.key===column && (sort.asc?<ArrowUp size={14}/>:<ArrowDown size={14}/>)}
                 </button>
               </div>
@@ -131,13 +149,14 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
                 {isProduct && <input type="checkbox" className="shrink-0" aria-label={'Select '+row.name} checked={selected.includes(row.id)} onChange={()=>setSelected(selected.includes(row.id)?selected.filter(id=>id!==row.id):[...selected,row.id])}/>}
                 {isProduct && row.image?<Image unoptimized src={'/api/admin/files/'+row.image} width={36} height={36} className="size-9 shrink-0 rounded-lg object-cover" alt=""/>:<Avatar name={row.name}/>}
                 <button onClick={()=>open('view',row)} className="min-w-0 text-left">
-                  <span className="block font-semibold text-slate-900 hover:text-teal-700">{row.name}</span>
-                  {row[config.secondary]!==row.name && <span className="block max-w-[205px] truncate text-xs text-slate-500">{row[config.secondary]}</span>}
+                  <span className="line-clamp-2 font-semibold text-slate-900 hover:text-teal-700">{row.name}</span>
+                  {!imported.includes(config.secondary) && row[config.secondary]!==row.name && <span className="block max-w-[205px] truncate text-xs text-slate-500">{row[config.secondary]}</span>}
                 </button>
               </div>
             </td>
-            {config.columns.map(key=><td key={key} data-label={config.fields.find(f=>f.key===key)?.label}>
-              {key==='phone' && row.phone?<a className="whitespace-nowrap hover:text-teal-700" href={'tel:'+row.phone}>{row.phone}</a>:row[key]||'—'}
+            {detailColumns.map(key=><td key={key} data-label={labels.get(key)}>
+              {key==='phone' && row.phone?<a className="whitespace-nowrap hover:text-teal-700" href={'tel:'+row.phone}>{row.phone}</a>:
+                wide ? <span className="line-clamp-2" title={row[key]}>{row[key]||'—'}</span> : row[key]||'—'}
             </td>)}
             <td data-label="Status">
               <div className="relative inline-block">

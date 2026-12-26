@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { Download, LoaderCircle, Pencil, Save, Trash2 } from 'lucide-react';
 import { directory, isTeam, recordName, type Row, type Section } from './model';
+import { recordFields } from './sellerColumns';
 import { Badge, Dialog, Warning } from './ui';
 import { useWorkspace } from './workspace';
 
@@ -14,6 +15,7 @@ export default function RecordDialog({ section, editor, close, change }: {
 }) {
   const { data, update, busy } = useWorkspace();
   const config = directory[section];
+  const fields = recordFields(section, data.sellerColumns);
   const { mode, ids } = editor;
   const row = data.records[section].find(item=>item.id===ids[0]);
   const [categoryName, setCategoryName] = useState(row?.category ?? '');
@@ -65,7 +67,7 @@ export default function RecordDialog({ section, editor, close, change }: {
           <h3 className="break-words text-xl font-semibold">{recordName(row)}</h3><Badge status={row.status}/>
         </div>
         <dl className="grid gap-4 sm:grid-cols-2">
-          {config.fields.filter(f=>f.key!=='name' && row[f.key]).map(f=>{
+          {fields.filter(f=>f.key!=='name' && row[f.key]).map(f=>{
             const value=row[f.key];
             return <div key={f.key} className={f.type==='textarea'?'sm:col-span-2':'min-w-0'}>
               <dt className="mb-1 text-xs font-semibold text-slate-500">{f.label}</dt>
@@ -86,7 +88,7 @@ export default function RecordDialog({ section, editor, close, change }: {
         <div className="p-5">
           {mode==='delete' ? <p className="break-words text-sm leading-6">This will permanently remove <strong>{ids.length===1?recordName(current):ids.length+' selected records'}</strong> and any attached files.</p> :
             <div className="grid gap-4 sm:grid-cols-2">
-              {config.fields.map(f=>{
+              {fields.map(f=>{
                 const value = row ? row[f.key] : initial[f.key];
                 const attributes = {name:f.key,required:f.required,defaultValue:value || ''};
                 // A number input would silently clear imported text such as "Unknown".

@@ -2,14 +2,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { utils, write } from 'xlsx';
+import { buildCsv } from '../app/admin/csv';
 import { mapRows, matchColumns, readImportFile } from '../app/admin/importFile';
-import { sections } from '../app/admin/model';
+import { recordName, sections } from '../app/admin/model';
+import { mergeSellerColumns, recordFields } from '../app/admin/sellerColumns';
 
 test('every admin section accepts extra, repeated and missing columns without importing IDs', async () => {
   const file = new File(["\ufeffID,name,Extra,Name,\r\n42,\"Bay, Inc\",note,Other,\r\n43,North\r\n44,,unused"], 'contacts.csv');
   const { headings, rows } = await readImportFile(file);
   for (const section of sections) {
-    assert.deepEqual(mapRows(rows, matchColumns(section, headings)), [{ name: 'Bay, Inc' }, { name: 'North' }]);
+    const mapped = mapRows(rows, matchColumns(section, headings));
+    assert.deepEqual(mapped, section === 'sellers' ? [
+      { name: 'Bay, Inc', 'custom:Extra': 'note', 'custom:Name (2)': 'Other' },
+      { name: 'North' }, { 'custom:Extra': 'unused' },
+    ] : [{ name: 'Bay, Inc' }, { name: 'North' }]);
   }
 });
 
@@ -21,10 +27,51 @@ test('handles nonstandard extensions, common aliases and escaped phone numbers',
   ]);
 });
 
-test('allows manual mapping for custom columns without creating blank records', async () => {
+test('creates seller columns without a template and still allows remapping or skipping', async () => {
   const { headings, rows } = await readImportFile(new File(['ID;Trading as;Zone\n1;Fleet;West'], 'data.txt'));
-  assert.deepEqual(mapRows(rows, matchColumns('sellers', headings)), []);
+  const [seller] = mapRows(rows, matchColumns('sellers', headings));
+  assert.deepEqual(seller, { 'custom:Trading as': 'Fleet', 'custom:Zone': 'West' });
+  assert.equal(recordName({ ...seller, id: '1', name: '', status: 'Pending' }), 'Fleet');
   assert.deepEqual(mapRows(rows, ['', 'name', 'state']), [{ name: 'Fleet', state: 'West' }]);
+  assert.deepEqual(mapRows(rows, ['', '', '']), []);
+});
+
+test('reuses columns on repeat uploads and keeps data under duplicate or blank headings', async () => {
+  const book = utils.book_new();
+  utils.book_append_sheet(book, utils.aoa_to_sheet([
+    ['Company', 'Home port', 'Home port', '', 'Empty field'], ['Acme', 'Kochi', 'Goa', '0045'],
+  ]));
+  const file = new File([write(book, { bookType: 'xlsx', type: 'array' })], 'sellers.xlsx');
+  const { headings, rows } = await readImportFile(file);
+  const mapping = matchColumns('sellers', headings);
+  const saved = mergeSellerColumns([], mapping);
+  assert.deepEqual(saved, ['name', 'custom:Home port', 'custom:Home port (2)', 'custom:Column 4', 'custom:Empty field']);
+  assert.deepEqual(mapRows(rows, mapping), [{
+    name: 'Acme', 'custom:Home port': 'Kochi', 'custom:Home port (2)': 'Goa', 'custom:Column 4': '0045',
+  }]);
+  const next = matchColumns('sellers', ['HOME_PORT', 'home-port', 'Business type'], saved);
+  assert.deepEqual(next, ['custom:Home port', 'custom:Home port (2)', 'businessType']);
+  assert.deepEqual(mergeSellerColumns(saved, next), [...saved, 'businessType']);
+  assert.equal(recordFields('buyers', saved).some(field => field.label === 'Home port'), false);
+});
+
+test('keeps system, password and document columns out of the seller schema', () => {
+  const blocked = ['id', 'Status', 'Password', 'categoryId', 'PAN Card', 'GSTIN certificate', '__proto__', 'constructor'];
+  assert.deepEqual(matchColumns('sellers', blocked), blocked.map(() => ''));
+  assert.deepEqual(mergeSellerColumns([], [...blocked, ...blocked.map(name => 'custom:' + name)]), []);
+});
+
+test('seller export and template preserve custom columns and escape spreadsheet formulas', async () => {
+  const saved = ['custom:=Rate', 'custom:Notes from port'];
+  const row = { id: 'a', name: 'Marine', status: 'Pending', 'custom:=Rate': '=11+1', 'custom:Notes from port': 'Dock, 4\nWest' };
+  assert.match(buildCsv('sellers', [], saved), /"'=Rate",Notes from port/);
+  assert.doesNotMatch(buildCsv('sellers', [], saved), /,Status/);
+  const csv = buildCsv('sellers', [row], saved);
+  assert.match(csv, /"'=11\+1"/);
+  const { headings, rows } = await readImportFile(new File([csv], 'sellers.csv'));
+  assert.deepEqual(mapRows(rows, matchColumns('sellers', headings, saved)), [
+    { name: 'Marine', 'custom:=Rate': '=11+1', 'custom:Notes from port': 'Dock, 4\nWest' },
+  ]);
 });
 
 test('reads the first worksheet, preserving formatted text', async () => {

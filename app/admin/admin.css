@@ -37,6 +37,15 @@
 .mm-table :is(th,td) { padding: 13px 16px; border-block: 1px solid #e8eef2; vertical-align:middle; }
 .mm-table td { color: #41596f; max-width: 310px; overflow-wrap:anywhere; }
 .mm-table tbody tr:hover { background:#f7fbfc; }
+.mm-wide th button { max-width: 260px; white-space:normal; text-align:left; overflow-wrap:anywhere; }
+@media (min-width: 701px) {
+  .mm-wide td:not(:last-child) { min-width:164px; }
+  .mm-wide :is(th,td):is(:first-child,:last-child) { position:sticky; z-index:1; }
+  .mm-wide :is(th,td):first-child { left:0; min-width:210px; box-shadow:1px 0 #e8eef2, 5px 0 6px -4px rgb(16 40 64 / 12%); }
+  .mm-wide :is(th,td):last-child { right:0; box-shadow:-1px 0 #e8eef2, -5px 0 6px -4px rgb(16 40 64 / 12%); }
+  .mm-wide td:is(:first-child,:last-child) { background:white; }
+  .mm-wide tr:hover td:is(:first-child,:last-child) { background:#f7fbfc; }
+}
 .mm-compact .mm-table td { padding-block:7px; }
 .mm-admin dialog { border:0; border-radius:16px; padding:0; width:min(620px,calc(100% - 24px)); color:inherit; max-height:90svh; margin:auto; box-shadow:0 22px 80px #061e3940; }
 .mm-admin dialog::backdrop { background: rgb(7 26 43 / 48%); }
@@ -51,6 +60,7 @@
   .mm-responsive td { display:flex; border:0; padding:5px; max-width:100%; min-width:0; }
   .mm-responsive td[data-label] { grid-column:1/-1; align-items:center; gap:12px; justify-content:space-between; text-align:right; font-size:13px; }
   .mm-responsive td[data-label]::before { content:attr(data-label); color:#64748b; white-space:nowrap; }
+  .mm-wide td[data-label]::before { white-space:normal; max-width:50%; text-align:left; }
   .mm-responsive td:first-child { grid-column:1/-1; }
   .mm-responsive td:last-child { grid-column:2; justify-content:flex-end; }
   .mm-responsive td.mm-actions {grid-column:1/-1; justify-content:flex-end; }

@@ -101,6 +101,13 @@ The import dialog accepts up to 1,000 rows per file and a maximum file size
 of 2 MB. The server saves the mapped records in private Vercel Blob or PostgreSQL. A failed validation
 or a concurrent edit leaves the previous revision intact.
 
+In **Admin → Sellers**, use the first row for headings. New headings become
+editable seller columns when the import succeeds. Under **Review columns**,
+you can skip a column or map it to an existing field. Later imports reuse
+matching headings and add new seller records. ID, status, password and
+document fields are excluded from automatic mapping. Use **Jump to column**
+on wide tables to find a field. CSV exports and templates include custom columns.
+
 1. For MarineMart on Vercel, connect a **private** Blob store to Production.
    The server uses the linked `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID`.
    Keep these server-side and use a separate store for any preview environment.

@@ -20,11 +20,11 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function Page({ params }: Props) {
   const { id } = await params;
-  const { categories } = await directory();
-  const category = categories.find(item => item.id === id);
+  const content = await directory();
+  const category = content.categories.find(item => item.id === id);
   if (!category) notFound();
   const [catalog, suppliers] = await Promise.all([readBuyerCatalog(), categorySuppliers(category)]);
   const products = catalog.products.filter(product => product.categoryId === category.id || toCategorySlug(product.category) === category.id);
-  return <CategoryPage key={id} category={category} products={products} suppliers={suppliers}
-    related={relatedCategories(category, categories)} />;
+  return <CategoryPage key={id} category={category} content={content} products={products} suppliers={suppliers}
+    related={relatedCategories(category, content.categories)} />;
 }

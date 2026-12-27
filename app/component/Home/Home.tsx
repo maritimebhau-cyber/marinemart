@@ -10,7 +10,7 @@ import styles from './Home.module.css';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import CategoryCard from './CategoryCard';
+import MaritimeCategories from './MaritimeCategories';
 import { categoryHref, type MaritimeContent } from './marineCategories';
 
 
@@ -132,7 +132,6 @@ export default function Home({ content }: { content: MaritimeContent }) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isUserScrolled, setIsUserScrolled] = useState(false);
   const [isFormFocused, setIsFormFocused] = useState(false);
-  const [categorySearch, setCategorySearch] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -224,13 +223,6 @@ export default function Home({ content }: { content: MaritimeContent }) {
       videoRef.current.pause();
     }
   }, [currentSlide]);
-
-  const normalizedCategoryQuery = categorySearch.trim().toLowerCase();
-  const filteredCategories = marineCategories.filter((category) => {
-    return !normalizedCategoryQuery ||
-      category.name.toLowerCase().includes(normalizedCategoryQuery) ||
-      category.services.some((service) => service.toLowerCase().includes(normalizedCategoryQuery));
-  });
 
   return (
     <div className="w-full min-h-screen bg-gray-100 [--columns:2] sm:[--columns:3] md:[--columns:4] lg:[--columns:6]">
@@ -372,36 +364,7 @@ export default function Home({ content }: { content: MaritimeContent }) {
         </div>
       </div>
 
-      {/* MARITIME CATEGORY SECTIONS */}
-      <div id="maritime-categories" className="scroll-mt-14 bg-slate-50 py-12 md:py-16">
-        <div className="mx-auto max-w-[1600px] px-4 md:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
-            <h2 className="min-w-0 break-words text-2xl md:text-3xl font-bold text-blue-900">
-              {content.heading}
-            </h2>
-            <input
-              type="search"
-              value={categorySearch}
-              onChange={event => setCategorySearch(event.target.value)}
-              placeholder="Search category or service"
-              aria-label="Search categories"
-              className="w-full sm:w-80 md:w-96 px-4 py-2.5 border border-gray-300 rounded-lg bg-white text-sm text-gray-800 focus:border-blue-600 focus:outline-none shadow-sm"
-            />
-          </div>
-
-          {filteredCategories.length === 0 ? (
-            <p className="text-center text-gray-500 py-12">
-              No matching maritime categories or services found.
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 gap-x-10 gap-y-11 lg:grid-cols-2">
-              {filteredCategories.map((category) => (
-                <CategoryCard key={category.id} category={category} />
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      <MaritimeCategories content={content} />
 
       <section className="bg-[#eef0f1] px-3 py-10 sm:px-8 lg:py-14">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 lg:grid-cols-2 xl:gap-16">

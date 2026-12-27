@@ -46,8 +46,9 @@ The form needs no external API to search the directory.
 
 Open [Admin → Maritime Categories](http://localhost:3000/admin/maritime-categories).
 Choose a category to edit its name, page description, services, related
-categories and media. The section heading applies to the whole homepage
-directory. Each category keeps its original address when renamed, for example
+categories and media. The homepage and every category page share the same
+searchable directory, including its section heading, cards and service links.
+Each category keeps its original address when renamed, for example
 [Ship Broking](http://localhost:3000/categories/ship-broking). The first three
 services appear over the media. All service links open the category page
 with the selected service in the filters and quote form. Switching media types

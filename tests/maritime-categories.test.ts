@@ -13,12 +13,13 @@ const pathname = '/api/admin/maritime-categories';
 
 test('private category storage publishes media and edits together and preserves the public URL', async t => {
   const previous = process.env;
-  const key = randomUUID();
-  process.env = { ...previous, VERCEL: '1', MARINEMART_ADMIN_KEY: key,
+  process.env = { ...previous, VERCEL: '1', MARINEMART_ADMIN_KEY: randomUUID(), MARINEMART_ADMIN_PASSWORD: randomUUID(),
     MARINEMART_SUBADMIN_PASSWORD: randomUUID(), BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_test_fixture',
     VERCEL_BLOB_RETRIES: '0' };
   delete process.env.BLOB_STORE_ID;
   delete process.env.VERCEL_OIDC_TOKEN;
+  delete process.env.DATABASE_URL;
+  delete process.env.POSTGRES_URL;
   t.after(() => { process.env = previous; });
 
   // Use the installed SDK against an isolated in-memory Blob service.
@@ -59,7 +60,9 @@ test('private category storage publishes media and edits together and preserves 
     return new Response(new Uint8Array(bytes), { headers: { etag: 'v' + version, 'content-length': String(bytes.length) } });
   });
 
-  const send = (body: FormData | object, auth: Record<string, string> = { 'x-admin-key': key }) => {
+  const store = await readStore();
+  const admin = { cookie: sessionName + '=' + issueSession(store, 'configured-admin') };
+  const send = (body: FormData | object, auth: Record<string, string> = admin) => {
     const headers = { origin, host: 'example.test', ...auth };
     return POST(new NextRequest(origin + pathname, body instanceof FormData
       ? { method: 'POST', body, headers }
@@ -77,11 +80,14 @@ test('private category storage publishes media and edits together and preserves 
     return send(form);
   };
 
-  const cookie = sessionName + '=' + issueSession(await readStore(), 'configured-subadmin');
+  const cookie = sessionName + '=' + issueSession(store, 'configured-subadmin');
   assert.equal((await send({ action: 'prepare-upload' }, { cookie })).status, 403);
   assert.equal((await upload(edit.revision, Buffer.from('not a valid image'))).status, 400);
-  assert.equal((await upload(edit.revision)).status, 200);
+  const response = await upload(edit.revision);
+  assert.equal(response.status, 200);
   const saved = await readContent();
+  assert.deepEqual(await response.json(), saved);
+  assert.deepEqual(saved.categories.map(item => item.id), initial.categories.map(item => item.id));
   const updated = saved.categories.find(item => item.id === category.id)!;
   assert.equal(saved.heading, edit.heading);
   assert.equal(updated.name, edit.name);
@@ -97,7 +103,8 @@ test('private category storage publishes media and edits together and preserves 
   assert.equal((await upload(edit.revision)).status, 409);
   conflict = true;
   assert.equal((await upload(saved.revision)).status, 409);
-  assert.equal(disk.size, 2);
+  const directoryFiles = () => [...disk.keys()].filter(path => path.startsWith('maritime/'));
+  assert.equal(directoryFiles().length, 2);
   conflict = false;
 
   const prepare = await send({ action: 'prepare-upload' });
@@ -107,7 +114,7 @@ test('private category storage publishes media and edits together and preserves 
   const large = Buffer.concat([png, Buffer.alloc(5 * 1024 * 1024)]);
   disk.set(token.pathname, large);
   assert.equal((await send({ action: 'publish-upload', id: token.id, edit: { ...edit, revision: saved.revision } })).status, 200);
-  assert.equal(disk.size, 2);
+  assert.equal(directoryFiles().length, 2);
   assert.equal((await media(new Request(origin + updated.image), { params })).status, 404);
   const fresh = (await readContent()).categories.find(item => item.id === category.id)!;
   assert.deepEqual(disk.get('maritime/media/' + fresh.image.split('/').pop()), large);

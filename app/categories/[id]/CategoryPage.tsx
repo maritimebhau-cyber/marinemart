@@ -8,13 +8,15 @@ import {
   ArrowRight, BadgeCheck, Check, ChevronRight, Filter, Inbox, MapPin, Play, X,
 } from 'lucide-react';
 import RequirementForm from '../../component/Home/RequirementForm';
-import { categoryHref, type EditableCategory } from '../../component/Home/marineCategories';
+import MaritimeCategories from '../../component/Home/MaritimeCategories';
+import { categoryHref, type EditableCategory, type MaritimeContent } from '../../component/Home/marineCategories';
 import type { BuyerCatalog } from '../../lib/buyerCatalog';
 import type { PublicSupplier } from '../../lib/categoryDirectory';
 
 type CategoryProduct = BuyerCatalog['products'][number];
 type Props = {
   category: EditableCategory;
+  content: MaritimeContent;
   products: CategoryProduct[];
   related: { id: string; name: string }[];
   suppliers: PublicSupplier[];
@@ -90,7 +92,7 @@ function ProductCard({ product }: { product: CategoryProduct }) {
   );
 }
 
-export default function CategoryPage({ category, products, related, suppliers }: Props) {
+export default function CategoryPage({ category, content, products, related, suppliers }: Props) {
   const router = useRouter();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const params = useSearchParams();
@@ -189,7 +191,7 @@ export default function CategoryPage({ category, products, related, suppliers }:
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 pt-5 text-xs text-blue-100 sm:text-sm">
             <Link href="/" className="hover:underline">Home</Link>
             <ChevronRight size={14} />
-            <Link href="/#maritime-categories" className="hover:underline">Marine Services</Link>
+            <a href="#maritime-categories" className="hover:underline">{content.heading}</a>
             <ChevronRight size={14} />
             <span className="font-medium text-white" aria-current="page">{category.name}</span>
           </nav>
@@ -316,10 +318,13 @@ export default function CategoryPage({ category, products, related, suppliers }:
           </section>
         )}
       </div>
-      <footer className="mt-12 bg-indigo-950 py-5 text-sm text-indigo-100">
+      <div className="mt-12">
+        <MaritimeCategories content={content} />
+      </div>
+      <footer className="bg-indigo-950 py-5 text-sm text-indigo-100">
         <div className={`${container} flex flex-wrap justify-between gap-3`}>
           <span>© {new Date().getFullYear()} MarineMart. All rights reserved.</span>
-          <Link href="/#maritime-categories" className="hover:underline">All maritime categories</Link>
+          <a href="#maritime-categories" className="hover:underline">All maritime categories</a>
         </div>
       </footer>
     </div>

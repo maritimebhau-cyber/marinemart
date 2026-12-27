@@ -147,10 +147,12 @@ export default function RecordDialog({ section, editor, close, change }: {
               <datalist id="category-options">{categories.map(category=><option key={category} value={category}/>)}</datalist>
               <datalist id="service-options">{Array.from(new Set(data.records.products.map(item=>item.subCategory))).map(value=><option key={value} value={value}/>)}</datalist>
               <label className="mm-field">Status
-                <select name="status" defaultValue={row?.status||config.statuses[0]}>{config.statuses.map(status=><option key={status}>{status}</option>)}</select>
+                <select name="status" defaultValue={row?.status || (section === 'products' ? 'Active' : config.statuses[0])}>
+                  {config.statuses.map(status=><option key={status}>{status}</option>)}
+                </select>
               </label>
               {section === 'products' && <p className="self-end pb-2 text-xs leading-5 text-slate-500">
-                Active products appear on their maritime category page. Pending and inactive products stay hidden.
+                New products default to Active and appear on their maritime category page. Pending and inactive products stay hidden.
               </p>}
               {isTeam(section) && <>
                 <label className="mm-field">{row?'New password':'Password'}<input name="password" type="password" autoComplete="new-password" minLength={settings.minPassword} maxLength={72} /></label>

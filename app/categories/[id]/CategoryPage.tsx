@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  ArrowRight, BadgeCheck, Check, ChevronRight, Filter, Inbox, MapPin, Play, X,
+  ArrowRight, BadgeCheck, Check, ChevronRight, Filter, MapPin, Play, X,
 } from 'lucide-react';
 import RequirementForm from '../../component/Home/RequirementForm';
 import MaritimeCategories from '../../component/Home/MaritimeCategories';
@@ -267,35 +267,35 @@ export default function CategoryPage({ category, content, products, related, sup
             </div>
             <div id="category-filters" className={filtersOpen ? '' : 'hidden lg:block'}>{filters}</div>
           </aside>
-          <section className="min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-              <h2 className="text-xl font-bold">Suppliers for {category.name} <span className="text-sm font-normal text-slate-500" role="status">({results.length})</span></h2>
-              <label className="flex items-center gap-1 text-sm text-slate-600">
-                Sort by
-                <select value={sort} onChange={event => changeFilter('sort', event.target.value)}
-                  className="rounded-md bg-white py-1 font-medium text-slate-900">
-                  <option value="relevance">Relevance</option>
-                  <option value="name">Name A–Z</option>
-                  <option value="established">Oldest first</option>
-                </select>
-              </label>
-            </div>
-            {results.length > 0 ? (
-              <div className="divide-y divide-slate-200">
-                {results.map(supplier => <SupplierRow key={supplier.id} supplier={supplier} />)}
-              </div>
-            ) : (
-              <div className="grid justify-items-center px-3 py-14 text-center">
-                <Inbox className="mb-3 text-slate-400" size={32} />
-                <h3 className="text-lg font-semibold">{suppliers.length ? 'No suppliers match your filters.' : 'Nothing available.'}</h3>
-                {suppliers.length ? (
-                  <button onClick={clear} className="mt-2 text-sm font-semibold text-teal-700 hover:underline">Clear filters</button>
+          <div className="min-w-0">
+            <MaritimeCategories content={content} currentCategoryId={category.id} />
+            {suppliers.length > 0 && (
+              <section className="mt-7 border-t border-slate-200 pt-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                  <h2 className="text-xl font-bold">Suppliers for {category.name} <span className="text-sm font-normal text-slate-500" role="status">({results.length})</span></h2>
+                  <label className="flex items-center gap-1 text-sm text-slate-600">
+                    Sort by
+                    <select value={sort} onChange={event => changeFilter('sort', event.target.value)}
+                      className="rounded-md bg-white py-1 font-medium text-slate-900">
+                      <option value="relevance">Relevance</option>
+                      <option value="name">Name A–Z</option>
+                      <option value="established">Oldest first</option>
+                    </select>
+                  </label>
+                </div>
+                {results.length > 0 ? (
+                  <div className="divide-y divide-slate-200">
+                    {results.map(supplier => <SupplierRow key={supplier.id} supplier={supplier} />)}
+                  </div>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-600">No suppliers are listed in this category yet.</p>
+                  <div className="py-6 text-center">
+                    <h3 className="text-lg font-semibold">No suppliers match your filters.</h3>
+                    <button onClick={clear} className="mt-2 text-sm font-semibold text-teal-700 hover:underline">Clear filters</button>
+                  </div>
                 )}
-              </div>
+              </section>
             )}
-          </section>
+          </div>
         </div>
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-teal-50 px-6 py-6 sm:px-9">
           <div>
@@ -318,10 +318,7 @@ export default function CategoryPage({ category, content, products, related, sup
           </section>
         )}
       </div>
-      <div className="mt-12">
-        <MaritimeCategories content={content} />
-      </div>
-      <footer className="bg-indigo-950 py-5 text-sm text-indigo-100">
+      <footer className="mt-12 bg-indigo-950 py-5 text-sm text-indigo-100">
         <div className={`${container} flex flex-wrap justify-between gap-3`}>
           <span>© {new Date().getFullYear()} MarineMart. All rights reserved.</span>
           <a href="#maritime-categories" className="hover:underline">All maritime categories</a>

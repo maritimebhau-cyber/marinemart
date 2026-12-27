@@ -48,6 +48,8 @@ Open [Admin → Maritime Categories](http://localhost:3000/admin/maritime-catego
 Choose a category to edit its name, page description, services, related
 categories and media. The homepage and every category page share the same
 searchable directory, including its section heading, cards and service links.
+Beside the service filters, the directory opens on the current category.
+Use search or the arrows to browse the other cards. Supplier listings follow the card.
 Each category keeps its original address when renamed, for example
 [Ship Broking](http://localhost:3000/categories/ship-broking). The first three
 services appear over the media. All service links open the category page

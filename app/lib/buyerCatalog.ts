@@ -13,7 +13,7 @@ export async function readBuyerCatalog() {
   const products = (await publicListings('products'))
     .map(row => {
       const label = normalize(row.category);
-      let category = byName.get(label) ?? byId.get(toCategorySlug(label));
+      let category = (row.categoryId && byId.get(row.categoryId)) ?? byName.get(label) ?? byId.get(toCategorySlug(label));
       if (!category) {
         // Admins can also enter a category outside the homepage directory.
         category = { id: 'product:' + label, name: row.category, services: [], image: '', mediaType: 'image' };

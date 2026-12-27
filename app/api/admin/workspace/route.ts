@@ -72,7 +72,11 @@ function validate(section: Section, fields: Record<string, string>, categories: 
   if (importing && !info.fields.some(field => row[field.key]) && !custom.some(key => row[key])) {
     throw new AdminError('Match at least one column with data.');
   }
-  if (section === 'sellers') row.categoryId = categories.get(row.category.toLowerCase()) || toCategorySlug(row.category);
+  if (section === 'sellers' || section === 'products') {
+    row.categoryId = old?.category === row.category && old.categoryId
+      ? old.categoryId
+      : categories.get(row.category.toLowerCase()) || toCategorySlug(row.category);
+  }
   if (!importing && section === 'leads' && !row.phone && !row.email) throw new AdminError('Enter a phone number or email address.');
   if (section === 'orders' && row.amount && !/^\d{1,10}(\.\d{1,2})?$/.test(row.amount)) throw new AdminError('Enter an amount such as 125.50.');
   return row;
@@ -87,7 +91,8 @@ async function appendImport(store: Store, section: Section, rows: Record<string,
   const mapped = mergeColumns(section, existing, (columns ?? rows.flatMap(Object.keys)).map(canonical));
   if (property) store[property] = mapped;
   const custom = mapped.filter(isCustomKey);
-  const categories = new Map(section === 'sellers' ? (await readContent()).categories.map(c => [c.name.toLowerCase(), c.id]) : []);
+  const categories = new Map(section === 'sellers' || section === 'products'
+    ? (await readContent()).categories.map(c => [c.name.toLowerCase(), c.id]) : []);
   const emails = new Set([...store.records.admins, ...store.records.subadmins].map(r => r.email.toLowerCase()));
   const references = new Set(store.records.orders.map(r => r.reference));
   const imported = rows.map((entry, index) => {
@@ -228,7 +233,8 @@ export async function POST(request: NextRequest) {
         throw new AdminError('You cannot remove your own access.');
       }
       let description: string;
-      const categories = new Map(section === 'sellers' ? (await readContent()).categories.map(c => [c.name.toLowerCase(), c.id]) : []);
+      const categories = new Map(section === 'sellers' || section === 'products'
+        ? (await readContent()).categories.map(c => [c.name.toLowerCase(), c.id]) : []);
       if (op === 'save') {
         const custom = savedColumns(store, section).filter(isCustomKey);
         const row = validate(section, fields, categories, { old: first, custom });

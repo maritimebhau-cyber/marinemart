@@ -75,7 +75,7 @@ export default function Settings() {
         <section className="mm-card p-5 sm:p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold"><ShieldCheck size={20} className="text-teal-700"/> Access and security</h2>
           <p className="my-4 rounded-lg bg-slate-50 p-4 text-sm leading-6 text-slate-600">
-            {data.user.local?'This local server allows admin access without a password. Set MARINEMART_ADMIN_KEY to require sign-in.':'Active staff sign in with their email and password. The owner signs in as admin with the server key.'}
+            {data.user.local?'This local server allows access without a password. Configure the server key and account passwords to require sign-in.':'The owner signs in as superadmin. Admin and Sub Admin use their own usernames and passwords. Staff accounts use an email address and password.'}
           </p>
           <label className="mm-field mb-4">Session length in minutes
             <input type="number" required min={5} max={1440} value={draft.sessionMinutes||''} onChange={e=>change({sessionMinutes:Number(e.target.value)})}/>

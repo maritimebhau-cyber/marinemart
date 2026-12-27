@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { directory, isTeam, sections, type Field, type Row, type Section } from '../../../admin/model';
+import { directory, hasFullAccess, isTeam, sections, type Field, type Row, type Section } from '../../../admin/model';
 import { columnProperty, isCustomKey, mergeColumns, normalizeHeading, savedColumns } from '../../../admin/recordColumns';
 import { actor, AdminError, failure, publicData, readStore, requireOrigin, writeStore, type Store } from '../../../lib/adminStore';
 import { manageBackup, readBackup } from '../../../lib/adminBackup';
@@ -66,7 +66,7 @@ function validate(section: Section, fields: Record<string, string>, categories: 
   return row;
 }
 
-function appendImport(store: Store, section: Section, rows: Record<string, string>[], columns?: string[]) {
+async function appendImport(store: Store, section: Section, rows: Record<string, string>[], columns?: string[]) {
   const property = columnProperty(section);
   const existing = savedColumns(store, section);
   // A concurrent upload may already have created these columns with different capitalization.
@@ -75,7 +75,7 @@ function appendImport(store: Store, section: Section, rows: Record<string, strin
   const mapped = mergeColumns(section, existing, (columns ?? rows.flatMap(Object.keys)).map(canonical));
   if (property) store[property] = mapped;
   const custom = mapped.filter(isCustomKey);
-  const categories = new Map(section === 'sellers' ? readContent().categories.map(c => [c.name.toLowerCase(), c.id]) : []);
+  const categories = new Map(section === 'sellers' ? (await readContent()).categories.map(c => [c.name.toLowerCase(), c.id]) : []);
   const emails = new Set([...store.records.admins, ...store.records.subadmins].map(r => r.email.toLowerCase()));
   const references = new Set(store.records.orders.map(r => r.reference));
   const imported = rows.map((entry, index) => {
@@ -125,12 +125,12 @@ export async function GET(request: NextRequest) {
     const user = actor(request, store);
     const backup = request.nextUrl.searchParams.get('backup');
     if (backup) {
-      if (user.role !== 'admin') throw new AdminError('Administrator access required.', 403);
+      if (!hasFullAccess(user.role)) throw new AdminError('Administrator access required.', 403);
       return Response.json(await readBackup(store, backup), { headers: {
         'Cache-Control': 'private, no-store', 'Content-Disposition': 'attachment; filename="marketplace.json"',
       } });
     }
-    return Response.json(publicData(store, user), { headers: { 'Cache-Control': 'private, no-store' } });
+    return Response.json(await publicData(store, user), { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) { return failure(error); }
 }
 
@@ -148,7 +148,7 @@ export async function POST(request: NextRequest) {
     const { revision, op, section, ids, fields, rows, columns, preferences, password } = parsed.data;
     const canAppend = op === 'import' && section && columnProperty(section) && rows && !ids.length;
     if (!canAppend && revision !== store.revision) throw new AdminError('Another update was saved. Reload before editing again.', 409);
-    if (user.role !== 'admin' && (op === 'settings' || (section && isTeam(section)))) {
+    if (!hasFullAccess(user.role) && (op === 'settings' || (section && isTeam(section)))) {
       throw new AdminError('Administrator access required.', 403);
     }
     if (op === 'import' && section && rows && !ids.length) {
@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
       const key = createHash('sha256').update(JSON.stringify([user.id, revision, section, columns, rows])).digest('hex');
       for (let attempt = 0; ; attempt++) {
         if (canAppend && store.recentImports?.includes(key)) break;
-        appendImport(store, section, rows, columns);
+        await appendImport(store, section, rows, columns);
         if (canAppend) store.recentImports = [key, ...(store.recentImports ?? [])].slice(0, 50);
         try {
           await writeStore(store, section, `Imported ${rows.length} ${directory[section].title}`);
@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
         }
       }
     } else if (op === 'backup' || op === 'restore' || op === 'deleteBackup') {
-      if (user.role !== 'admin') throw new AdminError('Administrator access required.', 403);
+      if (!hasFullAccess(user.role)) throw new AdminError('Administrator access required.', 403);
       await manageBackup(store, op, ids[0]);
     } else if (op === 'settings' && preferences) {
       store.settings = preferences;
@@ -185,7 +185,7 @@ export async function POST(request: NextRequest) {
         throw new AdminError('You cannot remove your own access.');
       }
       let description: string;
-      const categories = new Map(section === 'sellers' ? readContent().categories.map(c => [c.name.toLowerCase(), c.id]) : []);
+      const categories = new Map(section === 'sellers' ? (await readContent()).categories.map(c => [c.name.toLowerCase(), c.id]) : []);
       if (op === 'save') {
         const custom = savedColumns(store, section).filter(isCustomKey);
         const row = validate(section, fields, categories, { old: first, custom });
@@ -229,6 +229,6 @@ export async function POST(request: NextRequest) {
       }
       await writeStore(store, section, description, { kind: 'files', added, removed });
     } else throw new AdminError('Select a section.');
-    return Response.json(publicData(store, user));
+    return Response.json(await publicData(store, user));
   } catch (error) { return failure(error); }
 }

@@ -52,6 +52,9 @@ directory. Each category keeps its original address when renamed, for example
 services appear over the media. All service links open the category page
 with the selected service in the filters and quote form. Switching media types
 keeps the last saved image and video for that category.
+After a successful save the editor opens [Maritime Categories & Services](http://localhost:3000/#maritime-categories).
+The public directory and category detail pages read the same saved revision.
+Failed saves leave the draft open.
 
 In [Admin → Sellers](http://localhost:3000/admin/manageseller), choose the
 category and select the services a company offers. Active sellers appear on
@@ -65,18 +68,21 @@ There is no duration limit. Use a video codec supported by the intended browsers
 
 ### Server configuration
 
-- Set `MARINEMART_ADMIN_KEY` to a long random secret on the server. The owner
-  signs in with username `admin` and this password. Keep the key private. It is
-  also used to sign admin sessions and authorize category media changes.
-  Without a key, only localhost origins in development can save. Keep a
-  keyless development server bound to the loopback interface.
-- Set `MARINEMART_SUBADMIN_PASSWORD` to configure the restricted sub-admin
-  sign-in with username `subadmin`. Sub-admin access cannot manage staff,
-  workspace settings, backups or category media.
-- Run the app on one Node server with persistent writable storage. Set
-  `MARINEMART_DATA_DIR` to the absolute path of that storage or use the default
-  `.marinemart` directory in the project root. Back up `categories.json` and
-  `media/` together. Files on temporary hosting storage disappear on redeploy.
+- Set `MARINEMART_ADMIN_KEY` to a private random secret for signing sessions
+  and authorizing category media changes. Keep it separate from the
+  [account passwords](#admin-sign-in). Changing this key signs everyone out.
+- With local file storage and no configured key or passwords, localhost
+  development allows owner access without signing in. Keep such a server
+  bound to the loopback interface.
+- On Vercel, connect the same private Blob store as the admin workspace
+  and set `BLOB_READ_WRITE_TOKEN` on the server. Edits use
+  `maritime/categories.json` and `maritime/media/`. For files over 4 MiB,
+  the editor requests a short-lived upload token. The server checks the
+  staged file type before publishing it. Unused staging uploads expire
+  after a day. PostgreSQL alone does not provide category storage on Vercel.
+- Without Blob, a self-hosted Node server uses `MARINEMART_DATA_DIR`
+  (default `.marinemart`). Back up `categories.json` and `media/` together.
+  Switching to Blob does not migrate local files.
 - For deployment, use HTTPS and allow the upload size and timeout you need
   at the reverse proxy. Preserve the public Host header for same-origin saves.
 
@@ -131,23 +137,34 @@ Without hosted storage, local development can use `.marinemart/admin`. Vercel
 requires persistent storage and will refuse to use local files for admin records.
 To migrate a file workspace to PostgreSQL, pause edits and run `node scripts/migrate-admin.mjs`
 with the destination database configured. It leaves local files intact and
-refuses to replace an existing database workspace. Category media and DealHub
-have separate storage requirements.
+refuses to replace an existing database workspace. DealHub uses separate storage.
 
-To run the import and persistence tests, set `ADMIN_TEST_DATABASE_URL` to a
-local PostgreSQL database and run `npx tsx --test tests/admin-import.test.ts tests/admin-storage.test.ts tests/admin-blob.test.ts`.
+To run the sign-in, import and persistence tests, set `ADMIN_TEST_DATABASE_URL` to a
+local PostgreSQL database and run `npx tsx --test tests/admin-session.test.ts tests/admin-import.test.ts tests/admin-storage.test.ts tests/admin-blob.test.ts tests/maritime-categories.test.ts`.
 The persistence test creates and removes its own schema.
 
 ### Admin sign-in
 
-Git ignores `.env.local`, so a Git deployment does not include your local
-admin password. All admin accounts require `MARINEMART_ADMIN_KEY` for sessions.
+Set a separate `MARINEMART_ADMIN_KEY` and the account passwords below in
+`.env.local` for development. Restart the server after editing the file.
 
-1. Open the Vercel project and go to **Settings → Environment Variables**.
-2. Add `MARINEMART_ADMIN_KEY` as a secret for **Production**. Enter only the
-   password value. Never prefix the name with `NEXT_PUBLIC_`.
-3. In **Deployments**, redeploy the current production deployment. Open
-   `/admin` on the production domain and sign in as `admin` with that password.
+| Account | Username | Password variable | Sign-in page |
+| --- | --- | --- | --- |
+| Super Admin (owner) | `superadmin` | `MARINEMART_SUPERADMIN_PASSWORD` | [Admin](http://localhost:3000/admin) |
+| Admin | `admin` | `MARINEMART_ADMIN_PASSWORD` | [Admin](http://localhost:3000/admin) |
+| Sub Admin | `subadmin` | `MARINEMART_SUBADMIN_PASSWORD` | [Sub Admin](http://localhost:3000/subadmin/login) |
+
+Super Admin and Admin have full workspace access. Sub Admin can manage buyers,
+sellers, products, orders and leads. Staff with individual accounts use
+**Staff sign-in** on the admin page with their email and password. Changing
+an account password invalidates its sessions. Removing a password disables
+that username.
+
+Git ignores `.env.local`. For Vercel, add the key and passwords as separate
+**Production** secrets in **Settings → Environment Variables** and redeploy.
+Never prefix these names with `NEXT_PUBLIC_`. When upgrading from the old
+owner login, rotate the key previously used as a password and configure
+the new password variables before deploying.
 
 For a preview URL, configure a separate **Preview** secret and redeploy that
 preview. See [Vercel's environment variable guide](https://vercel.com/docs/environment-variables/managing-environment-variables).

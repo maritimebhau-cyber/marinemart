@@ -132,11 +132,12 @@ export type AdminData = {
   settings: Preferences;
   activity: { at: string; action: string; section: Section | 'settings' }[];
   categories: { id: string; name: string; image: string; mediaType: string; services: string[] }[];
-  user: { id: string; name: string; role: 'admin' | 'subadmin'; local: boolean };
+  user: { id: string; name: string; role: 'superadmin' | 'admin' | 'subadmin'; local: boolean };
   sample: boolean;
   backups: { id: string; at: string; size: number }[];
 };
 
+export const hasFullAccess = (role: AdminData['user']['role']) => role === 'superadmin' || role === 'admin';
 export const isTeam = (section: Section) => section === 'admins' || section === 'subadmins';
 // Keep missing names blank in the editor and exports, while making partial imports identifiable.
 export const recordName = (row: Row) => row.name || row.contact || row.email || row.phone || row.reference || row.product ||

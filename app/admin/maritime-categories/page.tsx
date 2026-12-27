@@ -1,12 +1,14 @@
 import { readContent } from '../../lib/maritimeContent';
+import { usesBlobStorage } from '../../lib/privateBlob';
 import CategoryEditor from './CategoryEditor';
 
 export const dynamic = 'force-dynamic';
 
-export default function MaritimeCategoriesPage() {
+export default async function MaritimeCategoriesPage() {
   return (
     <CategoryEditor
-      initialContent={readContent()}
+      initialContent={await readContent()}
+      useBlob={usesBlobStorage()}
     />
   );
 }

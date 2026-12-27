@@ -1,9 +1,9 @@
-import { BlobError, BlobPreconditionFailedError, del, get, head, put } from '@vercel/blob';
+import { BlobError, put } from '@vercel/blob';
+import { blobConflict, cleanupBlobs, privateOptions, publishJson, readPrivateBlob } from './privateBlob';
 import type { Changes } from './adminDatabase';
 import type { Store } from './adminStore';
 
 const workspacePath = 'admin/workspace.json';
-const options = { access: 'private', addRandomSuffix: false } as const;
 const filePath = (name: string) => 'admin/files/' + name;
 const backupPath = (id: string) => 'admin/backups/' + id + '.json';
 
@@ -23,15 +23,8 @@ function references(store: Store, backupFiles: BackupFiles) {
   return new Set([...names.filter(Boolean).map(filePath), ...Object.keys(backupFiles).map(backupPath)]);
 }
 
-async function read(path: string) {
-  const result = await get(path, { access: 'private', useCache: false });
-  if (!result) return;
-  if (result.statusCode !== 200) throw new BlobError('Unexpected storage response.');
-  return { body: new Response(result.stream), etag: result.blob.etag };
-}
-
 export async function loadBlobWorkspace() {
-  const result = await read(workspacePath);
+  const result = await readPrivateBlob(workspacePath);
   if (!result) return;
   const { store, backupFiles }: Workspace = await result.body.json();
   if (!result.etag || !store?.revision || !backupFiles) throw new BlobError('Incomplete workspace.');
@@ -40,30 +33,8 @@ export async function loadBlobWorkspace() {
 }
 
 export async function loadBlobFile(name: string, scope: string) {
-  const result = await read(scope === 'live' ? filePath(name) : backupPath(scope));
+  const result = await readPrivateBlob(scope === 'live' ? filePath(name) : backupPath(scope));
   if (result) return Buffer.from(await result.body.arrayBuffer());
-}
-
-async function cleanup(paths: string[]) {
-  if (!paths.length) return;
-  try { await del(paths); }
-  catch { console.error('Could not remove unused private admin files.'); }
-}
-
-async function publishWorkspace(body: string, version?: Version) {
-  const json = { ...options, contentType: 'application/json' };
-  if (!version) return put(workspacePath, body, { ...json, allowOverwrite: false });
-  try {
-    return await put(workspacePath, body, { ...json, ifMatch: version.etag });
-  } catch (error) {
-    if (!(error instanceof BlobPreconditionFailedError)) throw error;
-    // get() exposes the HTTP ETag, which can be quoted differently from the write API's tag.
-    // Only retry with the metadata spelling of the same tag, never with a newer version.
-    const { etag } = await head(workspacePath);
-    const unquote = (tag: string) => tag.replace(/^(?:W\/)?"([^"]+)"$/, '$1');
-    if (!etag || etag === version.etag || unquote(etag) !== unquote(version.etag)) throw error;
-    return put(workspacePath, body, { ...json, ifMatch: etag });
-  }
 }
 
 export async function saveBlobWorkspace(previous: string, store: Store, changes?: Changes) {
@@ -75,30 +46,29 @@ export async function saveBlobWorkspace(previous: string, store: Store, changes?
     if (changes?.kind === 'files') {
       for (const [name, content] of changes.added) {
         const path = filePath(name);
-        await put(path, content, options);
+        await put(path, content, privateOptions);
         staged.push(path);
       }
     } else if (changes?.kind === 'backup') {
       const path = backupPath(changes.id);
-      await put(path, changes.snapshot, options);
+      await put(path, changes.snapshot, privateOptions);
       staged.push(path);
       backupFiles[changes.id] = changes.files;
     } else if (changes?.kind === 'deleteBackup') {
       delete backupFiles[changes.id];
     }
   } catch (error) {
-    await cleanup(staged);
+    await cleanupBlobs(staged);
     throw error;
   }
 
   // This single conditional write publishes the complete import. The first
   // write is create-only. Later writes require the exact version we loaded.
   try {
-    await publishWorkspace(JSON.stringify({ store, backupFiles }), version);
+    await publishJson(workspacePath, JSON.stringify({ store, backupFiles }), version?.etag);
   } catch (error) {
-    if (error instanceof BlobPreconditionFailedError ||
-        (!version && error instanceof BlobError && /already exists/i.test(error.message))) {
-      await cleanup(staged);
+    if (blobConflict(error, !version)) {
+      await cleanupBlobs(staged);
       return false;
     }
     // An interrupted response can follow a successful write. Keep its files.
@@ -106,7 +76,7 @@ export async function saveBlobWorkspace(previous: string, store: Store, changes?
   }
   if (version && changes) {
     const retained = references(store, backupFiles);
-    await cleanup([...version.paths].filter(path => !retained.has(path)));
+    await cleanupBlobs([...version.paths].filter(path => !retained.has(path)));
   }
   return true;
 }

@@ -2,7 +2,7 @@ import { randomUUID, createHash, createHmac, timingSafeEqual } from 'node:crypto
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
-import { defaults, type AdminData, type Records } from '../admin/model';
+import { defaults, hasFullAccess, type AdminData, type Records } from '../admin/model';
 import { readContent } from './maritimeContent';
 import { BlobError } from '@vercel/blob';
 import { hasHostedStorage, loadFile, loadWorkspace, saveWorkspace, usesBlobStorage, type Changes } from './adminDatabase';
@@ -93,10 +93,10 @@ export async function writeStore(store: Store, section: Store['activity'][number
   }
 }
 
-export function publicData(store: Store, user: Actor): AdminData {
+export async function publicData(store: Store, user: Actor): Promise<AdminData> {
   const { revision, sample, settings, activity, records } = store;
-  const restricted = user.role !== 'admin';
-  const categories = readContent().categories.map(({ id, name, image, mediaType, services }) => ({ id, name, image, mediaType, services }));
+  const restricted = !hasFullAccess(user.role);
+  const categories = (await readContent()).categories.map(({ id, name, image, mediaType, services }) => ({ id, name, image, mediaType, services }));
   const sellers = records.sellers.map(row => {
     const category = categories.find(item => item.id === row.categoryId);
     return category ? { ...row, category: category.name } : row;
@@ -116,8 +116,22 @@ export function requireOrigin(request: NextRequest) {
   }
 }
 
+const owner = { id: 'owner', name: 'Super Admin', role: 'superadmin' } as const;
+const configuredAccounts = [
+  { user: owner, passwordEnv: 'MARINEMART_SUPERADMIN_PASSWORD' },
+  { user: { id: 'configured-admin', name: 'Admin', role: 'admin' }, passwordEnv: 'MARINEMART_ADMIN_PASSWORD' },
+  { user: { id: 'configured-subadmin', name: 'Sub Admin', role: 'subadmin' }, passwordEnv: 'MARINEMART_SUBADMIN_PASSWORD' },
+] as const;
+
+export function configuredLogin(username: string, password: string) {
+  const account = configuredAccounts.find(({ user }) => user.role === username);
+  const expected = account && process.env[account.passwordEnv];
+  return expected && equalSecrets(password, expected) ? account.user.id : undefined;
+}
+
 export function localAccess(request: NextRequest) {
   return process.env.NODE_ENV === 'development' && !hasHostedStorage() && !process.env.MARINEMART_ADMIN_KEY &&
+    !configuredAccounts.some(account => process.env[account.passwordEnv]) &&
     /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(request.headers.get('host') || '');
 }
 
@@ -137,9 +151,9 @@ export function requireAdminKey() {
 
 function sign(store: Store, id: string, issued: string) {
   const key = requireAdminKey();
-  const password = id === 'configured-subadmin'
-    ? process.env.MARINEMART_SUBADMIN_PASSWORD || ''
-    : store.passwords[id] || '';
+  const account = configuredAccounts.find(({ user }) => user.id === id);
+  const password = account ? process.env[account.passwordEnv] : store.passwords[id];
+  if (!password) throw new AdminError('Sign in to open the admin panel.', 401);
   return createHmac('sha256', key).update(JSON.stringify([id, issued, password])).digest('hex');
 }
 
@@ -149,15 +163,12 @@ export function issueSession(store: Store, id: string) {
 }
 
 export function actor(request: NextRequest, store: Store): Actor {
-  const owner = { id: 'owner', name: 'Super Admin', role: 'admin' as const };
   if (localAccess(request)) return { ...owner, local: true };
   const [id, issued, signature] = request.cookies.get(sessionName)?.value.split('.') || [];
   if (id && issued && signature && Date.now() - Number(issued) < store.settings.sessionMinutes * 60000 &&
       equalSecrets(signature, sign(store, id, issued))) {
-    if (id === 'owner') return { ...owner, local: false };
-    if (id === 'configured-subadmin' && process.env.MARINEMART_SUBADMIN_PASSWORD) {
-      return { id, name: 'Sub Admin', role: 'subadmin', local: false };
-    }
+    const account = configuredAccounts.find(({ user }) => user.id === id);
+    if (account) return { ...account.user, local: false };
     for (const group of ['admins', 'subadmins'] as const) {
       const user = store.records[group].find(row => row.id === id && row.status === 'Active');
       if (user && store.passwords[id]) {

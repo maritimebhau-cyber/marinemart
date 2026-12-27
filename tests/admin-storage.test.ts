@@ -27,6 +27,7 @@ test('PostgreSQL workspace saves, attachments, backups and concurrent edits', { 
   delete process.env.BLOB_READ_WRITE_TOKEN;
   process.env.VERCEL = '1';
   process.env.MARINEMART_ADMIN_KEY = randomUUID();
+  process.env.MARINEMART_SUPERADMIN_PASSWORD = randomUUID();
   process.env.MARINEMART_SUBADMIN_PASSWORD = randomUUID();
   try {
     assert.equal((await db().query('SELECT current_schema() AS name')).rows[0].name, schema);

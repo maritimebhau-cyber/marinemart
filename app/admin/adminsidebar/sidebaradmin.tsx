@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Anchor, ArrowUpRight, Bell, ChevronRight, CircleHelp, ContactRound, ExternalLink, Images, LayoutDashboard, LogOut, Menu, Package, Search, Settings2, ShieldCheck, ShoppingBag, Store, Users, UserRoundCog, X } from 'lucide-react';
 import { useWorkspace } from '../workspace';
-import { directory, isRestricted, recordName, sections } from '../model';
+import { directory, hasFullAccess, isRestricted, recordName, sections } from '../model';
 import { Avatar, Dialog } from '../ui';
 
 const links = [
@@ -29,7 +29,8 @@ export default function AdminShell({ children }: {children:ReactNode}) {
   const [drawer, setDrawer] = useState(false);
   const [modal, setModal] = useState<'search'|'notifications'|'help'>();
   const [query, setQuery] = useState('');
-  const items = links.filter(item => user.role === 'admin' || !isRestricted(item.url));
+  const fullAccess = hasFullAccess(user.role);
+  const items = links.filter(item => fullAccess || !isRestricted(item.url));
   const current = items.find(item => item.url === path);
   const newLeads = records.leads.filter(lead => lead.status === 'New').length;
   const notices = [
@@ -56,7 +57,7 @@ export default function AdminShell({ children }: {children:ReactNode}) {
     ...sections.flatMap(section => records[section].map(row => ({
       name:recordName(row), group:directory[section].title, url:directory[section].url + '?record=' + row.id,
     }))),
-    ...user.role === 'admin' ? data.categories.map(cat => ({
+    ...fullAccess ? data.categories.map(cat => ({
       name:cat.name, group:'Maritime categories', url:'/admin/maritime-categories?category=' + cat.id,
     })) : [],
   ].filter(item => item.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0,14);
@@ -81,7 +82,7 @@ export default function AdminShell({ children }: {children:ReactNode}) {
         </div>)}
       </nav>
       <div className="flex items-center gap-3 border-t border-white/10 p-4">
-        <Avatar name={user.name} /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{user.name}</p><p className="text-xs text-slate-300">{user.local?'Local development':user.role==='admin'?'Administrator':'Sub-admin'}</p></div>
+        <Avatar name={user.name} /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{user.name}</p><p className="text-xs text-slate-300">{user.local?'Local development':user.role==='superadmin'?'Owner':user.role==='admin'?'Administrator':'Sub-admin'}</p></div>
         <button className="p-2 text-slate-300 hover:text-white" title={user.local?'Exit admin':'Sign out'} aria-label={user.local?'Exit admin':'Sign out'} onClick={logout}><LogOut size={17} /></button>
       </div>
     </aside>

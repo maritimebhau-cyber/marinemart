@@ -8,7 +8,7 @@ import { issueSession, readStore, sessionName, type Store } from '../app/lib/adm
 test('a Blob conflict reloads the winning changes and retries only with the matching metadata tag', async t => {
   const previous = process.env;
   process.env = { ...previous, BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_test_fixture',
-    MARINEMART_ADMIN_KEY: randomUUID(), VERCEL_BLOB_RETRIES: '0' };
+    MARINEMART_ADMIN_KEY: randomUUID(), MARINEMART_SUPERADMIN_PASSWORD: randomUUID(), VERCEL_BLOB_RETRIES: '0' };
   delete process.env.BLOB_STORE_ID;
   delete process.env.VERCEL_OIDC_TOKEN;
   t.after(() => { process.env = previous; });
@@ -32,6 +32,7 @@ test('a Blob conflict reloads the winning changes and retries only with the matc
       return Response.json({ etag: tag });
     }
     const url = new URL(input);
+    if (url.pathname === '/maritime/categories.json') return new Response(null, { status: 404 });
     if (url.searchParams.has('url')) return Response.json({ etag: tag });
     assert.equal(url.searchParams.get('cache'), '0');
     if (!disk) return new Response(null, { status: 404 });

@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db, LeadError } from './leadStorage';
-import { readContent } from './maritimeContent';
+import { categoryIds } from './maritimeContent';
 import type { SellerProfile } from './leadTypes';
 
 export type Seller = SellerProfile & { id: string };
@@ -10,7 +10,8 @@ const cookieName = 'mm_seller';
 const cookie = { path: '/', httpOnly: true, sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production' };
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 
-export const categoryId = z.string().max(160).refine(id => readContent().categories.some(item => item.id === id));
+// The editor can rename a category but its original ID never changes.
+export const categoryId = z.string().max(160).refine(id => categoryIds.has(id));
 
 export function json(data: unknown, status = 200) {
   return NextResponse.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });

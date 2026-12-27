@@ -4,10 +4,10 @@ import { readContent } from "./lib/maritimeContent";
 
 export const dynamic = "force-dynamic";
 
-export default function Page() {
+export default async function Page() {
   return (
     <>
-      <Homepage content={readContent()} />
+      <Homepage content={await readContent()} />
       <Footer />
     </>
   );

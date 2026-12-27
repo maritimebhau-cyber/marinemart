@@ -19,6 +19,8 @@ export interface MaritimeContent {
 }
 
 export const categoryUploadLimit = 512 * 1024 * 1024;
+// Leave room for the form fields under Vercel's default request body limit.
+export const categoryInlineLimit = 4 * 1024 * 1024;
 export const categoryMediaTypes = {
   image: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
   video: ['video/mp4', 'video/webm'],

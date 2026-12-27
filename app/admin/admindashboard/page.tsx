@@ -7,7 +7,7 @@ import { useWorkspace } from '../workspace';
 import { useState } from 'react';
 import { downloadCsv } from '../csv';
 import { savedColumns } from '../recordColumns';
-import { directory, sections, isTeam, recordName, type Section } from '../model';
+import { directory, hasFullAccess, sections, isTeam, recordName, type Section } from '../model';
 import { Avatar, Badge, PageTitle } from '../ui';
 
 const metrics = [
@@ -21,6 +21,7 @@ const colors = ['#07847c','#4299df','#f3ab4e','#31516d','#e48183'];
 export default function Overview() {
   const { data } = useWorkspace();
   const { records, categories, user } = data;
+  const fullAccess = hasFullAccess(user.role);
   const [section,setSection]=useState<Section>('buyers');
   const leads = records.leads;
   const sales = records.orders.filter(order => order.status === 'Completed').reduce((cents, order) =>
@@ -37,7 +38,7 @@ export default function Overview() {
   return <div className="mm-page">
     <PageTitle title="Marketplace overview" description={data.sample ? 'Local workspace with sample records and your saved changes.' : 'Track enquiries, manage listings and review recent changes.'}>
       <select className="mm-secondary" aria-label="Import or export section" value={section} onChange={e=>setSection(e.target.value as Section)}>
-        {sections.filter(key=>user.role==='admin'||!isTeam(key)).map(key=><option key={key} value={key}>{directory[key].title}</option>)}
+        {sections.filter(key=>fullAccess||!isTeam(key)).map(key=><option key={key} value={key}>{directory[key].title}</option>)}
       </select>
       <Link className="mm-secondary" href={directory[section].url+'?import=1'}>Import</Link>
       <button className="mm-secondary" onClick={()=>downloadCsv(section,records[section],savedColumns(data, section))}>Export CSV</button>
@@ -86,7 +87,7 @@ export default function Overview() {
           <strong className="ml-auto text-slate-800">{item.count}</strong>
         </Link>)}
       </section>
-      {user.role==='admin' && <section className="mm-card p-5">
+      {fullAccess && <section className="mm-card p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold">Maritime categories</h2>
           <Link href="/admin/maritime-categories" className="flex items-center gap-1 text-sm font-semibold text-teal-700">Manage all {categories.length} <ArrowRight size={15}/></Link>
@@ -123,7 +124,7 @@ export default function Overview() {
     </div>
     <section className="mm-card mt-5 flex flex-wrap items-center gap-3 p-5">
       <h2 className="mr-3 font-semibold">Quick actions</h2>
-      {(['buyers','sellers','products','leads','admins','subadmins'] as const).filter(key=>user.role==='admin'||!['admins','subadmins'].includes(key)).map(key=>
+      {(['buyers','sellers','products','leads','admins','subadmins'] as const).filter(key=>fullAccess||!isTeam(key)).map(key=>
         <Link key={key} href={directory[key].url+'?new=1'} className="mm-secondary"><Plus size={15}/> Add {directory[key].singular}</Link>)}
     </section>
   </div>;

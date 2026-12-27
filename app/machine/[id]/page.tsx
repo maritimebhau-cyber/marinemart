@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 // Preserve bookmarks to service links from the previous homepage.
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { categories } = readContent();
+  const { categories } = await readContent();
   for (const category of categories) {
     const service = category.services.slice(3).find(name => toCategorySlug(name) === id);
     if (service) redirect(categoryHref(category.id, service));

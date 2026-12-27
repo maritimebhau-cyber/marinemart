@@ -2,11 +2,12 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { PoolClient } from 'pg';
 import { db } from './leadStorage';
+import { usesBlobStorage } from './privateBlob';
 import { loadBlobFile, loadBlobWorkspace, saveBlobWorkspace } from './adminBlob';
 import type { Store } from './adminStore';
 
 // Keep the admin workspace on Blob even if a database is later added for leads.
-export const usesBlobStorage = () => Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
+export { usesBlobStorage };
 export const hasHostedStorage = () => usesBlobStorage() || Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL);
 
 export type Changes =

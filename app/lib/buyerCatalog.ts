@@ -5,7 +5,7 @@ import { readContent } from './maritimeContent';
 const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ');
 
 export async function readBuyerCatalog() {
-  const categories = [...readContent().categories];
+  const categories = [...(await readContent()).categories];
   const byName = new Map(categories.map(category => [normalize(category.name), category]));
   const byId = new Map(categories.map(category => [category.id, category]));
 

@@ -1,14 +1,13 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useWorkspace } from '../workspace';
 import JsonTransfer from '../JsonTransfer';
 import { z } from 'zod';
 import { ExternalLink, ImageIcon, LoaderCircle, Save, Upload, Video } from 'lucide-react';
 import CategoryCard from '../../component/Home/CategoryCard';
 import {
-  categoryHref, categoryMediaTypes, categoryUploadLimit, marineCategories, type EditableCategory, type MaritimeContent,
+  categoryHref, categoryInlineLimit, categoryMediaTypes, categoryUploadLimit, marineCategories, type EditableCategory, type MaritimeContent,
 } from '../../component/Home/marineCategories';
 
 const field = 'mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100';
@@ -23,25 +22,34 @@ function editFields(heading: string, category: EditableCategory) {
   };
 }
 
-export default function CategoryEditor({ initialContent }: { initialContent: MaritimeContent }) {
-  const selected = useSearchParams().get('category');
-  const start = Math.max(0, initialContent.categories.findIndex(item => item.id === selected));
-  return <Editor key={start} initialContent={initialContent} start={start} />;
+async function submit(body: FormData | object) {
+  const response = await fetch('/api/admin/maritime-categories', body instanceof FormData
+    ? { method: 'POST', body }
+    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) {
+    if (response.status === 413) throw new Error(result?.error || 'The server rejected the file size. Choose a smaller file.');
+    throw new Error(result?.error || 'Could not confirm the save. Check the category page before retrying.');
+  }
+  return result;
 }
 
-function Editor({ initialContent, start }: {
-  initialContent: MaritimeContent;
-  start: number;
-}) {
-  const { refresh } = useWorkspace();
-  const [content, setContent] = useState(initialContent);
+type EditorProps = { initialContent: MaritimeContent; useBlob: boolean };
+
+export default function CategoryEditor({ initialContent, useBlob }: EditorProps) {
+  const selected = useSearchParams().get('category');
+  const start = Math.max(0, initialContent.categories.findIndex(item => item.id === selected));
+  return <Editor key={start} initialContent={initialContent} start={start} useBlob={useBlob} />;
+}
+
+function Editor({ initialContent: content, start, useBlob }: EditorProps & { start: number }) {
   const [index, setIndex] = useState(start);
   const category = content.categories[index];
   const [draft, setDraft] = useState(() => editFields(content.heading, category));
   const [upload, setUpload] = useState<{ file: File; url: string }>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
+  const saved = useRef(false);
   const isVideo = draft.mediaType === 'video';
   const dirty = Boolean(upload) || JSON.stringify(draft) !== JSON.stringify(editFields(content.heading, category));
   const services = draft.services.split('\n').map(line => line.trim()).filter(Boolean);
@@ -60,7 +68,7 @@ function Editor({ initialContent, start }: {
 
   useEffect(() => {
     if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    const warn = (event: BeforeUnloadEvent) => { if (!saved.current) event.preventDefault(); };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
@@ -70,12 +78,10 @@ function Editor({ initialContent, start }: {
     setDraft(editFields(content.heading, content.categories[nextIndex]));
     setUpload(undefined);
     setError('');
-    setSaved(false);
   }
 
   function change(values: Partial<typeof draft>) {
     setDraft({ ...draft, ...values });
-    setSaved(false);
     setError('');
   }
 
@@ -106,35 +112,39 @@ function Editor({ initialContent, start }: {
       setError('Choose a video before saving.');
       return;
     }
-    const form = new FormData();
-    form.set('edit', JSON.stringify({ ...draft, services, id: category.id, revision: content.revision }));
-    if (upload) form.set('media', upload.file);
+    const edit = { ...draft, services, id: category.id, revision: content.revision };
     setSaving(true);
     setError('');
-    setSaved(false);
     try {
-      const response = await fetch('/api/admin/maritime-categories', {
-        method: 'POST', body: form,
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        setError(result.error || 'Could not save this category.');
-        return;
+      let updated: MaritimeContent;
+      if (useBlob && upload && upload.file.size > categoryInlineLimit) {
+        const { put } = await import('@vercel/blob/client');
+        const { id, pathname, token } = await submit({ action: 'prepare-upload' });
+        try {
+          await put(pathname, upload.file, { access: 'private', token, contentType: upload.file.type, multipart: true });
+        } catch {
+          throw new Error('The media upload failed. Your file is still selected. Check your connection and retry.');
+        }
+        updated = await submit({ action: 'publish-upload', id, edit });
+      } else {
+        const form = new FormData();
+        form.set('edit', JSON.stringify(edit));
+        if (upload) form.set('media', upload.file);
+        updated = await submit(form);
       }
-      const updated: MaritimeContent = result;
-      setContent(updated);
-      setDraft(editFields(updated.heading, updated.categories[index]));
-      setUpload(undefined);
-      setSaved(true);
-      void refresh();
-      if (typeof BroadcastChannel !== 'undefined') {
+      if (!updated.revision || updated.revision === content.revision) {
+        throw new Error('Could not confirm the save. Check the category page before retrying.');
+      }
+      saved.current = true;
+      try {
         const channel = new BroadcastChannel('maritime-categories');
         channel.postMessage(updated.revision);
         channel.close();
-      }
-    } catch {
-      setError('Could not confirm the save. Check your connection and reload to verify the changes.');
-    } finally {
+      } catch { /* Other tabs can refresh manually when cross-tab messages are unavailable. */ }
+      window.location.replace('/#maritime-categories');
+    } catch (error) {
+      setError(error instanceof Error && !(error instanceof TypeError) ? error.message
+        : 'Could not confirm the save. Check your connection and reload to verify the changes.');
       setSaving(false);
     }
   }
@@ -263,7 +273,7 @@ function Editor({ initialContent, start }: {
                   )}
                 </div>
                 {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-                {saved && !error && <p role="status" className="rounded-lg bg-teal-50 p-3 text-sm font-medium text-teal-800">Homepage and category page updated.</p>}
+                <p className="text-sm text-slate-600">Saving updates the category page and opens the maritime categories section on the homepage.</p>
                 <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-4 text-sm font-semibold">
                   <button type="button" disabled={!dirty} onClick={() => reset(index)} className="rounded-lg px-3 py-2.5 text-slate-700 hover:bg-slate-100 disabled:opacity-50">Discard changes</button>
                   <button type="submit" disabled={!dirty} className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-white hover:bg-indigo-700 disabled:opacity-50">

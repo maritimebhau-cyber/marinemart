@@ -7,7 +7,7 @@ import { useWorkspace } from '../workspace';
 import { useState } from 'react';
 import { downloadCsv } from '../csv';
 import { savedColumns } from '../recordColumns';
-import { directory, hasFullAccess, sections, isTeam, recordName, type Section } from '../model';
+import { canAccessSection, canAccessUrl, directory, isSuperAdmin, sections, isTeam, recordName, type Section } from '../model';
 import { Avatar, Badge, PageTitle } from '../ui';
 
 const metrics = [
@@ -21,9 +21,10 @@ const colors = ['#07847c','#4299df','#f3ab4e','#31516d','#e48183'];
 export default function Overview() {
   const { data } = useWorkspace();
   const { records, categories, user } = data;
-  const fullAccess = hasFullAccess(user.role);
   const [section,setSection]=useState<Section>('buyers');
-  const leads = records.leads;
+  const availableSections=sections.filter(key=>!isTeam(key)&&canAccessSection(user,key));
+  const selectedSection=availableSections.includes(section)?section:availableSections[0]||'products';
+  const leads = canAccessSection(user,'leads')?records.leads:[];
   const sales = records.orders.filter(order => order.status === 'Completed').reduce((cents, order) =>
     cents + Math.round(Number(order.amount) * 100), 0) / 100;
   const segments = directory.leads.statuses.map((status,i) => ({
@@ -37,16 +38,18 @@ export default function Overview() {
   }).join(',');
   return <div className="mm-page">
     <PageTitle title="Marketplace overview" description={data.sample ? 'Local workspace with sample records and your saved changes.' : 'Track enquiries, manage listings and review recent changes.'}>
-      <select className="mm-secondary" aria-label="Import or export section" value={section} onChange={e=>setSection(e.target.value as Section)}>
-        {sections.filter(key=>fullAccess||!isTeam(key)).map(key=><option key={key} value={key}>{directory[key].title}</option>)}
-      </select>
-      <Link className="mm-secondary" href={directory[section].url+'?import=1'}>Import</Link>
-      <button className="mm-secondary" onClick={()=>downloadCsv(section,records[section],savedColumns(data, section))}>Export CSV</button>
-      <Link href="/admin/product?new=1" className="mm-secondary"><Plus size={16}/> Add product</Link>
-      <Link href="/admin/lead?new=1" className="mm-primary"><Plus size={16}/> Add lead</Link>
+      {availableSections.length>0&&<select className="mm-secondary" aria-label="Import or export section" value={selectedSection} onChange={e=>setSection(e.target.value as Section)}>
+        {availableSections.map(key=><option key={key} value={key}>{directory[key].title}</option>)}
+      </select>}
+      {availableSections.length>0&&user.role!=='subadmin'&&<>
+        <Link className="mm-secondary" href={directory[selectedSection].url+'?import=1'}>Import</Link>
+        <button className="mm-secondary" onClick={()=>downloadCsv(selectedSection,records[selectedSection],savedColumns(data, selectedSection))}>Export CSV</button>
+      </>}
+      {canAccessSection(user,'products')&&user.role!=='subadmin'&&<Link href="/admin/product?new=1" className="mm-secondary"><Plus size={16}/> Add product</Link>}
+      {canAccessSection(user,'leads')&&user.role!=='subadmin'&&<Link href="/admin/lead?new=1" className="mm-primary"><Plus size={16}/> Add lead</Link>}
     </PageTitle>
     <div className="mb-5 grid grid-cols-2 gap-3 md:gap-5 xl:grid-cols-4">
-      {metrics.map(({ key, color, icon:Icon, detail }) => (
+      {metrics.filter(({key})=>canAccessSection(user,key)).map(({ key, color, icon:Icon, detail }) => (
         <Link key={key} href={directory[key].url} className="mm-card group p-4 transition hover:border-teal-400 sm:p-5">
           <div className="flex items-center gap-2.5 text-sm font-semibold text-slate-600">
             <span className={'grid size-9 place-items-center rounded-xl '+color}><Icon size={19}/></span>
@@ -60,7 +63,7 @@ export default function Overview() {
       ))}
     </div>
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.9fr)_minmax(305px,1fr)]">
-      <section className="mm-card overflow-hidden">
+      {canAccessSection(user,'leads')&&<section className="mm-card overflow-hidden">
         <div className="flex items-center justify-between p-5">
           <h2 className="text-lg font-bold">Recent leads</h2>
           <Link href="/admin/lead" className="flex items-center gap-1 text-sm font-semibold text-teal-700">View all <ArrowRight size={15}/></Link>
@@ -74,8 +77,8 @@ export default function Overview() {
             <td className="hidden sm:table-cell">{lead.product}</td><td><Badge status={lead.status}/></td>
           </tr>)}</tbody>
         </table></div> : <div className="p-10 text-center text-sm text-slate-500">Add a lead to start tracking enquiries.</div>}
-      </section>
-      <section className="mm-card p-5">
+      </section>}
+      {canAccessSection(user,'leads')&&<section className="mm-card p-5">
         <h2 className="text-lg font-bold">Lead status</h2>
         <div className="mx-auto my-5 grid size-[148px] place-items-center rounded-full" style={{background:leads.length?'conic-gradient('+gradient+')':'#e8eef2'}}>
           <div className="grid size-[112px] place-content-center rounded-full bg-white text-center">
@@ -86,8 +89,8 @@ export default function Overview() {
           <span className="size-2.5 rounded-full" style={{backgroundColor:item.color}}/>{item.status}
           <strong className="ml-auto text-slate-800">{item.count}</strong>
         </Link>)}
-      </section>
-      {fullAccess && <section className="mm-card p-5">
+      </section>}
+      {canAccessUrl(user,'/admin/maritime-categories') && <section className="mm-card p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold">Maritime categories</h2>
           <Link href="/admin/maritime-categories" className="flex items-center gap-1 text-sm font-semibold text-teal-700">Manage all {categories.length} <ArrowRight size={15}/></Link>
@@ -102,14 +105,14 @@ export default function Overview() {
           </Link>)}
         </div>
       </section>}
-      <section className="mm-card p-5">
+      {user.role!=='subadmin'&&<section className="mm-card p-5">
         <h2 className="mb-3 text-lg font-bold">Recent activity</h2>
         {data.activity.length ? data.activity.slice(0,4).map((entry,index) => <div className="border-t border-slate-100 py-2" key={index}>
           <p className="truncate text-sm font-medium">{entry.action}</p>
-          <p className="text-xs text-slate-500">{new Date(entry.at).toLocaleString()}</p>
+          <p className="text-xs text-slate-500">{entry.actor?entry.actor+' · ':''}{new Date(entry.at).toLocaleString()}</p>
         </div>) : <p className="text-sm leading-6 text-slate-500">Changes to team and marketplace records will appear here.</p>}
-      </section>
-      <section className="mm-card p-5 xl:col-span-2">
+      </section>}
+      {canAccessSection(user,'orders')&&<section className="mm-card p-5 xl:col-span-2">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold">Orders</h2>
           <Link href="/admin/orders" className="flex items-center gap-2 text-sm font-semibold text-teal-700">View orders <ArrowRight size={15}/></Link>
@@ -120,12 +123,12 @@ export default function Overview() {
             <p className="text-sm text-slate-500">{status}</p><strong className="text-xl">{records.orders.filter(row=>row.status===status).length}</strong>
           </Link>)}
         </div>
-      </section>
+      </section>}
     </div>
-    <section className="mm-card mt-5 flex flex-wrap items-center gap-3 p-5">
+    {(isSuperAdmin(user.role)||user.role==='admin')&&<section className="mm-card mt-5 flex flex-wrap items-center gap-3 p-5">
       <h2 className="mr-3 font-semibold">Quick actions</h2>
-      {(['buyers','sellers','products','leads','admins','subadmins'] as const).filter(key=>fullAccess||!isTeam(key)).map(key=>
+      {(['buyers','sellers','products','leads','admins','subadmins'] as const).filter(key=>isSuperAdmin(user.role)||user.role==='admin'&&!isTeam(key)).map(key=>
         <Link key={key} href={directory[key].url+'?new=1'} className="mm-secondary"><Plus size={15}/> Add {directory[key].singular}</Link>)}
-    </section>
+    </section>}
   </div>;
 }

@@ -2,7 +2,7 @@ import { randomUUID, createHash, createHmac, timingSafeEqual } from 'node:crypto
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
-import { defaults, hasFullAccess, type AdminData, type Records } from '../admin/model';
+import { defaults, subadminScopes, type AdminData, type Records, type SubadminScope } from '../admin/model';
 import { readContent } from './maritimeContent';
 import { BlobError } from '@vercel/blob';
 import { hasHostedStorage, loadFile, loadWorkspace, saveWorkspace, usesBlobStorage, type Changes } from './adminDatabase';
@@ -14,6 +14,7 @@ export const sessionName = 'marinemart_admin';
 export type Actor = AdminData['user'];
 export type Store = Omit<AdminData, 'user' | 'categories'> & {
   passwords: Record<string, string>;
+  rolePermissions?: Record<string, string>;
   recentImports?: string[];
 };
 
@@ -24,7 +25,7 @@ export class AdminError extends Error {
 function emptyStore(sample: boolean): Store {
   const empty: Records = { admins: [], subadmins: [], buyers: [], sellers: [], leads: [], products: [], orders: [] };
   return { revision: 'initial', sample, records: sample ? structuredClone(samples) : empty,
-    passwords: {}, settings: { ...defaults }, activity: [], backups: [] };
+    passwords: {}, rolePermissions: {}, settings: { ...defaults }, activity: [], backups: [] };
 }
 
 function requireLocalStorage() {
@@ -47,7 +48,7 @@ export async function readStore(): Promise<Store> {
 // Keep the public catalogue available while a new Vercel project is being configured.
 export async function publicListings(section: 'sellers' | 'products') {
   if (process.env.VERCEL && !hasHostedStorage()) return [];
-  return (await readStore()).records[section].filter(row => row.status === 'Active');
+  return (await readStore()).records[section].filter(row => row.status === 'Active' && !row.deletedAt);
 }
 
 export async function readAdminFile(name: string) {
@@ -57,12 +58,11 @@ export async function readAdminFile(name: string) {
   return existsSync(file) ? readFileSync(file) : undefined;
 }
 
-export async function writeStore(store: Store, section: Store['activity'][number]['section'], action: string, changes?: Changes) {
+export async function writeStore(store: Store, section: Store['activity'][number]['section'], action: string, changes?: Changes, actorName?: string) {
   const previous = store.revision;
   const conflict = new AdminError('Newer changes exist. Reload to continue.', 409);
   store.revision = randomUUID();
-  store.activity.unshift({ at: new Date().toISOString(), section, action });
-  store.activity = store.activity.slice(0, 50);
+  store.activity.unshift({ at: new Date().toISOString(), section, action, ...(actorName ? { actor: actorName } : {}) });
   if (hasHostedStorage()) {
     if (!await saveWorkspace(previous, store, changes)) throw conflict;
     return;
@@ -93,20 +93,59 @@ export async function writeStore(store: Store, section: Store['activity'][number
   }
 }
 
+export async function logAdminAction(action: string, actorName: string) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const store = await readStore();
+    try {
+      await writeStore(store, 'settings', action, undefined, actorName);
+      return;
+    } catch (error) {
+      if (!(error instanceof AdminError) || error.status !== 409 || attempt === 2) throw error;
+    }
+  }
+}
+
 export async function publicData(store: Store, user: Actor): Promise<AdminData> {
   const { revision, sample, settings, activity, records } = store;
-  const restricted = !hasFullAccess(user.role);
   const categories = (await readContent()).categories.map(({ id, name, image, mediaType, services }) => ({ id, name, image, mediaType, services }));
   const sellers = records.sellers.map(row => {
     const category = categories.find(item => item.id === row.categoryId);
     return category ? { ...row, category: category.name } : row;
   });
-  return {
-    revision, sample, user, settings, categories, backups: restricted ? [] : store.backups,
-    buyerColumns: store.buyerColumns, sellerColumns: store.sellerColumns,
-    activity: restricted ? activity.filter(a => !['admins', 'subadmins', 'settings'].includes(a.section)) : activity,
-    records: restricted ? { ...records, sellers, admins: [], subadmins: [] } : { ...records, sellers },
+  const subadmins = [...records.subadmins];
+  if (user.role !== 'subadmin' && process.env.MARINEMART_SUBADMIN_PASSWORD && !subadmins.some(row => row.id === 'configured-subadmin')) {
+    subadmins.unshift({ id: 'configured-subadmin', name: 'Configured Sub-admin', email: '', phone: '', role: 'Environment account', designation: '',
+      status: 'Active', permissions: store.rolePermissions?.['configured-subadmin'] || '' });
+  }
+  const scopedRecords: Records = user.role !== 'subadmin' ? { ...records, sellers, subadmins, ...(user.role === 'admin' ? { admins: [] } : {}) } : {
+    buyers: [],
+    sellers: user.permissions.includes('verification') ? sellers.filter(row => !row.deletedAt) : [],
+    products: user.permissions.includes('catalog') ? records.products.filter(row => !row.deletedAt).map(row => ({ ...row, uploadedBy: '' })) : [],
+    orders: user.permissions.includes('finance') ? records.orders.filter(row => !row.deletedAt).map(row => redactPrivateFields(row, ['name', 'email', 'phone', 'address', 'contact'])) : [],
+    leads: user.permissions.includes('moderation') ? records.leads.filter(row => !row.deletedAt).map(row => redactPrivateFields(row, ['name', 'email', 'phone', 'address', 'contact'])) : [],
+    admins: [], subadmins: [],
   };
+  const scopedUser = {
+    ...user,
+    permissions: user.role === 'subadmin' ? user.permissions : [],
+  };
+  return {
+    revision, sample, user: scopedUser, settings: user.role === 'subadmin' ? { ...defaults } : settings, categories, backups: user.role === 'subadmin' ? [] : store.backups,
+    buyerColumns: user.role === 'subadmin' ? [] : store.buyerColumns,
+    sellerColumns: user.role === 'subadmin' && !user.permissions.includes('verification') ? [] : store.sellerColumns,
+    activity: user.role === 'subadmin' ? [] : activity,
+    records: scopedRecords,
+  };
+}
+
+function redactPrivateFields(row: AdminData['records']['leads'][number], keys: string[]) {
+  const copy = { ...row };
+  const hadName = Boolean(copy.name);
+  for (const key of Object.keys(copy)) {
+    if (keys.includes(key) || /(?:email|phone|address|contact)/i.test(key)) copy[key] = '';
+  }
+  if (keys.includes('name') && hadName) copy.name = 'Masked user';
+  return copy;
 }
 
 export function requireOrigin(request: NextRequest) {
@@ -116,11 +155,11 @@ export function requireOrigin(request: NextRequest) {
   }
 }
 
-const owner = { id: 'owner', name: 'Super Admin', role: 'superadmin' } as const;
+const owner = { id: 'owner', name: 'Super Admin', role: 'superadmin', permissions: [] as SubadminScope[] } as const;
 const configuredAccounts = [
   { user: owner, passwordEnv: 'MARINEMART_SUPERADMIN_PASSWORD' },
-  { user: { id: 'configured-admin', name: 'Admin', role: 'admin' }, passwordEnv: 'MARINEMART_ADMIN_PASSWORD' },
-  { user: { id: 'configured-subadmin', name: 'Sub Admin', role: 'subadmin' }, passwordEnv: 'MARINEMART_SUBADMIN_PASSWORD' },
+  { user: { id: 'configured-admin', name: 'Admin', role: 'admin', permissions: [] as SubadminScope[] }, passwordEnv: 'MARINEMART_ADMIN_PASSWORD' },
+  { user: { id: 'configured-subadmin', name: 'Sub Admin', role: 'subadmin', permissions: [] as SubadminScope[] }, passwordEnv: 'MARINEMART_SUBADMIN_PASSWORD' },
 ] as const;
 
 export function configuredLogin(username: string, password: string) {
@@ -157,6 +196,11 @@ function sign(store: Store, id: string, issued: string) {
   return createHmac('sha256', key).update(JSON.stringify([id, issued, password])).digest('hex');
 }
 
+function permissionList(value: string | undefined): SubadminScope[] {
+  return [...new Set((value || '').split(',').filter((item): item is SubadminScope =>
+    (subadminScopes as readonly string[]).includes(item)))];
+}
+
 export function issueSession(store: Store, id: string) {
   const issued = Date.now().toString();
   return [id, issued, sign(store, id, issued)].join('.');
@@ -168,11 +212,16 @@ export function actor(request: NextRequest, store: Store): Actor {
   if (id && issued && signature && Date.now() - Number(issued) < store.settings.sessionMinutes * 60000 &&
       equalSecrets(signature, sign(store, id, issued))) {
     const account = configuredAccounts.find(({ user }) => user.id === id);
-    if (account) return { ...account.user, local: false };
+    if (account) return {
+      ...account.user,
+      permissions: account.user.role === 'subadmin' ? permissionList(store.rolePermissions?.[id]) : [],
+      local: false,
+    };
     for (const group of ['admins', 'subadmins'] as const) {
       const user = store.records[group].find(row => row.id === id && row.status === 'Active');
       if (user && store.passwords[id]) {
-        return { id, name: user.name, role: group === 'admins' ? 'admin' : 'subadmin', local: false };
+        const permissions = group === 'subadmins' ? permissionList(user.permissions) : [];
+        return { id, name: user.name, role: group === 'admins' ? 'admin' : 'subadmin', local: false, permissions };
       }
     }
   }

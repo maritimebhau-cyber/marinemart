@@ -26,7 +26,7 @@ export async function readBackup(store: Store, id: string): Promise<Backup> {
   return JSON.parse(readFileSync(path.join(backupPath(id), 'records.json'), 'utf8'));
 }
 
-export async function manageBackup(store: Store, op: 'backup' | 'restore' | 'deleteBackup', selected: string) {
+export async function manageBackup(store: Store, op: 'backup' | 'restore' | 'deleteBackup', selected: string, actorName?: string) {
   const id = op === 'backup' ? randomUUID() : selected;
   const dir = backupPath(id);
   const filename = path.join(dir, 'records.json');
@@ -48,7 +48,7 @@ export async function manageBackup(store: Store, op: 'backup' | 'restore' | 'del
       }
     }
     store.backups.unshift({ id, at: new Date().toISOString(), size });
-    await writeStore(store, 'settings', 'Created a marketplace backup', { kind: 'backup', id, files, snapshot: data });
+    await writeStore(store, 'settings', 'Created a marketplace backup', { kind: 'backup', id, files, snapshot: data }, actorName);
     return;
   }
   const backup = await readBackup(store, id);
@@ -61,12 +61,12 @@ export async function manageBackup(store: Store, op: 'backup' | 'restore' | 'del
     store.sellerColumns = backup.sellerColumns;
     delete store.recentImports;
     store.settings = backup.settings;
-    await writeStore(store, 'settings', 'Restored marketplace records and settings', { kind: 'restore', id, files });
+    await writeStore(store, 'settings', 'Restored marketplace records and settings', { kind: 'restore', id, files }, actorName);
     if (hasHostedStorage()) return;
     for (const file of previous) if (!files.includes(file)) unlinkSync(path.join(adminDir, file));
   } else {
     store.backups = store.backups.filter(item => item.id !== id);
-    await writeStore(store, 'settings', 'Deleted a marketplace backup', { kind: 'deleteBackup', id });
+    await writeStore(store, 'settings', 'Deleted a marketplace backup', { kind: 'deleteBackup', id }, actorName);
     if (hasHostedStorage()) return;
     for (const file of files) unlinkSync(path.join(dir, file));
     unlinkSync(filename);

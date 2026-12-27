@@ -1,5 +1,14 @@
 export const sections = ['buyers', 'sellers', 'products', 'orders', 'leads', 'admins', 'subadmins'] as const;
 export type Section = typeof sections[number];
+export const subadminScopes = ['catalog', 'verification', 'moderation', 'finance', 'content'] as const;
+export type SubadminScope = typeof subadminScopes[number];
+export const subadminScopeInfo: Record<SubadminScope, { label: string; description: string }> = {
+  catalog: { label: 'Catalog moderation', description: 'Review and approve product listings.' },
+  verification: { label: 'Seller verification', description: 'Review seller profiles and verification documents.' },
+  moderation: { label: 'Lead moderation', description: 'Review, update and remove buyer leads.' },
+  finance: { label: 'Finance', description: 'View order records and financial totals.' },
+  content: { label: 'Maritime categories', description: 'Edit category names, services and media.' },
+};
 export type Row = Record<string, string> & { id: string; name: string; status: string };
 export type Records = Record<Section, Row[]>;
 export type Field = {
@@ -38,7 +47,7 @@ export const directory: Record<Section, SectionInfo> = {
     subtitle: 'Manage staff with access to the full admin panel.',
   },
   subadmins: {
-    ...team, title: 'Sub-admins', singular: 'sub-admin', url: '/admin/managesubadmin',
+    ...team, columns: ['phone', 'role', 'designation', 'permissions'], title: 'Sub-admins', singular: 'sub-admin', url: '/admin/managesubadmin',
     subtitle: 'Manage staff who work with buyers, sellers, products and leads.',
   },
   buyers: {
@@ -130,17 +139,42 @@ export type AdminData = {
   buyerColumns?: string[];
   sellerColumns?: string[];
   settings: Preferences;
-  activity: { at: string; action: string; section: Section | 'settings' }[];
+  activity: { at: string; action: string; section: Section | 'settings'; actor?: string }[];
   categories: { id: string; name: string; image: string; mediaType: string; services: string[] }[];
-  user: { id: string; name: string; role: 'superadmin' | 'admin' | 'subadmin'; local: boolean };
+  user: { id: string; name: string; role: 'superadmin' | 'admin' | 'subadmin'; local: boolean; permissions: SubadminScope[] };
   sample: boolean;
   backups: { id: string; at: string; size: number }[];
 };
 
 export const hasFullAccess = (role: AdminData['user']['role']) => role === 'superadmin' || role === 'admin';
+export const isSuperAdmin = (role: AdminData['user']['role']) => role === 'superadmin';
+const sectionScope: Partial<Record<Section, SubadminScope>> = {
+  products: 'catalog', sellers: 'verification', leads: 'moderation', orders: 'finance',
+};
+export function canAccessSection(user: AdminData['user'], section: Section) {
+  if (user.role === 'superadmin') return true;
+  if (user.role === 'admin') return section !== 'admins';
+  const scope = sectionScope[section];
+  return Boolean(scope && user.permissions.includes(scope));
+}
+export function canAccessUrl(user: AdminData['user'], url: string) {
+  if (url === '/admin') return true;
+  if (url === '/admin/setting') return user.role !== 'subadmin';
+  if (url === '/admin/maritime-categories') return user.role !== 'subadmin' || user.permissions.includes('content');
+  if (url === directory.admins.url) return isSuperAdmin(user.role);
+  if (url === directory.subadmins.url) return user.role !== 'subadmin';
+  const section = sections.find(key => directory[key].url === url);
+  return section ? canAccessSection(user, section) : false;
+}
+export function sectionForScope(scope: SubadminScope): Section | undefined {
+  return (Object.entries(sectionScope).find(([, value]) => value === scope)?.[0]) as Section | undefined;
+}
+export function hasScope(user: AdminData['user'], scope: SubadminScope) {
+  return user.role !== 'subadmin' || user.permissions.includes(scope);
+}
 export const isTeam = (section: Section) => section === 'admins' || section === 'subadmins';
 // Keep missing names blank in the editor and exports, while making partial imports identifiable.
 export const recordName = (row: Row) => row.name || row.contact || row.email || row.phone || row.reference || row.product ||
   Object.entries(row).find(([key, value]) => key.startsWith('custom:') && value)?.[1] || 'Unnamed record';
 export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
-export const isRestricted = (url: string) => ['/admin/maritime-categories', '/admin/setting', directory.admins.url, directory.subadmins.url].includes(url);
+export const isRestricted = (url: string) => ['/admin/setting', directory.admins.url].includes(url);

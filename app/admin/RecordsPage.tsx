@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Download, Eye, ListFilter, Pencil, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
 import Image from 'next/image';
-import { directory, recordName, type Section, type Row } from './model';
+import { canAccessSection, directory, isSuperAdmin, isTeam, recordName, subadminScopeInfo, type Section, type Row } from './model';
 import { recordFields, savedColumns } from './recordColumns';
 import { useWorkspace } from './workspace';
 import { Avatar, Badge, PageTitle, Warning } from './ui';
@@ -21,6 +21,14 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
   const {data, update, refresh, busy}=useWorkspace();
   const config=directory[section];
   const rows=data.records[section];
+  const isSubadmin=data.user.role==='subadmin';
+  const permissionOnly=data.user.role==='admin'&&section==='subadmins';
+  const canAdd=isSuperAdmin(data.user.role)||data.user.role==='admin'&&!['admins','subadmins'].includes(section);
+  const canImport=!isSubadmin&&!permissionOnly&&section!=='admins';
+  const canExport=!isSubadmin;
+  const canEdit=isSuperAdmin(data.user.role)||data.user.role==='admin'&&section!=='admins';
+  const canDelete=isSuperAdmin(data.user.role)||data.user.role==='admin'&&!isTeam(section)||isSubadmin&&section==='leads'&&data.user.permissions.includes('moderation');
+  const canChangeStatus=!permissionOnly&&(!isSubadmin||canAccessSection(data.user,section)&&['products','sellers','leads'].includes(section));
   const [search,setSearch]=useState('');
   const [filter,setFilter]=useState(config.statuses.includes(status)?status:'');
   const [category,setCategory]=useState('');
@@ -28,10 +36,10 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
   const [page,setPage]=useState(0);
   const [sort,setSort]=useState({key:'',asc:true});
   const [selected,setSelected]=useState<string[]>([]);
-  const [editor,setEditor]=useState<Editor | undefined>(adding?{mode:'add',ids:[]}:record && rows.some(r=>r.id===record)?{mode:'view',ids:[record]}:undefined);
+  const [editor,setEditor]=useState<Editor | undefined>(adding&&canAdd?{mode:'add',ids:[]}:record && rows.some(r=>r.id===record)?{mode:'view',ids:[record]}:undefined);
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
-  const [importing,setImporting]=useState(importOpen);
+  const [importing,setImporting]=useState(importOpen&&canImport);
   const table = useRef<HTMLTableElement>(null);
   const size=Number(data.settings.pageSize);
   const query=search.trim().toLowerCase();
@@ -72,6 +80,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
   const imported = savedColumns(data, section);
   const labels = new Map(recordFields(section, imported).map(field => [field.key, field.label]));
   labels.set('status', 'Status');
+  if (section==='subadmins') labels.set('permissions','Permissions');
   const detailColumns = [...new Set([...imported, ...config.columns])].filter(key => key !== 'name');
   const displayColumns = ['name', ...detailColumns, 'status'];
   const wide = detailColumns.length > config.columns.length;
@@ -79,9 +88,9 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
   return <div className="mm-page">
     <PageTitle title={config.title} description={config.subtitle}>
       <button className="mm-icon" aria-label="Refresh records" onClick={async()=>{await refresh();setSelected([]);}} disabled={busy}><RefreshCw size={17}/></button>
-      <button className="mm-secondary" onClick={()=>setImporting(true)}><Upload size={16}/> Import</button>
-      <button className="mm-secondary" onClick={()=>downloadCsv(section,filtered,imported)} disabled={!filtered.length}><Download size={16}/> Export CSV</button>
-      <button className="mm-primary" onClick={()=>open('add')}><Plus size={17}/> Add {config.singular}</button>
+      {canImport&&<button className="mm-secondary" onClick={()=>setImporting(true)}><Upload size={16}/> Import</button>}
+      {canExport&&<button className="mm-secondary" onClick={()=>downloadCsv(section,filtered,imported)} disabled={!filtered.length}><Download size={16}/> Export CSV</button>}
+      {canAdd&&<button className="mm-primary" onClick={()=>open('add')}><Plus size={17}/> Add {config.singular}</button>}
     </PageTitle>
     {message && <p role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-teal-50 px-4 py-2 text-sm font-medium text-teal-800">
       <CheckCircle2 size={17}/>{message}<button className="ml-auto p-1" aria-label="Dismiss" onClick={()=>setMessage('')}><X size={16}/></button>
@@ -89,7 +98,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
     <Warning message={error}/>
     <div className="mm-card overflow-hidden">
       <div className="flex gap-5 overflow-x-auto border-b border-slate-200 px-5">
-        {['',...config.statuses].map(value=><button key={value} aria-pressed={filter===value} onClick={()=>{setFilter(value);resetPage();}}
+        {['',...config.statuses,'Deleted'].map(value=><button key={value} aria-pressed={filter===value} onClick={()=>{setFilter(value);resetPage();}}
           className={'flex shrink-0 items-center gap-2 border-b-2 py-4 text-sm font-semibold '+(filter===value?'border-teal-700 text-teal-700':'border-transparent text-slate-500 hover:text-slate-900')}>
           {value||'All'} <span className={'rounded-md px-1.5 py-0.5 text-xs '+(filter===value?'bg-teal-50':'bg-slate-100')}>{value?rows.filter(r=>r.status===value).length:rows.length}</span>
         </button>)}
@@ -122,12 +131,12 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
           {displayColumns.map(key => <option key={key} value={key}>{labels.get(key)}</option>)}
         </select>}
       </div>
-      {isProduct && selected.length>0 && <div className="flex flex-wrap items-center gap-3 bg-slate-100 px-4 py-3 text-sm">
+      {isProduct && canDelete && selected.length>0 && <div className="flex flex-wrap items-center gap-3 bg-slate-100 px-4 py-3 text-sm">
         <b>{selected.length} selected</b>
         <select disabled={busy} className="mm-input !w-auto" value="" aria-label="Bulk status" onChange={e=>changeStatus(selected,e.target.value)}>
           <option value="">Change status</option>{config.statuses.map(v=><option key={v}>{v}</option>)}
         </select>
-        <button className="font-semibold text-rose-700" onClick={()=>setEditor({mode:'delete',ids:selected})}>Delete selected</button>
+        <button className="font-semibold text-rose-700" onClick={()=>setEditor({mode:'delete',ids:selected})}>Move selected to Deleted</button>
         <button className="ml-auto" onClick={()=>setSelected([])}>Clear selection</button>
       </div>}
       <div className="overflow-x-auto">
@@ -135,7 +144,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
           <thead><tr>
             {displayColumns.map(column=><th key={column} aria-sort={sort.key===column?sort.asc?'ascending':'descending':'none'}>
               <div className="flex items-center gap-3">
-                {column==='name' && isProduct && <input type="checkbox" aria-label="Select all on page" checked={checked} onChange={()=>setSelected(checked?selected.filter(id=>!visible.some(r=>r.id===id)):Array.from(new Set([...selected,...visible.map(r=>r.id)])))}/>}
+                {column==='name' && isProduct && canDelete && <input type="checkbox" aria-label="Select all on page" checked={checked} onChange={()=>setSelected(checked?selected.filter(id=>!visible.some(r=>r.id===id)):Array.from(new Set([...selected,...visible.filter(r=>r.status!=='Deleted').map(r=>r.id)])))}/>}
                 <button className="flex items-center gap-1" onClick={()=>{setSort({key:column,asc:column!==sort.key||!sort.asc});setPage(0);}}>
                   {labels.get(column)}
                   {sort.key===column && (sort.asc?<ArrowUp size={14}/>:<ArrowDown size={14}/>)}
@@ -146,7 +155,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
           <tbody>{visible.map(row=><tr key={row.id}>
             <td>
               <div className="flex min-w-0 items-center gap-3">
-                {isProduct && <input type="checkbox" className="shrink-0" aria-label={'Select '+row.name} checked={selected.includes(row.id)} onChange={()=>setSelected(selected.includes(row.id)?selected.filter(id=>id!==row.id):[...selected,row.id])}/>}
+                {isProduct && canDelete && row.status!=='Deleted' && <input type="checkbox" className="shrink-0" aria-label={'Select '+row.name} checked={selected.includes(row.id)} onChange={()=>setSelected(selected.includes(row.id)?selected.filter(id=>id!==row.id):[...selected,row.id])}/>}
                 {isProduct && row.image?<Image unoptimized src={'/api/admin/files/'+row.image} width={36} height={36} className="size-9 shrink-0 rounded-lg object-cover" alt=""/>:<Avatar name={row.name}/>}
                 <button onClick={()=>open('view',row)} className="min-w-0 text-left">
                   <span className="line-clamp-2 font-semibold text-slate-900 hover:text-teal-700">{row.name}</span>
@@ -156,21 +165,23 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
             </td>
             {detailColumns.map(key=><td key={key} data-label={labels.get(key)}>
               {key==='phone' && row.phone?<a className="whitespace-nowrap hover:text-teal-700" href={'tel:'+row.phone}>{row.phone}</a>:
+                key==='permissions'?((row.permissions||'').split(',').filter(Boolean).map(scope=>subadminScopeInfo[scope as keyof typeof subadminScopeInfo]?.label).filter(Boolean).join(', ')||'No access'):
                 wide ? <span className="line-clamp-2" title={row[key]}>{row[key]||'—'}</span> : row[key]||'—'}
             </td>)}
             <td data-label="Status">
               <div className="relative inline-block">
                 <Badge status={row.status}/>
-                <select className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={'Status for '+row.name} value={row.status} disabled={busy} onChange={e=>changeStatus([row.id],e.target.value)}>
-                  {config.statuses.map(v=><option key={v}>{v}</option>)}
-                </select>
+                {canChangeStatus&&<select className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={'Status for '+row.name} value={row.status==='Deleted'?'__restore__':row.status} disabled={busy||isSubadmin&&row.status!=='Pending'&&section!=='leads'} onChange={e=>changeStatus([row.id],e.target.value)}>
+                  {row.status==='Deleted'&&<option value="__restore__">Restore as {row.deletedStatus||config.statuses[0]}</option>}
+                  {(isSubadmin&&section==='products'?['Active','Inactive']:isSubadmin&&section==='sellers'?['Active','Blocked']:config.statuses).map(v=><option key={v}>{v}</option>)}
+                </select>}
               </div>
             </td>
             <td className="mm-actions">
               <div className="flex justify-end">
                 <button className="mm-icon" aria-label={'View '+row.name} title="View" onClick={()=>open('view',row)}><Eye size={16}/></button>
-                <button className="mm-icon" aria-label={'Edit '+row.name} title="Edit" onClick={()=>open('edit',row)}><Pencil size={16}/></button>
-                <button className="mm-icon hover:!text-rose-700" aria-label={'Delete '+row.name} title="Delete" onClick={()=>open('delete',row)}><Trash2 size={16}/></button>
+                {canEdit&&row.status!=='Deleted'&&<button className="mm-icon" aria-label={'Edit '+row.name} title="Edit" onClick={()=>open('edit',row)}><Pencil size={16}/></button>}
+                {canDelete&&row.id!=='configured-subadmin'&&row.status!=='Deleted'&&<button className="mm-icon hover:!text-rose-700" aria-label={'Delete '+row.name} title="Delete" onClick={()=>open('delete',row)}><Trash2 size={16}/></button>}
               </div>
             </td>
           </tr>)}</tbody>
@@ -178,7 +189,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
       </div>
       {!visible.length && <div className="p-10 text-center text-sm text-slate-600">
         <p className="mb-3 font-semibold">{activeFilters?'No matching records':'No '+config.title.toLowerCase()+' yet'}</p>
-        <button className="text-teal-700 underline" onClick={()=>activeFilters?clear():open('add')}>{activeFilters?'Clear filters':'Add '+config.singular}</button>
+        {activeFilters?<button className="text-teal-700 underline" onClick={clear}>Clear filters</button>:canAdd&&<button className="text-teal-700 underline" onClick={()=>open('add')}>Add {config.singular}</button>}
       </div>}
       <footer className="flex items-center justify-between gap-2 px-4 py-3 text-xs text-slate-500">
         <span>{filtered.length?activePage*size+1:0}–{Math.min((activePage+1)*size,filtered.length)} of {filtered.length} records</span>
@@ -189,7 +200,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
       </footer>
     </div>
     {editor && <RecordDialog editor={editor} section={section} change={setEditor} close={close}/>}
-    {importing && <ImportDialog section={section} close={count=>{
+    {importing && canImport && <ImportDialog section={section} close={count=>{
       setImporting(false);
       if(count) {clear();setError('');setMessage(count+(count===1?' record':' records')+' imported.');}
     }}/>}

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { directory, hasFullAccess, isTeam, sections, type Field, type Row, type Section } from '../../../admin/model';
+import { canAccessSection, directory, hasFullAccess, isSuperAdmin, isTeam, sections, subadminScopes, type Field, type Row, type Section, type SubadminScope } from '../../../admin/model';
 import { columnProperty, isCustomKey, mergeColumns, normalizeHeading, savedColumns } from '../../../admin/recordColumns';
 import { actor, AdminError, failure, publicData, readStore, requireOrigin, writeStore, type Store } from '../../../lib/adminStore';
 import { manageBackup, readBackup } from '../../../lib/adminBackup';
@@ -21,6 +21,18 @@ const action = z.object({
   columns: z.array(z.string()).optional(),
   preferences: settings.optional(), password: z.string().max(72).optional(),
 });
+
+function normalizePermissions(value: string | undefined): SubadminScope[] {
+  return [...new Set((value || '').split(',').filter((item): item is SubadminScope =>
+    (subadminScopes as readonly string[]).includes(item)))];
+}
+
+function canSubadminSetStatus(section: Section, selected: Row[], status: string) {
+  if (section === 'leads') return directory.leads.statuses.includes(status);
+  if (section === 'products') return ['Active', 'Inactive'].includes(status) && selected.every(row => row.status === 'Pending');
+  if (section === 'sellers') return ['Active', 'Blocked'].includes(status) && selected.every(row => row.status === 'Pending');
+  return false;
+}
 
 function importValue(field: Field, value: string) {
   if (field.key === 'verified' || field.key === 'quickReply') {
@@ -151,6 +163,11 @@ export async function POST(request: NextRequest) {
     if (!hasFullAccess(user.role) && (op === 'settings' || (section && isTeam(section)))) {
       throw new AdminError('Administrator access required.', 403);
     }
+    if (section && !canAccessSection(user, section)) throw new AdminError('This account does not have access to that section.', 403);
+    if (user.role === 'subadmin' && op === 'import') throw new AdminError('Sub-admins cannot import records.', 403);
+    if (user.role === 'admin' && section === 'subadmins' && op !== 'save') {
+      throw new AdminError('Admins can only assign permissions to an existing sub-admin.', 403);
+    }
     if (op === 'import' && section && rows && !ids.length) {
       // Bind retries to the original request. A fresh, intentional upload has a new revision.
       const key = createHash('sha256').update(JSON.stringify([user.id, revision, section, columns, rows])).digest('hex');
@@ -159,7 +176,7 @@ export async function POST(request: NextRequest) {
         await appendImport(store, section, rows, columns);
         if (canAppend) store.recentImports = [key, ...(store.recentImports ?? [])].slice(0, 50);
         try {
-          await writeStore(store, section, `Imported ${rows.length} ${directory[section].title}`);
+          await writeStore(store, section, `Imported ${rows.length} ${directory[section].title}`, undefined, user.name);
           break;
         } catch (error) {
           if (!canAppend || !(error instanceof AdminError) || error.status !== 409) throw error;
@@ -172,15 +189,41 @@ export async function POST(request: NextRequest) {
       }
     } else if (op === 'backup' || op === 'restore' || op === 'deleteBackup') {
       if (!hasFullAccess(user.role)) throw new AdminError('Administrator access required.', 403);
-      await manageBackup(store, op, ids[0]);
+      await manageBackup(store, op, ids[0], user.name);
     } else if (op === 'settings' && preferences) {
+      if (!hasFullAccess(user.role)) throw new AdminError('Administrator access required.', 403);
       store.settings = preferences;
-      await writeStore(store, 'settings', 'Updated workspace settings');
+      await writeStore(store, 'settings', 'Updated workspace settings', undefined, user.name);
     } else if (section) {
+      if (section === 'subadmins' && ids.length === 1 && ids[0] === 'configured-subadmin' && process.env.MARINEMART_SUBADMIN_PASSWORD) {
+        if (op !== 'save' || Object.keys(fields).some(key => key !== 'permissions') || !('permissions' in fields)) {
+          throw new AdminError('The configured sub-admin can only receive permission changes here.', 403);
+        }
+        store.rolePermissions ??= {};
+        store.rolePermissions['configured-subadmin'] = normalizePermissions(fields.permissions).join(',');
+        await writeStore(store, section, `Updated permissions for Configured Sub-admin`, undefined, user.name);
+        return Response.json(await publicData(store, user));
+      }
       const list = store.records[section];
       const selected = list.filter(item => ids.includes(item.id));
       if (ids.length !== selected.length) throw new AdminError('A selected record no longer exists.', 409);
       const first = selected[0];
+      if (!canAccessSection(user, section)) throw new AdminError('This account does not have access to that section.', 403);
+      if (user.role === 'subadmin' && (op === 'import' || (op === 'delete' && !(section === 'leads' && user.permissions.includes('moderation'))))) {
+        throw new AdminError('This sub-admin permission allows review and status updates only.', 403);
+      }
+      if (user.role === 'subadmin' && op === 'save') throw new AdminError('This sub-admin permission allows review and status updates only.', 403);
+      if (user.role === 'admin' && section === 'subadmins') {
+        if (op !== 'save' || !first || ids.length !== 1 || Object.keys(fields).some(key => key !== 'permissions') || !('permissions' in fields)) {
+          throw new AdminError('Admins can only assign permissions to an existing sub-admin.', 403);
+        }
+        first.permissions = normalizePermissions(fields.permissions).join(',');
+        await writeStore(store, section, `Updated permissions for ${first.name}`, undefined, user.name);
+        return Response.json(await publicData(store, user));
+      }
+      if (isTeam(section) && !isSuperAdmin(user.role)) {
+        throw new AdminError('Only the Super Admin can create, remove or edit staff accounts.', 403);
+      }
       if (isTeam(section) && ids.includes(user.id) && (op === 'delete' || fields.status !== 'Active')) {
         throw new AdminError('You cannot remove your own access.');
       }
@@ -189,6 +232,7 @@ export async function POST(request: NextRequest) {
       if (op === 'save') {
         const custom = savedColumns(store, section).filter(isCustomKey);
         const row = validate(section, fields, categories, { old: first, custom });
+        if (section === 'subadmins') row.permissions = normalizePermissions(fields.permissions).join(',');
         if (section === 'products' && user.role === 'superadmin') row.status = 'Active';
         if (section === 'orders' && list.some(item => item.reference === row.reference && item.id !== row.id)) {
           throw new AdminError('Use a unique order number.');
@@ -211,16 +255,33 @@ export async function POST(request: NextRequest) {
         else list.unshift(row);
         description = `${first ? 'Updated' : 'Added'} ${row.name}`;
       } else if (op === 'delete' && first) {
-        store.records[section] = list.filter(row => !ids.includes(row.id));
-        if (isTeam(section)) for (const id of ids) delete store.passwords[id];
-        description = `Removed ${ids.length === 1 ? first.name : ids.length + ' records'}`;
-      } else if (op === 'status' && first && directory[section].statuses.includes(fields.status)) {
-        if (section === 'sellers' && fields.status === 'Active' && selected.some(row =>
+        if (selected.some(row => row.status === 'Deleted')) throw new AdminError('This record is already in Deleted.');
+        for (const row of selected) {
+          row.deletedStatus = row.status;
+          row.deletedAt = new Date().toISOString();
+          row.deletedBy = user.name;
+          row.status = 'Deleted';
+        }
+        description = `Soft-deleted ${ids.length === 1 ? first.name : ids.length + ' records'}`;
+      } else if (op === 'status' && first && (directory[section].statuses.includes(fields.status) || fields.status === '__restore__')) {
+        if (fields.status === '__restore__' && selected.some(row => row.status !== 'Deleted')) throw new AdminError('Only deleted records can be restored.');
+        if (user.role === 'subadmin' && !canSubadminSetStatus(section, selected, fields.status)) {
+          throw new AdminError('This status change is outside the assigned review permissions.', 403);
+        }
+        const targetStatus = fields.status === '__restore__' ? first.deletedStatus || directory[section].statuses[0] : fields.status;
+        if (section === 'sellers' && targetStatus === 'Active' && selected.some(row =>
           directory.sellers.fields.some(field => field.required && field.type === 'file' && !row[field.key]))) {
           throw new AdminError('Upload the required seller documents before activation.');
         }
-        for (const row of selected) row.status = fields.status;
-        description = `Marked ${ids.length === 1 ? first.name : ids.length + ' records'} as ${fields.status}`;
+        for (const row of selected) {
+          row.status = fields.status === '__restore__' ? row.deletedStatus || directory[section].statuses[0] : targetStatus;
+          delete row.deletedAt;
+          delete row.deletedBy;
+          delete row.deletedStatus;
+        }
+        description = fields.status === '__restore__'
+          ? `Restored ${ids.length === 1 ? first.name : ids.length + ' records'}`
+          : `Marked ${ids.length === 1 ? first.name : ids.length + ' records'} as ${fields.status}`;
       } else throw new AdminError('Invalid update.');
       for (const field of directory[section].fields.filter(item => item.type === 'file')) {
         for (const previous of selected) {
@@ -228,7 +289,7 @@ export async function POST(request: NextRequest) {
           if (file && !store.records[section].some(item => item[field.key] === file)) removed.push(file);
         }
       }
-      await writeStore(store, section, description, { kind: 'files', added, removed });
+      await writeStore(store, section, description, { kind: 'files', added, removed }, user.name);
     } else throw new AdminError('Select a section.');
     return Response.json(await publicData(store, user));
   } catch (error) { return failure(error); }

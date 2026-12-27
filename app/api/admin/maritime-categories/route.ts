@@ -5,8 +5,7 @@ import { BlobError, get } from '@vercel/blob';
 import { generateClientTokenFromReadWriteToken } from '@vercel/blob/client';
 import { z } from 'zod';
 import { NextRequest } from 'next/server';
-import { hasFullAccess } from '../../../admin/model';
-import { actor, AdminError, equalSecrets, failure, readStore, requireOrigin } from '../../../lib/adminStore';
+import { actor, AdminError, failure, logAdminAction, readStore, requireOrigin, type Actor } from '../../../lib/adminStore';
 import { createWriteStream } from 'node:fs';
 import { mkdir, open, rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -16,13 +15,13 @@ import { categoryInlineLimit, categoryMediaTypes, categoryUploadLimit } from '..
 import { CategoryError, mediaDirectory, saveContent, type CategoryUpload } from '../../../lib/maritimeContent';
 import { cleanupBlobs, usesBlobStorage } from '../../../lib/privateBlob';
 
-async function authorize(request: NextRequest) {
+async function authorize(request: NextRequest): Promise<Actor> {
   requireOrigin(request);
-  const key = process.env.MARINEMART_ADMIN_KEY;
-  if (key && equalSecrets(request.headers.get('x-admin-key') || '', key)) return;
-  if (!hasFullAccess(actor(request, await readStore()).role)) {
+  const user = actor(request, await readStore());
+  if (user.role === 'subadmin' && !user.permissions.includes('content')) {
     throw new AdminError('Administrator access required.', 403);
   }
+  return user;
 }
 
 // Only serve formats recognized by their bytes. Ignore the supplied filename and extension.
@@ -131,7 +130,7 @@ export async function POST(request: NextRequest) {
   const hosted = usesBlobStorage();
   const temp = path.join(hosted ? tmpdir() : mediaDirectory, randomUUID() + '.part');
   try {
-    await authorize(request);
+    const user = await authorize(request);
     if (!hosted && process.env.VERCEL) throw new CategoryError('Connect private Vercel Blob to save categories.', 503);
     if (request.headers.get('content-type')?.startsWith('application/json')) {
       if (Number(request.headers.get('content-length')) > 128 * 1024) throw new CategoryError('Category details are too large.', 413);
@@ -145,6 +144,7 @@ export async function POST(request: NextRequest) {
     }
     if (!hosted) await mkdir(mediaDirectory, { recursive: true });
     const content = await receiveEdit(request, temp);
+    await logAdminAction('Updated maritime categories', user.name);
     return Response.json(content);
   } catch (error) {
     if (error instanceof AdminError) return failure(error);

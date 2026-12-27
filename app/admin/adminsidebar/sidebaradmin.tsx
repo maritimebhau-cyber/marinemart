@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Anchor, ArrowUpRight, Bell, ChevronRight, CircleHelp, ContactRound, ExternalLink, Images, LayoutDashboard, LogOut, Menu, Package, Search, Settings2, ShieldCheck, ShoppingBag, Store, Users, UserRoundCog, X } from 'lucide-react';
 import { useWorkspace } from '../workspace';
-import { directory, hasFullAccess, isRestricted, recordName, sections } from '../model';
+import { canAccessUrl, directory, recordName, sections } from '../model';
 import { Avatar, Dialog } from '../ui';
 
 const links = [
@@ -29,8 +29,7 @@ export default function AdminShell({ children }: {children:ReactNode}) {
   const [drawer, setDrawer] = useState(false);
   const [modal, setModal] = useState<'search'|'notifications'|'help'>();
   const [query, setQuery] = useState('');
-  const fullAccess = hasFullAccess(user.role);
-  const items = links.filter(item => fullAccess || !isRestricted(item.url));
+  const items = links.filter(item => canAccessUrl(user, item.url));
   const current = items.find(item => item.url === path);
   const newLeads = records.leads.filter(lead => lead.status === 'New').length;
   const notices = [
@@ -57,7 +56,7 @@ export default function AdminShell({ children }: {children:ReactNode}) {
     ...sections.flatMap(section => records[section].map(row => ({
       name:recordName(row), group:directory[section].title, url:directory[section].url + '?record=' + row.id,
     }))),
-    ...fullAccess ? data.categories.map(cat => ({
+    ...canAccessUrl(user, '/admin/maritime-categories') ? data.categories.map(cat => ({
       name:cat.name, group:'Maritime categories', url:'/admin/maritime-categories?category=' + cat.id,
     })) : [],
   ].filter(item => item.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0,14);

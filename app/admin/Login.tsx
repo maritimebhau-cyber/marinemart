@@ -58,8 +58,8 @@ export default function Login(props: LoginProps) {
         </h1>
         <p className="mb-6 text-sm leading-6 text-slate-600">
           {staff ? 'Use your staff email address and password.'
-            : subadmin ? 'Sign in to manage buyers, sellers, products, orders and leads.'
-              : superadmin ? 'Sign in with the Super Admin account.'
+            : subadmin ? 'Sign in to work only in the areas assigned to your account.'
+              : superadmin ? 'Sign in with the owner account for full control of the admin workspace.'
                 : 'Sign in with the Admin account, or open the dedicated Super Admin page.'}
         </p>
         <form key={staff ? 'email' : 'username'} className="space-y-5" onSubmit={signIn} method="post">

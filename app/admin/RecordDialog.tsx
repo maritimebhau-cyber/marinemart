@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { Download, LoaderCircle, Pencil, Save, Trash2 } from 'lucide-react';
-import { directory, isTeam, recordName, type Row, type Section } from './model';
+import { directory, isTeam, recordName, subadminScopeInfo, subadminScopes, type Row, type Section } from './model';
 import { recordFields, savedColumns } from './recordColumns';
 import { Badge, Dialog, Warning } from './ui';
 import { useWorkspace } from './workspace';
@@ -18,6 +18,7 @@ export default function RecordDialog({ section, editor, close, change }: {
   const fields = recordFields(section, savedColumns(data, section));
   const { mode, ids } = editor;
   const row = data.records[section].find(item=>item.id===ids[0]);
+  const permissionOnly=section==='subadmins'&&(data.user.role==='admin'||row?.id==='configured-subadmin');
   const [categoryName, setCategoryName] = useState(row?.category ?? '');
   const category = data.categories.find(item => item.name.toLowerCase() === categoryName.trim().toLowerCase());
   const [error,setError] = useState('');
@@ -29,7 +30,7 @@ export default function RecordDialog({ section, editor, close, change }: {
     uploadedBy:data.user.name, spamScore:'0', enquiries:'0',
   };
   const label = config.singular;
-  const title = mode==='delete' ? 'Delete ' + (ids.length>1 ? ids.length+' records' : label) + '?' :
+  const title = mode==='delete' ? 'Move ' + (ids.length>1 ? ids.length+' records' : label) + ' to Deleted?' :
     mode==='view' ? config.title + ' / Details' : (mode==='add'?'Add ':'Edit ')+label;
   function cancel() {
     if (!busy && (!changed || window.confirm('Discard unsaved changes?'))) close();
@@ -40,7 +41,7 @@ export default function RecordDialog({ section, editor, close, change }: {
     try {
       if (mode==='delete') {
         await update({section,op:'delete',ids});
-        close(ids.length>1?'Records deleted.':'Record deleted.');
+        close(ids.length>1?'Records moved to Deleted.':'Record moved to Deleted.');
         return;
       }
       const fields: Record<string,string> = {};
@@ -52,9 +53,10 @@ export default function RecordDialog({ section, editor, close, change }: {
         else if (typeof value === 'string' && !key.startsWith('remove-')) fields[key]=value;
         else if (typeof value==='string'||value.size) files.append(key,value);
       });
+      if (section==='subadmins') fields.permissions=form.getAll('permissions').join(',');
       if (section === 'sellers' && category) fields.listedServices = form.getAll('listedServices').join('\n');
       await update({op:'save',section,fields,ids,password},files);
-      close(fields.name+' saved.');
+      close(section==='subadmins'&&permissionOnly?'Sub-admin permissions saved.':fields.name+' saved.');
     } catch (reason) { setError(reason instanceof Error ? reason.message:'Save failed.'); }
   }
   const categories = Array.from(new Set([...data.categories.map(c=>c.name), ...data.records.products.map(r=>r.category),
@@ -77,6 +79,10 @@ export default function RecordDialog({ section, editor, close, change }: {
               </dd>
             </div>;
           })}
+          {section==='subadmins'&&<div className="sm:col-span-2">
+            <dt className="mb-1 text-xs font-semibold text-slate-500">Assigned permissions</dt>
+            <dd className="text-sm">{(row.permissions||'').split(',').filter(Boolean).map(scope=>subadminScopeInfo[scope as keyof typeof subadminScopeInfo]?.label).filter(Boolean).join(', ')||'No permissions assigned'}</dd>
+          </div>}
         </dl>
       </div>
       <div className="flex justify-end gap-2 border-t p-4">
@@ -86,9 +92,9 @@ export default function RecordDialog({ section, editor, close, change }: {
     </> : <form onSubmit={save} onChange={()=>setChanged(true)}>
       <fieldset disabled={busy} className="min-w-0">
         <div className="p-5">
-          {mode==='delete' ? <p className="break-words text-sm leading-6">This will permanently remove <strong>{ids.length===1?recordName(current):ids.length+' selected records'}</strong> and any attached files.</p> :
+          {mode==='delete' ? <p className="break-words text-sm leading-6">This moves <strong>{ids.length===1?recordName(current):ids.length+' selected records'}</strong> to Deleted. A Super Admin can restore it later.</p> :
             <div className="grid gap-4 sm:grid-cols-2">
-              {fields.map(f=>{
+              {!permissionOnly&&fields.map(f=>{
                 const value = row ? row[f.key] : initial[f.key];
                 const attributes = {name:f.key,required:f.required,defaultValue:value || ''};
                 // A number input would silently clear imported text such as "Unknown".
@@ -146,23 +152,33 @@ export default function RecordDialog({ section, editor, close, change }: {
               })}
               <datalist id="category-options">{categories.map(category=><option key={category} value={category}/>)}</datalist>
               <datalist id="service-options">{Array.from(new Set(data.records.products.map(item=>item.subCategory))).map(value=><option key={value} value={value}/>)}</datalist>
-              {section === 'products' && data.user.role === 'superadmin' ? (
+              {section==='subadmins'&&<fieldset className="sm:col-span-2">
+                <legend className="text-sm font-semibold">Permissions</legend>
+                <p className="mt-1 text-xs leading-5 text-slate-500">New sub-admins start with no access. Select only the work they need.</p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {subadminScopes.map(scope=><label key={scope} className="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm">
+                    <input className="mt-1" type="checkbox" name="permissions" value={scope} defaultChecked={(row?.permissions||'').split(',').includes(scope)} />
+                    <span><span className="block font-semibold">{subadminScopeInfo[scope].label}</span><span className="text-xs text-slate-500">{subadminScopeInfo[scope].description}</span></span>
+                  </label>)}
+                </div>
+              </fieldset>}
+              {!permissionOnly&&section === 'products' && data.user.role === 'superadmin' ? (
                 <label className="mm-field">Status
                   <span className="flex h-10 items-center rounded-lg border border-teal-200 bg-teal-50 px-3 text-sm font-semibold text-teal-800">
                     Active on save · visible in selected category
                   </span>
                 </label>
-              ) : (
+              ) : !permissionOnly&&(
                 <label className="mm-field">Status
                   <select name="status" defaultValue={section === 'products' ? 'Active' : row?.status || config.statuses[0]}>
                     {config.statuses.map(status=><option key={status}>{status}</option>)}
                   </select>
                 </label>
               )}
-              {section === 'products' && data.user.role !== 'superadmin' && <p className="self-end pb-2 text-xs leading-5 text-slate-500">
+              {!permissionOnly&&section === 'products' && data.user.role !== 'superadmin' && <p className="self-end pb-2 text-xs leading-5 text-slate-500">
                 Products saved here default to Active and appear on their selected maritime category page.
               </p>}
-              {isTeam(section) && <>
+              {!permissionOnly&&isTeam(section) && <>
                 <label className="mm-field">{row?'New password':'Password'}<input name="password" type="password" autoComplete="new-password" minLength={settings.minPassword} maxLength={72} /></label>
                 <p className="text-xs leading-5 text-slate-600 sm:col-span-2">
                   {row?'Leave blank to keep current credentials.':'Set a password to enable staff sign-in.'} Use {settings.minPassword}+ characters
@@ -177,7 +193,7 @@ export default function RecordDialog({ section, editor, close, change }: {
           <button type="button" className="mm-secondary" onClick={cancel}>Cancel</button>
           <button className={mode==='delete'?'mm-danger':'mm-primary'} type="submit">
             {busy?<LoaderCircle className="animate-spin" size={16}/>:mode==='delete'?<Trash2 size={16}/>:<Save size={16}/>}
-            {mode==='delete'?'Delete':mode==='add'?'Add '+label:'Save changes'}
+            {mode==='delete'?'Move to Deleted':mode==='add'?'Add '+label:'Save changes'}
           </button>
         </div>
       </fieldset>

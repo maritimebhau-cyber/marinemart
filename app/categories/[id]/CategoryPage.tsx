@@ -115,12 +115,19 @@ export default function CategoryPage({ category, products, related, suppliers }:
 
   useEffect(() => {
     const refresh = () => router.refresh();
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
     const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('maritime-categories') : null;
     if (channel) channel.onmessage = refresh;
     window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    const timer = window.setInterval(refreshWhenVisible, 30000);
     return () => {
+      window.clearInterval(timer);
       channel?.close();
       window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, [router]);
 

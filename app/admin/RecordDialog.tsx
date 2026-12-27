@@ -146,13 +146,21 @@ export default function RecordDialog({ section, editor, close, change }: {
               })}
               <datalist id="category-options">{categories.map(category=><option key={category} value={category}/>)}</datalist>
               <datalist id="service-options">{Array.from(new Set(data.records.products.map(item=>item.subCategory))).map(value=><option key={value} value={value}/>)}</datalist>
-              <label className="mm-field">Status
-                <select name="status" defaultValue={section === 'products' ? 'Active' : row?.status || config.statuses[0]}>
-                  {config.statuses.map(status=><option key={status}>{status}</option>)}
-                </select>
-              </label>
-              {section === 'products' && <p className="self-end pb-2 text-xs leading-5 text-slate-500">
-                Products saved here default to Active and appear on their selected maritime category page. Choose Pending or Inactive to keep one hidden.
+              {section === 'products' && data.user.role === 'superadmin' ? (
+                <label className="mm-field">Status
+                  <span className="flex h-10 items-center rounded-lg border border-teal-200 bg-teal-50 px-3 text-sm font-semibold text-teal-800">
+                    Active on save · visible in selected category
+                  </span>
+                </label>
+              ) : (
+                <label className="mm-field">Status
+                  <select name="status" defaultValue={section === 'products' ? 'Active' : row?.status || config.statuses[0]}>
+                    {config.statuses.map(status=><option key={status}>{status}</option>)}
+                  </select>
+                </label>
+              )}
+              {section === 'products' && data.user.role !== 'superadmin' && <p className="self-end pb-2 text-xs leading-5 text-slate-500">
+                Products saved here default to Active and appear on their selected maritime category page.
               </p>}
               {isTeam(section) && <>
                 <label className="mm-field">{row?'New password':'Password'}<input name="password" type="password" autoComplete="new-password" minLength={settings.minPassword} maxLength={72} /></label>

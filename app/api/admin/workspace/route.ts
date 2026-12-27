@@ -189,6 +189,7 @@ export async function POST(request: NextRequest) {
       if (op === 'save') {
         const custom = savedColumns(store, section).filter(isCustomKey);
         const row = validate(section, fields, categories, { old: first, custom });
+        if (section === 'products' && user.role === 'superadmin') row.status = 'Active';
         if (section === 'orders' && list.some(item => item.reference === row.reference && item.id !== row.id)) {
           throw new AdminError('Use a unique order number.');
         }

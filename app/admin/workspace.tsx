@@ -63,7 +63,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Unable to save. Please try again.');
       setData(result);
-      if (action.section === 'sellers' && typeof BroadcastChannel !== 'undefined') {
+      if ((action.section === 'sellers' || action.section === 'products') && typeof BroadcastChannel !== 'undefined') {
         const channel = new BroadcastChannel('maritime-categories');
         channel.postMessage(result.revision);
         channel.close();

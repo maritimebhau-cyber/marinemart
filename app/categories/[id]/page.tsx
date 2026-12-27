@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { categorySuppliers, relatedCategories } from '../../lib/categoryDirectory';
+import { readBuyerCatalog } from '../../lib/buyerCatalog';
 import { readContent } from '../../lib/maritimeContent';
 import CategoryPage from './CategoryPage';
 
@@ -21,6 +22,8 @@ export default async function Page({ params }: Props) {
   const { categories } = await directory();
   const category = categories.find(item => item.id === id);
   if (!category) notFound();
-  return <CategoryPage key={id} category={category} suppliers={await categorySuppliers(category)}
+  const [catalog, suppliers] = await Promise.all([readBuyerCatalog(), categorySuppliers(category)]);
+  const products = catalog.products.filter(product => product.categoryId === category.id);
+  return <CategoryPage key={id} category={category} products={products} suppliers={suppliers}
     related={relatedCategories(category, categories)} />;
 }

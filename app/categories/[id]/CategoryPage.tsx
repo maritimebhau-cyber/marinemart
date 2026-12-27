@@ -9,10 +9,13 @@ import {
 } from 'lucide-react';
 import RequirementForm from '../../component/Home/RequirementForm';
 import { categoryHref, type EditableCategory } from '../../component/Home/marineCategories';
+import type { BuyerCatalog } from '../../lib/buyerCatalog';
 import type { PublicSupplier } from '../../lib/categoryDirectory';
 
+type CategoryProduct = BuyerCatalog['products'][number];
 type Props = {
   category: EditableCategory;
+  products: CategoryProduct[];
   related: { id: string; name: string }[];
   suppliers: PublicSupplier[];
 };
@@ -63,7 +66,31 @@ function SupplierRow({ supplier }: { supplier: PublicSupplier }) {
   );
 }
 
-export default function CategoryPage({ category, related, suppliers }: Props) {
+function ProductCard({ product }: { product: CategoryProduct }) {
+  return (
+    <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      {product.image && (
+        <div className="relative aspect-[4/3] bg-slate-50">
+          <Image src={product.image} alt="" fill sizes="(max-width: 768px) 100vw, 380px"
+            unoptimized={product.image.startsWith('/api/')} className="object-contain p-3" />
+        </div>
+      )}
+      <div className="flex h-full flex-col p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-teal-800">
+          {product.subCategory ? `${product.category} · ${product.subCategory}` : product.category}
+        </p>
+        <h3 className="mt-1 text-base font-bold text-slate-900">{product.name}</h3>
+        {product.description && <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{product.description}</p>}
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-3">
+          <p className="font-bold text-slate-900">{product.price || 'Price on request'}</p>
+          {product.minOrder && <p className="text-right text-xs text-slate-600">Minimum order<br/><span className="font-semibold">{product.minOrder}</span></p>}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default function CategoryPage({ category, products, related, suppliers }: Props) {
   const router = useRouter();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const params = useSearchParams();
@@ -198,6 +225,25 @@ export default function CategoryPage({ category, related, suppliers }: Props) {
               );
             })}
           </div>
+        </section>
+
+        <section className="border-b border-slate-200 py-7" aria-labelledby="category-products-title">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 id="category-products-title" className="text-xl font-bold">Products in {category.name}</h2>
+              <p className="mt-1 text-sm text-slate-600">Active products listed in this category.</p>
+            </div>
+            <span className="text-sm text-slate-500" role="status">{products.length} product{products.length === 1 ? '' : 's'}</span>
+          </div>
+          {products.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {products.map(product => <ProductCard key={product.id} product={product} />)}
+            </div>
+          ) : (
+            <p className="rounded-lg border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-600">
+              No active products are listed in this category yet.
+            </p>
+          )}
         </section>
 
         <div className="grid gap-6 py-7 lg:grid-cols-[240px_1fr] lg:gap-10">

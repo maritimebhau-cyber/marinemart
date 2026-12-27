@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Anchor, ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react';
 
-type LoginProps = { mode: 'admin'; onLogin: () => Promise<void> } | { mode: 'subadmin' };
+type LoginProps = { mode: 'admin'; onLogin: () => Promise<void> } | { mode: 'superadmin' | 'subadmin' };
 
 export default function Login(props: LoginProps) {
   const [staff, setStaff] = useState(false);
@@ -12,12 +12,22 @@ export default function Login(props: LoginProps) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const subadmin = props.mode === 'subadmin';
+  const superadmin = props.mode === 'superadmin';
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = Object.fromEntries(new FormData(event.currentTarget));
-    if (subadmin && String(body.username).trim().toLowerCase() !== 'subadmin') {
-      setMessage('Use the subadmin username here. For other accounts, go to Admin sign in.');
+    const username = String(body.username || '').trim().toLowerCase();
+    if (subadmin && username !== 'subadmin') {
+      setMessage('Use the subadmin username here. For other accounts, choose their sign-in page.');
+      return;
+    }
+    if (superadmin && username !== 'superadmin') {
+      setMessage('Use the superadmin username here. For other accounts, choose their sign-in page.');
+      return;
+    }
+    if (props.mode === 'admin' && !staff && username !== 'admin') {
+      setMessage('Use the admin username here. Super Admin and Sub Admin have separate sign-in pages.');
       return;
     }
     setBusy(true);
@@ -44,18 +54,19 @@ export default function Login(props: LoginProps) {
           MarineMart
         </Link>
         <h1 id="login-title" className="mb-2 mt-8 text-2xl font-bold tracking-tight">
-          {staff ? 'Staff' : subadmin ? 'Sub Admin' : 'Admin'} sign in
+          {staff ? 'Staff' : subadmin ? 'Sub Admin' : superadmin ? 'Super Admin' : 'Admin'} sign in
         </h1>
         <p className="mb-6 text-sm leading-6 text-slate-600">
           {staff ? 'Use your staff email address and password.'
             : subadmin ? 'Sign in to manage buyers, sellers, products, orders and leads.'
-              : 'Use your Super Admin or Admin username and password.'}
+              : superadmin ? 'Sign in with the Super Admin account.'
+                : 'Sign in with the Admin account, or open the dedicated Super Admin page.'}
         </p>
         <form key={staff ? 'email' : 'username'} className="space-y-5" onSubmit={signIn} method="post">
           {staff
             ? <label className="mm-field">Email address<input type="email" autoComplete="username" name="email" required /></label>
             : <label className="mm-field">Username<input autoComplete="username" name="username" autoCapitalize="none"
-                spellCheck={false} defaultValue={subadmin ? 'subadmin' : ''} required /></label>}
+                spellCheck={false} defaultValue={subadmin ? 'subadmin' : superadmin ? 'superadmin' : 'admin'} required /></label>}
           <div className="mm-field">
             <label htmlFor="login-password">Password</label>
             <div className="relative">
@@ -73,9 +84,15 @@ export default function Login(props: LoginProps) {
           </button>
         </form>
         <div className="mt-6 flex flex-wrap justify-between gap-3 border-t border-slate-200 pt-5 text-sm font-semibold text-teal-700">
-          {subadmin
-            ? <Link href="/admin" className="inline-flex items-center gap-2 hover:underline"><ArrowLeft size={16} />Back to Admin sign in</Link>
+          {subadmin || superadmin
+            ? <>
+              <Link href="/admin" className="inline-flex items-center gap-2 hover:underline"><ArrowLeft size={16} />Admin sign in</Link>
+              <Link href={subadmin ? '/superadmin/login' : '/subadmin/login'} className="hover:underline">
+                {subadmin ? 'Super Admin sign-in' : 'Sub Admin sign-in'}
+              </Link>
+            </>
             : <>
+              <Link href="/superadmin/login" className="hover:underline">Super Admin sign-in</Link>
               <Link href="/subadmin/login" className="hover:underline">Sub Admin sign-in</Link>
               <button disabled={busy} onClick={() => {
                 setStaff(!staff);

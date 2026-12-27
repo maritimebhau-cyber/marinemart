@@ -150,7 +150,7 @@ Set a separate `MARINEMART_ADMIN_KEY` and the account passwords below in
 
 | Account | Username | Password variable | Sign-in page |
 | --- | --- | --- | --- |
-| Super Admin (owner) | `superadmin` | `MARINEMART_SUPERADMIN_PASSWORD` | [Admin](http://localhost:3000/admin) |
+| Super Admin (owner) | `superadmin` | `MARINEMART_SUPERADMIN_PASSWORD` | [Super Admin](http://localhost:3000/superadmin/login) |
 | Admin | `admin` | `MARINEMART_ADMIN_PASSWORD` | [Admin](http://localhost:3000/admin) |
 | Sub Admin | `subadmin` | `MARINEMART_SUBADMIN_PASSWORD` | [Sub Admin](http://localhost:3000/subadmin/login) |
 

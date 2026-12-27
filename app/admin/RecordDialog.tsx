@@ -108,6 +108,17 @@ export default function RecordDialog({ section, editor, close, change }: {
                     </div>
                   </fieldset>;
                 }
+                if (section === 'products' && f.key === 'category') {
+                  const categoryNames = data.categories.map(item => item.name);
+                  const options = value && !categoryNames.includes(value) ? [...categoryNames, value] : categoryNames;
+                  return <label key={f.key} className="mm-field">
+                    {f.label}{f.required ? ' *' : ''}
+                    <select name={f.key} required={f.required} defaultValue={value || ''}>
+                      <option value="">Select a maritime category</option>
+                      {options.map(name => <option key={name} value={name}>{name}</option>)}
+                    </select>
+                  </label>;
+                }
                 if (f.type==='file') return <div className="space-y-2 sm:col-span-2" key={f.key}>
                   <label className="mm-field">{f.label}{f.required?' *':''}
                     <input type="file" name={f.key} required={f.required && !value} accept={section==='products'?'.jpg,.jpeg,.png':'.jpg,.jpeg,.png,.pdf'}/>
@@ -138,6 +149,9 @@ export default function RecordDialog({ section, editor, close, change }: {
               <label className="mm-field">Status
                 <select name="status" defaultValue={row?.status||config.statuses[0]}>{config.statuses.map(status=><option key={status}>{status}</option>)}</select>
               </label>
+              {section === 'products' && <p className="self-end pb-2 text-xs leading-5 text-slate-500">
+                Active products appear on their maritime category page. Pending and inactive products stay hidden.
+              </p>}
               {isTeam(section) && <>
                 <label className="mm-field">{row?'New password':'Password'}<input name="password" type="password" autoComplete="new-password" minLength={settings.minPassword} maxLength={72} /></label>
                 <p className="text-xs leading-5 text-slate-600 sm:col-span-2">

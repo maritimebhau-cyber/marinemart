@@ -87,13 +87,13 @@ export default function Login(props: LoginProps) {
           {subadmin || superadmin
             ? <>
               <Link href="/admin" className="inline-flex items-center gap-2 hover:underline"><ArrowLeft size={16} />Admin sign in</Link>
-              <Link href={subadmin ? '/superadmin/login' : '/subadmin/login'} className="hover:underline">
+              <Link href={subadmin ? '/superadmin' : '/subadmin'} className="hover:underline">
                 {subadmin ? 'Super Admin sign-in' : 'Sub Admin sign-in'}
               </Link>
             </>
             : <>
-              <Link href="/superadmin/login" className="hover:underline">Super Admin sign-in</Link>
-              <Link href="/subadmin/login" className="hover:underline">Sub Admin sign-in</Link>
+              <Link href="/superadmin" className="hover:underline">Super Admin sign-in</Link>
+              <Link href="/subadmin" className="hover:underline">Sub Admin sign-in</Link>
               <button disabled={busy} onClick={() => {
                 setStaff(!staff);
                 setVisible(false);

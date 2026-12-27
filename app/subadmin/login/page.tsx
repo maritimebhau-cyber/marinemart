@@ -1,8 +1,5 @@
-import Login from '../../admin/Login';
-import '../../admin/admin.css';
-
-export const metadata = { title: 'Sub Admin sign in | MarineMart' };
+import { redirect } from 'next/navigation';
 
 export default function SubAdminLoginPage() {
-  return <div className="mm-admin"><Login mode="subadmin" /></div>;
+  redirect('/subadmin');
 }

@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { categorySuppliers, relatedCategories } from '../../lib/categoryDirectory';
 import { readBuyerCatalog } from '../../lib/buyerCatalog';
 import { readContent } from '../../lib/maritimeContent';
+import { toCategorySlug } from '../../component/Home/marineCategories';
 import CategoryPage from './CategoryPage';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,7 @@ export default async function Page({ params }: Props) {
   const category = categories.find(item => item.id === id);
   if (!category) notFound();
   const [catalog, suppliers] = await Promise.all([readBuyerCatalog(), categorySuppliers(category)]);
-  const products = catalog.products.filter(product => product.categoryId === category.id);
+  const products = catalog.products.filter(product => product.categoryId === category.id || toCategorySlug(product.category) === category.id);
   return <CategoryPage key={id} category={category} products={products} suppliers={suppliers}
     related={relatedCategories(category, categories)} />;
 }

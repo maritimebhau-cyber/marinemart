@@ -23,6 +23,7 @@ import {
   X as CloseIcon
 } from 'lucide-react';
 import Link from "next/link";
+import ProductDeletePicker from '../../component/ProductDeletePicker';
 
 interface Product {
   id: string;
@@ -116,6 +117,7 @@ export default function Page() {
   const [showSlowNetwork, setShowSlowNetwork] = useState(false);
   const [hoveredProduct, setHoveredProduct] = useState<string | null>(null);
   const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [choosingDelete, setChoosingDelete] = useState(false);
   const [editingProduct, setEditingProduct] = useState<string | null>(null);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
@@ -288,8 +290,10 @@ export default function Page() {
   };
 
   const handleDeleteProduct = (productId: string) => {
-    if (confirm('Are you sure you want to delete this product?')) {
+    const product = products.find(item => item.id === productId);
+    if (product && confirm(`Delete “${product.name}”?`)) {
       setProducts(products.filter(p => p.id !== productId));
+      setChoosingDelete(false);
     }
   };
 
@@ -578,8 +582,16 @@ export default function Page() {
     );
   }
 
+  const deleteProductButton = (
+    <button type="button" onClick={() => setChoosingDelete(true)} aria-label="Delete product"
+      className="flex shrink-0 items-center gap-1.5 rounded border border-rose-300 px-2 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50">
+      <Trash2 size={16} /> Delete<span className="hidden lg:inline">Product</span>
+    </button>
+  );
+
   return (
     <div className="min-h-screen bg-gray-50">
+      {choosingDelete && <ProductDeletePicker products={products} choose={handleDeleteProduct} close={() => setChoosingDelete(false)} />}
       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
       <input type="file" ref={videoInputRef} className="hidden" accept="video/*" onChange={handleFileChange} />
       <input type="file" ref={pdfInputRef} className="hidden" accept=".pdf" onChange={handleFileChange} />
@@ -647,7 +659,7 @@ export default function Page() {
       {/* Page Header / Navigation - Sticky but below your main navbar */}
       <div className="sticky top-0 bg-white border-b border-gray-200 z-30 shadow-sm">
         {/* Mobile Header */}
-        <div className="lg:hidden flex items-center justify-between px-4 py-3">
+        <div className="lg:hidden flex flex-wrap items-center justify-between gap-2 px-4 py-3">
           <div className="flex items-center gap-3">
             <button 
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -663,12 +675,13 @@ export default function Page() {
                 <Plus size={18} />
               </button>
             </Link>
+            {deleteProductButton}
           </div>
         </div>
 
         {/* Desktop & Mobile Menu Content */}
         <div className={`${mobileMenuOpen ? 'block' : 'hidden'} lg:block`}>
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between px-4 lg:px-6 py-3 gap-4 lg:gap-0">
+          <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between px-4 lg:px-6 py-3 gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
               {tabs.map((tab) => (
                 <button
@@ -688,7 +701,7 @@ export default function Page() {
               ))}
             </div>
 
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-3">
               <div className="hidden lg:flex items-center gap-3">
                 <Link href="/sellerdashboard/products/addproduct">
                   <button className="bg-[#2AA9A9] hover:bg-[#248F8F] text-white px-4 py-2 rounded flex items-center gap-2 text-sm font-medium whitespace-nowrap">
@@ -696,6 +709,7 @@ export default function Page() {
                     Add Product
                   </button>
                 </Link>
+                {deleteProductButton}
                 <button 
                   className="border border-[#2AA9A9] text-[#2AA9A9] px-4 py-2 rounded flex items-center gap-2 text-sm font-medium hover:bg-[#2AA9A9]/5 whitespace-nowrap"
                   onClick={() => setShowQuickAdd(true)}
@@ -1000,6 +1014,7 @@ export default function Page() {
                           </div>
                           <button 
                             className="text-gray-400 hover:text-red-600 ml-1"
+                            aria-label={'Delete ' + product.name}
                             onClick={() => handleDeleteProduct(product.id)}
                           >
                             <Trash2 size={16} className="sm:size-18" />

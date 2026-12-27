@@ -11,13 +11,15 @@ import { Avatar, Badge, PageTitle, Warning } from './ui';
 import RecordDialog, {type Editor} from './RecordDialog';
 import { downloadCsv } from './csv';
 import ImportDialog from './ImportDialog';
+import ProductDeletePicker from '../component/ProductDeletePicker';
 
 export default function RecordsPage({ section }: { section:Section }) {
   const params=useSearchParams();
-  return <List key={params.toString()} section={section} record={params.get('record')} importOpen={params.has("import")} adding={params.has('new')} status={params.get('status') || ''} />;
+  return <List key={params.toString()} section={section} record={params.get('record')} importOpen={params.has("import")} adding={params.has('new')}
+    deleting={section==='products' && params.get('delete')==='1'} status={params.get('status') || ''} />;
 }
 
-function List({section,record,adding,status,importOpen}: {importOpen:boolean;section:Section; record:string|null; adding:boolean; status:string}) {
+function List({section,record,adding,deleting,status,importOpen}: {importOpen:boolean;section:Section; record:string|null; adding:boolean; deleting:boolean; status:string}) {
   const {data, update, refresh, busy}=useWorkspace();
   const config=directory[section];
   const rows=data.records[section];
@@ -36,7 +38,8 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
   const [page,setPage]=useState(0);
   const [sort,setSort]=useState({key:'',asc:true});
   const [selected,setSelected]=useState<string[]>([]);
-  const [editor,setEditor]=useState<Editor | undefined>(adding&&canAdd?{mode:'add',ids:[]}:record && rows.some(r=>r.id===record)?{mode:'view',ids:[record]}:undefined);
+  const [editor,setEditor]=useState<Editor | undefined>(deleting && canDelete ? {mode:'delete',ids:[]} :
+    adding&&canAdd?{mode:'add',ids:[]}:record && rows.some(r=>r.id===record)?{mode:'view',ids:[record]}:undefined);
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
   const [importing,setImporting]=useState(importOpen&&canImport);
@@ -67,7 +70,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
   }
   function close(saved?:string) {
     setEditor(undefined);
-    if(adding||record) window.history.replaceState(null,'',config.url);
+    if(adding||record||deleting) window.history.replaceState(null,'',config.url);
     if(saved) {setMessage(saved);clear();}
   }
   async function changeStatus(ids:string[], value:string) {
@@ -91,6 +94,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
       {canImport&&<button className="mm-secondary" onClick={()=>setImporting(true)}><Upload size={16}/> Import</button>}
       {canExport&&<button className="mm-secondary" onClick={()=>downloadCsv(section,filtered,imported)} disabled={!filtered.length}><Download size={16}/> Export CSV</button>}
       {canAdd&&<button className="mm-primary" onClick={()=>open('add')}><Plus size={17}/> Add {config.singular}</button>}
+      {isProduct&&canDelete&&<button className="mm-secondary !text-rose-700" disabled={busy} onClick={()=>open('delete')}><Trash2 size={16}/> Delete product</button>}
     </PageTitle>
     {message && <p role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-teal-50 px-4 py-2 text-sm font-medium text-teal-800">
       <CheckCircle2 size={17}/>{message}<button className="ml-auto p-1" aria-label="Dismiss" onClick={()=>setMessage('')}><X size={16}/></button>
@@ -181,7 +185,7 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
               <div className="flex justify-end">
                 <button className="mm-icon" aria-label={'View '+row.name} title="View" onClick={()=>open('view',row)}><Eye size={16}/></button>
                 {canEdit&&row.status!=='Deleted'&&<button className="mm-icon" aria-label={'Edit '+row.name} title="Edit" onClick={()=>open('edit',row)}><Pencil size={16}/></button>}
-                {canDelete&&row.id!=='configured-subadmin'&&row.status!=='Deleted'&&<button className="mm-icon hover:!text-rose-700" aria-label={'Delete '+row.name} title="Delete" onClick={()=>open('delete',row)}><Trash2 size={16}/></button>}
+                {canDelete&&row.id!=='configured-subadmin'&&row.status!=='Deleted'&&<button className={isProduct?'flex items-center gap-1 rounded-lg px-2 text-sm font-semibold text-rose-700 hover:bg-rose-50':'mm-icon hover:!text-rose-700'} aria-label={'Delete '+row.name} title="Delete" onClick={()=>open('delete',row)}><Trash2 size={16}/>{isProduct&&'Delete'}</button>}
               </div>
             </td>
           </tr>)}</tbody>
@@ -199,7 +203,9 @@ function List({section,record,adding,status,importOpen}: {importOpen:boolean;sec
         </div>
       </footer>
     </div>
-    {editor && <RecordDialog editor={editor} section={section} change={setEditor} close={close}/>}
+    {isProduct && canDelete && editor?.mode==='delete' && !editor.ids.length
+      ? <ProductDeletePicker products={rows} choose={id=>setEditor({mode:'delete',ids:[id]})} close={()=>close()}/>
+      : editor && <RecordDialog editor={editor} section={section} change={setEditor} close={close}/>}
     {importing && canImport && <ImportDialog section={section} close={count=>{
       setImporting(false);
       if(count) {clear();setError('');setMessage(count+(count===1?' record':' records')+' imported.');}

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, ArrowUpRight, ContactRound, Package, Plus, Store, Users, Video } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ContactRound, Package, Plus, Store, Trash2, Users, Video } from 'lucide-react';
 import { useWorkspace } from '../workspace';
 import { useState } from 'react';
 import { downloadCsv } from '../csv';
@@ -17,6 +17,13 @@ const metrics = [
   { key: 'leads', icon: ContactRound, color: 'bg-teal-50 text-teal-700', detail: 'New' },
 ] as const;
 const colors = ['#07847c','#4299df','#f3ab4e','#31516d','#e48183'];
+
+function ProductActions() {
+  return <>
+    <Link href="/admin/product?new=1" className="mm-secondary"><Plus size={16}/> Add product</Link>
+    <Link href="/admin/product?delete=1" className="mm-secondary !text-rose-700"><Trash2 size={16}/> Delete product</Link>
+  </>;
+}
 
 export default function Overview() {
   const { data } = useWorkspace();
@@ -45,7 +52,7 @@ export default function Overview() {
         <Link className="mm-secondary" href={directory[selectedSection].url+'?import=1'}>Import</Link>
         <button className="mm-secondary" onClick={()=>downloadCsv(selectedSection,records[selectedSection],savedColumns(data, selectedSection))}>Export CSV</button>
       </>}
-      {canAccessSection(user,'products')&&user.role!=='subadmin'&&<Link href="/admin/product?new=1" className="mm-secondary"><Plus size={16}/> Add product</Link>}
+      {canAccessSection(user,'products')&&user.role!=='subadmin'&&<ProductActions/>}
       {canAccessSection(user,'leads')&&user.role!=='subadmin'&&<Link href="/admin/lead?new=1" className="mm-primary"><Plus size={16}/> Add lead</Link>}
     </PageTitle>
     <div className="mb-5 grid grid-cols-2 gap-3 md:gap-5 xl:grid-cols-4">
@@ -128,6 +135,7 @@ export default function Overview() {
     {(isSuperAdmin(user.role)||user.role==='admin')&&<section className="mm-card mt-5 flex flex-wrap items-center gap-3 p-5">
       <h2 className="mr-3 font-semibold">Quick actions</h2>
       {(['buyers','sellers','products','leads','admins','subadmins'] as const).filter(key=>isSuperAdmin(user.role)||user.role==='admin'&&!isTeam(key)).map(key=>
+        key==='products' ? <ProductActions key={key}/> :
         <Link key={key} href={directory[key].url+'?new=1'} className="mm-secondary"><Plus size={15}/> Add {directory[key].singular}</Link>)}
     </section>}
   </div>;

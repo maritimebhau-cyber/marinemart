@@ -41,6 +41,13 @@ import Image from "next/image";
 import { useRouter, usePathname } from 'next/navigation';
 import 'flag-icons/css/flag-icons.min.css';
 import MarineMartlogo from '../../../public/images/marinemart.png';
+import {
+  clearMarketplaceRole,
+  getMarketplaceRole,
+  marketplaceRoleChangeEvent,
+  setMarketplaceRole,
+  type MarketplaceRole,
+} from '../../lib/marketplaceRole';
 
 // Define country data type
 interface CountryData {
@@ -129,8 +136,6 @@ export default function Navbar() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
   
-  const isSellerPage = pathname?.includes('/component/seller') || pathname === '/seller';
-
   const [location, setLocation] = useState("Indore");
   const [isDetecting, setIsDetecting] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
@@ -148,7 +153,13 @@ export default function Navbar() {
   
   const [signInDialogOpen, setSignInDialogOpen] = useState(false);
   const [mobileNumber, setMobileNumber] = useState("");
-  const [isSignedIn, setIsSignedIn] = useState(true);
+  const [accountRole, setAccountRole] = useState<MarketplaceRole | null>(null);
+  const [isSignedIn, setIsSignedIn] = useState(false);
+  const isSellerPage = accountRole === 'seller' && (
+    pathname?.includes('/component/seller') ||
+    pathname === '/seller' ||
+    pathname?.startsWith('/sellerdashboard')
+  );
   const [userInfo, setUserInfo] = useState({
     name: "Ritik",
     phone: "8518900153",
@@ -205,10 +216,20 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    if (isSellerPage) {
-      setIsSignedIn(true);
-    }
-  }, [isSellerPage]);
+    const syncAccountRole = () => {
+      const role = getMarketplaceRole();
+      setAccountRole(role);
+      setIsSignedIn(role !== null);
+    };
+
+    syncAccountRole();
+    window.addEventListener(marketplaceRoleChangeEvent, syncAccountRole);
+    window.addEventListener('storage', syncAccountRole);
+    return () => {
+      window.removeEventListener(marketplaceRoleChangeEvent, syncAccountRole);
+      window.removeEventListener('storage', syncAccountRole);
+    };
+  }, []);
 
   const detectLocation = useCallback(() => {
     if (!navigator.geolocation) {
@@ -312,6 +333,8 @@ export default function Navbar() {
     e.preventDefault();
     e.stopPropagation();
     
+    setMarketplaceRole('buyer');
+    setAccountRole('buyer');
     setIsSignedIn(true);
     setUserInfo({
       ...userInfo,
@@ -333,6 +356,8 @@ export default function Navbar() {
   };
 
   const handleSignOut = () => {
+    clearMarketplaceRole();
+    setAccountRole(null);
     setIsSignedIn(false);
     setUserMenuOpen(false);
     setMobileNumber("");
@@ -759,7 +784,7 @@ export default function Navbar() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-white text-sm truncate">{userInfo.name}</p>
-                  <p className="text-xs text-white/70 truncate">{isSellerPage ? 'Seller Account' : 'Buyer Account'}</p>
+                  <p className="text-xs text-white/70 truncate">{accountRole === 'seller' ? 'Seller Account' : 'Buyer Account'}</p>
                 </div>
                 {userInfo.verified && (
                   <BadgeCheck className="w-5 h-5 text-green-400 fill-green-400/20" />
@@ -1319,6 +1344,16 @@ export default function Navbar() {
 
                 <p className="text-xs text-gray-500 text-center">
                   By continuing, you agree to our Terms of Service and Privacy Policy
+                </p>
+                <p className="text-center text-sm text-gray-600">
+                  Registering to sell?{' '}
+                  <Link
+                    href="/component/seller"
+                    onClick={handleCloseSignInDialog}
+                    className="font-semibold text-teal-700 hover:underline"
+                  >
+                    Continue to seller registration
+                  </Link>
                 </p>
               </form>
             </div>

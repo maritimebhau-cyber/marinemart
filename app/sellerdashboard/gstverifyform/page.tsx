@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { marineCategories } from '../../component/Home/marineCategories';
 import PortPicker from './PortPicker';
+import { getMarketplaceRole, setMarketplaceRole } from '../../lib/marketplaceRole';
 
 interface Product {
   id: string;
@@ -97,6 +98,10 @@ export default function Page() {
 function SellerOnboardingForm() {
   const [currentStep, setCurrentStep] = useState<'basic' | 'profile' | 'photos' | 'dashboard'>('basic');
   const activeStep = currentStep === 'basic' ? 0 : currentStep === 'profile' ? 1 : 2;
+
+  useEffect(() => {
+    if (getMarketplaceRole() === 'seller') setCurrentStep('dashboard');
+  }, []);
 
   // Step 1: Basic Details
   const [displayName, setDisplayName] = useState('');
@@ -368,6 +373,7 @@ function SellerOnboardingForm() {
       return;
     }
     setPhotoError(null);
+    setMarketplaceRole('seller');
     setCurrentStep('dashboard');
   };
 

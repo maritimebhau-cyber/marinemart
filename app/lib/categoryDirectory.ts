@@ -1,11 +1,6 @@
-import { toCategorySlug, type EditableCategory } from '../component/Home/marineCategories';
+import type { EditableCategory } from '../component/Home/marineCategories';
 import { publicListings } from './adminStore';
-import { listedServices, serviceKey } from './sellerServices';
-
-// The short public URL and older seller records refer to the same enquiry category.
-export function categoryIdForSlug(slug: string) {
-  return slug === 'shipbuilding' || slug === 'shipbuilding-shipyard' ? 'shipbuilding-ship-yard' : slug;
-}
+import { publicField, sellerCategory, sellerServiceLabels, serviceKey } from './sellerServices';
 
 // Stable IDs keep recommendations intact when an administrator renames a category.
 const groups = [
@@ -31,25 +26,13 @@ export function relatedCategories(category: EditableCategory, categories: Editab
   });
 }
 
-function publicField(value = '') {
-  const text = value.trim();
-  return /^(?:n\/?a|not available|none|null|[-–—])$/i.test(text) ? '' : text;
-}
-
 type CategoryLabel = Pick<EditableCategory, 'id' | 'name'>;
 
-export async function categoryDirectory(category: CategoryLabel, categories: CategoryLabel[] = []) {
+export async function categoryDirectory(category: CategoryLabel, categories: CategoryLabel[] = [category]) {
   const serviceNames = new Map<string, string>();
-  const isCategory = (label: string) => serviceKey(label) === serviceKey(category.name) ||
-    categoryIdForSlug(toCategorySlug(label)) === category.id;
   const listings = await publicListings('sellers');
-  const suppliers = listings.filter(row => {
-    if (row.categoryId) return categoryIdForSlug(row.categoryId) === category.id;
-    return isCategory(row.category || '');
-  }).map(row => {
-    // Imports sometimes repeat the category instead of naming a specific service.
-    const listed = listedServices(row.listedServices).filter(service => publicField(service));
-    const services = listed.filter(service => !isCategory(service)).map(service => {
+  const suppliers = listings.filter(row => sellerCategory(row, categories)?.id === category.id).map(row => {
+    const services = sellerServiceLabels(row, category).map(service => {
       const key = serviceKey(service);
       if (!serviceNames.has(key)) serviceNames.set(key, service);
       return serviceNames.get(key)!;
@@ -59,22 +42,14 @@ export async function categoryDirectory(category: CategoryLabel, categories: Cat
     return {
       id: row.id, name: row.name, type: publicField(row.businessType),
       city: active ? publicField(row.city) : '', country: publicField(row.country),
-      services: [...new Set(services)], generalListing: listed.length > 0 && services.length === 0,
+      services: [...new Set(services)],
       established: active ? publicField(row.yearEstablished) : '',
       verified: active && row.verified === 'Yes', quickReply: active && row.quickReply === 'Yes',
       email: active ? publicField(row.publicEmail) : '', phone: active ? publicField(row.publicPhone) : '',
     };
   });
 
-  // Empty categories link to populated directories without misclassifying their sellers.
-  const alternatives: CategoryLabel[] = [];
-  if (!suppliers.length) {
-    const populated = new Set(listings.map(row => categoryIdForSlug(row.categoryId || toCategorySlug(row.category || ''))));
-    for (const { id, name } of categories) {
-      if (id !== category.id && populated.has(id)) alternatives.push({ id, name });
-    }
-  }
-  return { suppliers, services: [...serviceNames.values()], alternatives };
+  return { suppliers, services: [...serviceNames.values()] };
 }
 
 export type PublicSupplier = Awaited<ReturnType<typeof categoryDirectory>>['suppliers'][number];

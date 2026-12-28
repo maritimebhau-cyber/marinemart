@@ -1,3 +1,27 @@
+import { toCategorySlug, type EditableCategory } from '../component/Home/marineCategories';
+
+type CategoryLabel = Pick<EditableCategory, 'id' | 'name'>;
+
+export const sellerListingFields = ['name', 'businessType', 'category', 'country', 'listedServices'];
+
+export function categoryIdForSlug(slug: string) {
+  return slug === 'shipbuilding' || slug === 'shipbuilding-shipyard' ? 'shipbuilding-ship-yard' : slug;
+}
+
+// Keep the saved ID across renames. Imports can use a label or an older URL slug.
+export function sellerCategory<T extends CategoryLabel>(row: Record<string, string>, categories: T[]) {
+  const slug = categoryIdForSlug(row.categoryId || toCategorySlug(row.category || ''));
+  const saved = categories.find(item => item.id === slug);
+  if (saved || !slug) return saved;
+  const key = (value: string) => toCategorySlug(value).replace(/-and-/g, '-');
+  return categories.find(item => key(item.id) === key(slug) || key(item.name) === key(slug));
+}
+
+export function isPublicSeller(row: Record<string, string>) {
+  return !row.deletedAt && Boolean(row.name?.trim()) &&
+    (row.status === 'Active' || (row.status === 'Pending' && row.directoryListed === 'Yes'));
+}
+
 export function serviceKey(value: string) {
   return value.trim().replace(/\s+/g, ' ').toLowerCase();
 }
@@ -5,6 +29,17 @@ export function serviceKey(value: string) {
 // Manage Seller stores one service per line. Commas can be part of a service name.
 export function listedServices(value = '') {
   return value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+}
+
+export function publicField(value = '') {
+  const text = value.trim();
+  return /^(?:n\/?a|not available|none|null|[-–—])$/i.test(text) ? '' : text;
+}
+
+// Some imports repeat the category in the service column.
+export function sellerServiceLabels(row: Record<string, string>, category: CategoryLabel) {
+  return listedServices(row.listedServices).filter(service =>
+    publicField(service) && !sellerCategory({ category: service }, [category]));
 }
 
 export function resolveService(value: string, services: string[]) {
@@ -20,10 +55,8 @@ export function resolveService(value: string, services: string[]) {
   return value.trim();
 }
 
-export function matchSupplierServices<T extends { services: string[]; generalListing: boolean }>(suppliers: T[], selected: string[]) {
-  if (!selected.length) return { matches: suppliers, general: false };
-  const exact = suppliers.filter(seller => selected.some(service => seller.services.includes(service)));
-  if (exact.length) return { matches: exact, general: false };
-  const general = suppliers.filter(seller => seller.generalListing);
-  return { matches: general, general: general.length > 0 };
+export function matchSupplierServices<T extends { services: string[] }>(suppliers: T[], selected: string[]) {
+  if (!selected.length) return suppliers;
+  const keys = new Set(selected.map(serviceKey));
+  return suppliers.filter(seller => seller.services.some(service => keys.has(serviceKey(service))));
 }

@@ -12,6 +12,8 @@ import RecordDialog, {type Editor} from './RecordDialog';
 import { downloadCsv } from './csv';
 import ImportDialog from './ImportDialog';
 import ProductDeletePicker from '../component/ProductDeletePicker';
+import { categoryHref } from '../component/Home/marineCategories';
+import { isPublicSeller, sellerServiceLabels, serviceKey } from '../lib/sellerServices';
 
 export default function RecordsPage({ section }: { section:Section }) {
   const params=useSearchParams();
@@ -34,6 +36,8 @@ function List({section,record,adding,deleting,status,importOpen}: {importOpen:bo
   const [search,setSearch]=useState('');
   const [filter,setFilter]=useState(config.statuses.includes(status)?status:'');
   const [category,setCategory]=useState('');
+  const [service,setService]=useState('');
+  const [visibility,setVisibility]=useState('');
   const [days,setDays]=useState('');
   const [page,setPage]=useState(0);
   const [sort,setSort]=useState({key:'',asc:true});
@@ -47,9 +51,28 @@ function List({section,record,adding,deleting,status,importOpen}: {importOpen:bo
   const size=Number(data.settings.pageSize);
   const query=search.trim().toLowerCase();
   const isProduct=section==='products';
+  const isSeller=section==='sellers';
+  const categoriesById = new Map(data.categories.map(item => [item.id, item]));
+  const directoryCategory = isSeller ? categoriesById.get(category) : undefined;
+  const listed = (row: Row) => isPublicSeller(row) && categoriesById.has(row.categoryId);
+  const categoryRows = directoryCategory ? rows.filter(row => row.categoryId === directoryCategory.id) : [];
+  const services = new Map<string, string>();
+  if (directoryCategory) {
+    for (const row of categoryRows) {
+      for (const label of sellerServiceLabels(row, directoryCategory)) {
+        if (!services.has(serviceKey(label))) services.set(serviceKey(label), label);
+      }
+    }
+  }
+  const matchesService = (row: Row) => !service || !directoryCategory ||
+    sellerServiceLabels(row, directoryCategory).some(label => serviceKey(label) === serviceKey(service));
+  const publicCount = categoryRows.filter(row => listed(row) && matchesService(row)).length;
   const filtered=rows.filter(row=>{
     if(filter && filter!==row.status) return false;
-    if(category && category!==row.category) return false;
+    if(isProduct && category && category!==row.category) return false;
+    if(isSeller && category && category!==(categoriesById.has(row.categoryId) ? row.categoryId : 'unassigned')) return false;
+    if(visibility && listed(row)!==(visibility==='public')) return false;
+    if(!matchesService(row)) return false;
     if(days) {
       const cutoff=new Date();
       cutoff.setHours(0,0,0,0);
@@ -61,17 +84,21 @@ function List({section,record,adding,deleting,status,importOpen}: {importOpen:bo
   if(sort.key) filtered.sort((a,b)=>(a[sort.key]||'').localeCompare(b[sort.key]||'',undefined,{numeric:true})*(sort.asc?1:-1));
   const pages=Math.max(Math.ceil(filtered.length/size),1);
   const activePage=Math.min(page,pages-1);
-  const visible=filtered.slice(activePage*size,(activePage+1)*size).map(row=>row.name?row:{...row,name:recordName(row)});
+  const visible=filtered.slice(activePage*size,(activePage+1)*size);
   const checked=visible.length>0 && visible.every(row=>selected.includes(row.id));
   function resetPage(){setPage(0);setSelected([]);}
-  function clear(){setSearch('');setFilter('');setCategory('');setDays('');resetPage();}
+  function clear(){setSearch('');setFilter('');setCategory('');setService('');setVisibility('');setDays('');resetPage();}
   function open(mode:Editor['mode'],row?:Row) {
     setMessage('');setError('');setEditor({mode,ids:row?[row.id]:[]});
   }
   function close(saved?:string) {
     setEditor(undefined);
     if(adding||record||deleting) window.history.replaceState(null,'',config.url);
-    if(saved) {setMessage(saved);clear();}
+    if (saved) {
+      setMessage(saved);
+      if (isSeller) resetPage();
+      else clear();
+    }
   }
   async function changeStatus(ids:string[], value:string) {
     if(!value) return;
@@ -96,7 +123,7 @@ function List({section,record,adding,deleting,status,importOpen}: {importOpen:bo
   const detailColumns = [...new Set([...imported, ...config.columns])].filter(key => key !== 'name');
   const displayColumns = ['name', ...detailColumns, 'status'];
   const wide = detailColumns.length > config.columns.length;
-  const activeFilters=Boolean(query||filter||category||days);
+  const activeFilters=Boolean(query||filter||category||visibility||days);
   return <div className="mm-page">
     <PageTitle title={config.title} description={config.subtitle}>
       <button className="mm-icon" aria-label="Refresh records" onClick={async()=>{await refresh();setSelected([]);}} disabled={busy}><RefreshCw size={17}/></button>
@@ -122,15 +149,38 @@ function List({section,record,adding,deleting,status,importOpen}: {importOpen:bo
           <input type="search" aria-label={'Search '+config.title.toLowerCase()} value={search} onChange={e=>{setSearch(e.target.value);resetPage();}}
             placeholder={'Search '+config.title.toLowerCase()} className="mm-input !pl-10"/>
         </div>
-        {isProduct && <>
-          <select aria-label="Category" className="mm-input !w-auto max-w-full sm:max-w-52" value={category} onChange={event=>{setCategory(event.target.value);resetPage();}}>
+        {(isProduct || isSeller) && (
+          <select aria-label="Category" className="mm-input !w-auto max-w-full sm:max-w-60" value={category} onChange={event=>{setCategory(event.target.value);setService('');resetPage();}}>
             <option value="">All categories</option>
-            {Array.from(new Set(rows.map(r=>r.category))).map(value=><option key={value}>{value}</option>)}
+            {isSeller ? <>
+              <option value="unassigned">No matching category</option>
+              {data.categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </> : Array.from(new Set(rows.map(r=>r.category))).map(value=><option key={value}>{value}</option>)}
           </select>
+        )}
+        {isSeller && <>
+          {directoryCategory && (services.size > 0 || service) && (
+            <select aria-label="Service" className="mm-input !w-auto max-w-full sm:max-w-56" value={services.get(serviceKey(service)) ?? service}
+              onChange={event=>{setService(event.target.value);resetPage();}}>
+              <option value="">All services</option>
+              {service && !services.has(serviceKey(service)) && <option>{service}</option>}
+              {[...services.values()].sort().map(label => <option key={label}>{label}</option>)}
+            </select>
+          )}
+          <select aria-label="Category listing" className="mm-input !w-auto" value={visibility}
+            onChange={event=>{setVisibility(event.target.value);resetPage();}}>
+            <option value="">All listings</option>
+            <option value="public">Public</option>
+            <option value="hidden">Hidden</option>
+          </select>
+          {directoryCategory && <a className="mm-secondary" href={categoryHref(directoryCategory.id, service)}
+            target="_blank" rel="noreferrer">View category ({publicCount} public)</a>}
+        </>}
+        {isProduct && (
           <select aria-label="Date range" className="mm-input !w-auto" value={days} onChange={event=>{setDays(event.target.value);resetPage();}}>
             <option value="">All dates</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option>
           </select>
-        </>}
+        )}
         {activeFilters && <button className="flex items-center gap-1 text-sm font-medium text-teal-700" onClick={clear}><ListFilter size={15}/> Clear filters</button>}
         {wide && <select className="mm-input ml-auto max-w-60 max-[700px]:hidden" aria-label="Jump to column" value=""
           onChange={event => {
@@ -165,7 +215,10 @@ function List({section,record,adding,deleting,status,importOpen}: {importOpen:bo
               </div>
             </th>)}<th className="text-right">Actions</th>
           </tr></thead>
-          <tbody>{visible.map(row=><tr key={row.id}>
+          <tbody>{visible.map(record => {
+            // A fallback label for incomplete imports is never a public company name.
+            const row: Row = record.name ? record : { ...record, name: recordName(record) };
+            return <tr key={row.id}>
             <td>
               <div className="flex min-w-0 items-center gap-3">
                 {isProduct && canDelete && row.status!=='Deleted' && <input type="checkbox" className="shrink-0" aria-label={'Select '+row.name} checked={selected.includes(row.id)} onChange={()=>setSelected(selected.includes(row.id)?selected.filter(id=>id!==row.id):[...selected,row.id])}/>}
@@ -175,11 +228,18 @@ function List({section,record,adding,deleting,status,importOpen}: {importOpen:bo
                     <span className="line-clamp-2 font-semibold text-slate-900 hover:text-teal-700">{row.name}</span>
                     {!imported.includes(config.secondary) && row[config.secondary]!==row.name && <span className="block max-w-[205px] truncate text-xs text-slate-500">{row[config.secondary]}</span>}
                   </button>
-                  {section === 'sellers' && canEdit && row.status === 'Pending' && row.category && (
-                    <button className="mt-1 text-xs font-medium text-teal-700 hover:underline" disabled={busy}
-                      onClick={() => changeListing(row)}>
-                      {row.directoryListed === 'Yes' ? 'Hide public listing' : 'List publicly'}
-                    </button>
+                  {isSeller && (
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
+                      {listed(record) ? <a className="text-teal-700 hover:underline" href={categoryHref(row.categoryId)}
+                        target="_blank" rel="noreferrer">Public listing</a> : <span className="text-slate-500">Hidden</span>}
+                      {canEdit && row.status === 'Pending' && <>
+                        <button className="text-teal-700 hover:underline" disabled={busy} onClick={() => open('listing',row)}>Edit listing</button>
+                        {(row.directoryListed === 'Yes' || (categoriesById.has(row.categoryId) && record.name?.trim())) &&
+                          <button className="text-teal-700 hover:underline" disabled={busy} onClick={() => changeListing(row)}>
+                            {row.directoryListed === 'Yes' ? 'Hide public listing' : 'List publicly'}
+                          </button>}
+                      </>}
+                    </div>
                   )}
                 </div>
               </div>
@@ -205,7 +265,8 @@ function List({section,record,adding,deleting,status,importOpen}: {importOpen:bo
                 {canDelete&&row.id!=='configured-subadmin'&&row.status!=='Deleted'&&<button className={isProduct?'flex items-center gap-1 rounded-lg px-2 text-sm font-semibold text-rose-700 hover:bg-rose-50':'mm-icon hover:!text-rose-700'} aria-label={'Delete '+row.name} title="Delete" onClick={()=>open('delete',row)}><Trash2 size={16}/>{isProduct&&'Delete'}</button>}
               </div>
             </td>
-          </tr>)}</tbody>
+          </tr>;
+          })}</tbody>
         </table>
       </div>
       {!visible.length && <div className="p-10 text-center text-sm text-slate-600">

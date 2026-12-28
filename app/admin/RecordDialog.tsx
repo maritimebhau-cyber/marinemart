@@ -6,9 +6,9 @@ import { directory, isTeam, recordName, subadminScopeInfo, subadminScopes, type 
 import { recordFields, savedColumns } from './recordColumns';
 import { Badge, Dialog, Warning } from './ui';
 import { useWorkspace } from './workspace';
-import { listedServices, serviceKey } from '../lib/sellerServices';
+import { listedServices, sellerListingFields, serviceKey } from '../lib/sellerServices';
 
-export type Editor = { mode:'add'|'view'|'edit'|'delete'; ids:string[] };
+export type Editor = { mode:'add'|'view'|'edit'|'listing'|'delete'; ids:string[] };
 const filePath = (file: string) => '/api/admin/files/' + file;
 
 export default function RecordDialog({ section, editor, close, change }: {
@@ -16,8 +16,10 @@ export default function RecordDialog({ section, editor, close, change }: {
 }) {
   const { data, update, busy } = useWorkspace();
   const config = directory[section];
-  const fields = recordFields(section, savedColumns(data, section));
   const { mode, ids } = editor;
+  const listing = mode === 'listing' && section === 'sellers';
+  const fields = listing ? sellerListingFields.map(key => config.fields.find(field => field.key === key)!) :
+    recordFields(section, savedColumns(data, section));
   const row = data.records[section].find(item=>item.id===ids[0]);
   const permissionOnly=section==='subadmins'&&(data.user.role==='admin'||row?.id==='configured-subadmin');
   const [categoryName, setCategoryName] = useState(row?.category ?? '');
@@ -32,7 +34,7 @@ export default function RecordDialog({ section, editor, close, change }: {
   };
   const label = config.singular;
   const title = mode==='delete' ? 'Move ' + (ids.length>1 ? ids.length+' records' : label) + ' to Deleted?' :
-    mode==='view' ? config.title + ' / Details' : (mode==='add'?'Add ':'Edit ')+label;
+    listing ? 'Edit category listing' : mode==='view' ? config.title + ' / Details' : (mode==='add'?'Add ':'Edit ')+label;
   function cancel() {
     if (!busy && (!changed || window.confirm('Discard unsaved changes?'))) close();
   }
@@ -57,6 +59,12 @@ export default function RecordDialog({ section, editor, close, change }: {
       if (section==='subadmins') fields.permissions=form.getAll('permissions').join(',');
       if (section === 'sellers' && category) {
         fields.listedServices = listedServices(form.getAll('listedServices').join('\n')).join('\n');
+      }
+      if (listing) {
+        fields.listed = form.has('listed') ? 'Yes' : 'No';
+        await update({op:'sellerListing', section, fields, ids});
+        close(fields.listed === 'Yes' ? fields.name + ' is listed in ' + fields.category + '.' : 'Listing saved privately.');
+        return;
       }
       await update({op:'save',section,fields,ids,password},files);
       close(section==='subadmins'&&permissionOnly?'Sub-admin permissions saved.':fields.name+' saved.');
@@ -99,17 +107,19 @@ export default function RecordDialog({ section, editor, close, change }: {
             <div className="grid gap-4 sm:grid-cols-2">
               {!permissionOnly&&fields.map(f=>{
                 const value = row ? row[f.key] : initial[f.key];
-                const attributes = {name:f.key,required:f.required,defaultValue:value || ''};
+                const attributes = {name:f.key,required:listing ? f.key === 'name' || f.key === 'category' : f.required,defaultValue:value || ''};
                 // A number input would silently clear imported text such as "Unknown".
                 const inputType = f.key === 'yearEstablished' && value && !/^\d+$/.test(value) ? 'text' : f.type || 'text';
                 if (f.key === 'listedServices' && category) {
-                  const saved = listedServices(row?.listedServices);
+                  const moved = row?.categoryId !== category.id && data.categories.some(item => item.id === row?.categoryId);
+                  const saved = moved ? [] : listedServices(row?.listedServices);
                   const selected = new Set(saved.map(serviceKey));
                   const suggested = new Set(category.services.map(serviceKey));
                   const additional = saved.filter(service => !suggested.has(serviceKey(service)));
                   return <fieldset key={category.id} className="sm:col-span-2">
                     <legend className="text-sm font-semibold">{f.label}</legend>
                     <p className="mt-1 text-xs text-slate-500">Select or add the services this seller offers. Leave blank to list only under the main category.</p>
+                    {moved && row?.listedServices && <p className="mt-1 text-xs text-amber-800">Saving will replace the services from the previous category.</p>}
                     <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
                       {category.services.map((service, index) => (
                         <label className="flex items-start gap-2" key={index}>
@@ -124,12 +134,12 @@ export default function RecordDialog({ section, editor, close, change }: {
                     </label>
                   </fieldset>;
                 }
-                if (section === 'products' && f.key === 'category') {
+                if ((section === 'products' || section === 'sellers') && f.key === 'category') {
                   const categoryNames = data.categories.map(item => item.name);
                   const options = value && !categoryNames.includes(value) ? [...categoryNames, value] : categoryNames;
                   return <label key={f.key} className="mm-field">
                     {f.label}{f.required ? ' *' : ''}
-                    <select name={f.key} required={f.required} defaultValue={value || ''}>
+                    <select {...attributes} onChange={event => setCategoryName(event.target.value)}>
                       <option value="">Select a maritime category</option>
                       {options.map(name => <option key={name} value={name}>{name}</option>)}
                     </select>
@@ -146,7 +156,7 @@ export default function RecordDialog({ section, editor, close, change }: {
                   </div>}
                 </div>;
                 return <label key={f.key} className={'mm-field '+(f.type==='textarea'?'sm:col-span-2':'')}>
-                  {f.label}{f.required?' *':''}
+                  {f.label}{attributes.required?' *':''}
                   {f.choices ? <select {...attributes}>
                     <option value="">Select one</option>
                     {value && !f.choices.includes(value) && <option value={value}>{value}</option>}
@@ -154,14 +164,13 @@ export default function RecordDialog({ section, editor, close, change }: {
                   </select> :
                     f.type==='textarea'? <textarea rows={3} maxLength={5000} {...attributes}/> :
                     <input {...attributes} type={inputType} autoComplete="off" maxLength={f.key==='gstin'?15:250}
-                      onChange={f.key==='category' ? event => setCategoryName(event.target.value) : undefined}
                       min={f.key==='yearEstablished'?1800:0}
                       max={f.key==='spamScore'?100:f.key==='yearEstablished'?new Date().getFullYear():undefined}
                       list={f.key==='category'?'category-options':f.key==='subCategory'?'service-options':undefined}/>}
                 </label>;
               })}
-              <datalist id="category-options">{categories.map(category=><option key={category} value={category}/>)}</datalist>
-              <datalist id="service-options">{Array.from(new Set(data.records.products.map(item=>item.subCategory))).map(value=><option key={value} value={value}/>)}</datalist>
+              {section === 'leads' && <datalist id="category-options">{categories.filter(Boolean).map(category=><option key={category} value={category}/>)}</datalist>}
+              {section === 'products' && <datalist id="service-options">{Array.from(new Set(data.records.products.map(item=>item.subCategory).filter(Boolean))).map(value=><option key={value} value={value}/>)}</datalist>}
               {section==='subadmins'&&<fieldset className="sm:col-span-2">
                 <legend className="text-sm font-semibold">Permissions</legend>
                 <p className="mt-1 text-xs leading-5 text-slate-500">New sub-admins start with no access. Select only the work they need.</p>
@@ -172,10 +181,18 @@ export default function RecordDialog({ section, editor, close, change }: {
                   </label>)}
                 </div>
               </fieldset>}
-              {!permissionOnly&&section === 'products' && data.user.role === 'superadmin' ? (
+              {listing ? (
+                <div className="self-end rounded-lg bg-teal-50 p-3 text-sm text-teal-950 sm:col-span-2">
+                  <label className="flex items-center gap-2 font-semibold">
+                    <input type="checkbox" name="listed" defaultChecked={row?.directoryListed === 'Yes'} />
+                    Show on category page
+                  </label>
+                  <p className="mt-1 text-xs leading-5">Only the company name, business type, country and services will be public. The account stays pending.</p>
+                </div>
+              ) : !permissionOnly&&section === 'products' && data.user.role === 'superadmin' ? (
                 <label className="mm-field">Status
                   <span className="flex h-10 items-center rounded-lg border border-teal-200 bg-teal-50 px-3 text-sm font-semibold text-teal-800">
-                    Active on save · visible in selected category
+                    Active on save · visible in the buyer catalog
                   </span>
                 </label>
               ) : !permissionOnly&&(
@@ -186,7 +203,10 @@ export default function RecordDialog({ section, editor, close, change }: {
                 </label>
               )}
               {!permissionOnly&&section === 'products' && data.user.role !== 'superadmin' && <p className="self-end pb-2 text-xs leading-5 text-slate-500">
-                Products saved here default to Active and appear on their selected maritime category page.
+                Products saved here default to Active and appear in the buyer catalog.
+              </p>}
+              {!listing && section === 'sellers' && <p className="self-end text-xs leading-5 text-slate-500">
+                Active sellers appear in their category automatically. Use Edit listing to publish a pending seller. Blocked sellers stay hidden.
               </p>}
               {!permissionOnly&&isTeam(section) && <>
                 <label className="mm-field">{row?'New password':'Password'}<input name="password" type="password" autoComplete="new-password" minLength={settings.minPassword} maxLength={72} /></label>

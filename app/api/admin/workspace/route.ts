@@ -10,6 +10,7 @@ import { manageBackup, readBackup } from '../../../lib/adminBackup';
 import { settings } from '../../../admin/preferences';
 import { readContent } from '../../../lib/maritimeContent';
 import { toCategorySlug } from '../../../component/Home/marineCategories';
+import { sellerCategory, sellerListingFields } from '../../../lib/sellerServices';
 
 const values = z.record(z.string(), z.string().trim().max(5000));
 const action = z.object({
@@ -233,8 +234,8 @@ export async function POST(request: NextRequest) {
         throw new AdminError('You cannot remove your own access.');
       }
       let description: string;
-      const categories = new Map(section === 'sellers' || section === 'products'
-        ? (await readContent()).categories.map(c => [c.name.toLowerCase(), c.id]) : []);
+      const maritime = section === 'sellers' || section === 'products' ? (await readContent()).categories : [];
+      const categories = new Map(maritime.map(c => [c.name.toLowerCase(), c.id]));
       if (op === 'sellerListing') {
         if (!hasFullAccess(user.role)) throw new AdminError('Administrator access required.', 403);
         if (section !== 'sellers' || !first || !['Yes', 'No'].includes(fields.listed) ||
@@ -242,14 +243,29 @@ export async function POST(request: NextRequest) {
           throw new AdminError('Select pending sellers to update their category listings.');
         }
         const publish = fields.listed === 'Yes';
-        if (publish && selected.some(row => !row.name?.trim() || !row.category?.trim())) {
-          throw new AdminError('A company name and category are required for a public listing.');
+        // A pending import can have a directory entry before its account documents arrive.
+        // Only the listing fields can be edited here. Activation still requires a full review.
+        const edits = Object.keys(fields).filter(key => key !== 'listed');
+        if (edits.length) {
+          if (selected.length !== 1 || edits.some(key => !sellerListingFields.includes(key))) {
+            throw new AdminError('Edit one seller listing at a time using only public listing fields.');
+          }
+          for (const key of edits) first[key] = fields[key];
+          if ('category' in fields) first.categoryId = categories.get(first.category.toLowerCase()) || '';
         }
         for (const row of selected) {
+          if (publish || edits.length) {
+            const category = sellerCategory(row, maritime);
+            if (!row.name?.trim() || !category) {
+              throw new AdminError('Enter a company name and select a maritime category.');
+            }
+            row.categoryId = category.id;
+          }
           if (publish) row.directoryListed = 'Yes';
           else delete row.directoryListed;
         }
-        description = `${publish ? 'Published' : 'Hid'} ${selected.length} pending seller listings`;
+        description = edits.length ? `Updated listing for ${first.name}` :
+          `${publish ? 'Published' : 'Hid'} ${selected.length} pending seller listings`;
       } else if (op === 'save') {
         const custom = savedColumns(store, section).filter(isCustomKey);
         const row = validate(section, fields, categories, { old: first, custom });

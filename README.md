@@ -47,8 +47,8 @@ The form needs no external API to search the directory.
 Open [Admin → Maritime Categories](http://localhost:3000/admin/maritime-categories).
 Choose a category to edit its name, page description, services, related
 categories and media. The homepage shows the searchable directory, its
-section heading, cards and service links. Category pages show a text heading
-and supplier listings beside the filters. The quote form opens from
+section heading, cards and service links. Category pages show the sellers
+listed in that category. Products remain in the buyer catalog. The quote form opens from
 **Request a quote** or **Get Best Price**.
 Each category keeps its original address when renamed, for example
 [Ship Broking](http://localhost:3000/categories/ship-broking). The first three
@@ -58,17 +58,20 @@ keeps the last saved image and video for that category.
 After a successful save the editor opens [Maritime Categories & Services](http://localhost:3000/#maritime-categories).
 Failed saves leave the draft open.
 
-In [Admin → Sellers](http://localhost:3000/admin/manageseller), choose the
-category and select the services a company offers. Enter additional services
-one per line. Active sellers appear automatically. Imported companies stay
-private until an admin clicks **List publicly** or activates the account.
-For pending accounts, **List publicly** shows the company name, business
-type, country and services. **Hide public listing** reverses this without
-changing account status. Blocking or deleting a company removes its listing.
-Leave services blank to list a company only
-in the main category. When a service link has no exact matches, the page
-separately labels companies that explicitly list the whole category as
-general suppliers. The quote form keeps the requested service.
+In [Admin → Sellers](http://localhost:3000/admin/manageseller), filter by
+category and service. **View category** opens the same selection on the public
+site. Its count includes all public matches, independent of admin search and
+status filters. Use **No matching category** to find sellers needing a category.
+
+Active sellers appear automatically. For a pending or imported company, use
+**Edit listing** to choose its maritime category, select services and enter
+additional services one per line. Check **Show on category page** and save.
+Only the company name, business type, country and services appear publicly.
+**List publicly** and **Hide public listing** change visibility without
+activating the account. Blocking or deleting a company removes its listing.
+Leave services blank to list only in the main category. Service filters match
+companies offering at least one selected service. When there are no matches,
+the quote form keeps the requested service.
 [Shipbuilding](http://localhost:3000/categories/shipbuilding) and
 [Shipbuilding & Ship Yard](http://localhost:3000/categories/shipbuilding-ship-yard)
 show the same sellers. Open category pages refresh after local admin saves,

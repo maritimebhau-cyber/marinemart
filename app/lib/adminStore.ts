@@ -4,6 +4,7 @@ import path from 'node:path';
 import { NextRequest } from 'next/server';
 import { defaults, subadminScopes, type AdminData, type Records, type SubadminScope } from '../admin/model';
 import { readContent } from './maritimeContent';
+import { isPublicSeller, sellerCategory } from './sellerServices';
 import { BlobError } from '@vercel/blob';
 import { hasHostedStorage, loadFile, loadWorkspace, saveWorkspace, usesBlobStorage, type Changes } from './adminDatabase';
 import samples from './adminSamples.json';
@@ -48,10 +49,8 @@ export async function readStore(): Promise<Store> {
 // Keep the public catalogue available while a new Vercel project is being configured.
 export async function publicListings(section: 'sellers' | 'products') {
   if (process.env.VERCEL && !hasHostedStorage()) return [];
-  return (await readStore()).records[section].filter(row => !row.deletedAt && (
-    row.status === 'Active' ||
-    (section === 'sellers' && row.status === 'Pending' && row.directoryListed === 'Yes')
-  ));
+  return (await readStore()).records[section].filter(row =>
+    section === 'sellers' ? isPublicSeller(row) : !row.deletedAt && row.status === 'Active');
 }
 
 export async function readAdminFile(name: string) {
@@ -112,8 +111,8 @@ export async function publicData(store: Store, user: Actor): Promise<AdminData> 
   const { revision, sample, settings, activity, records } = store;
   const categories = (await readContent()).categories.map(({ id, name, image, mediaType, services }) => ({ id, name, image, mediaType, services }));
   const sellers = records.sellers.map(row => {
-    const category = categories.find(item => item.id === row.categoryId);
-    return category ? { ...row, category: category.name } : row;
+    const category = sellerCategory(row, categories);
+    return category ? { ...row, categoryId: category.id, category: category.name } : row;
   });
   const subadmins = [...records.subadmins];
   if (user.role !== 'subadmin' && process.env.MARINEMART_SUBADMIN_PASSWORD && !subadmins.some(row => row.id === 'configured-subadmin')) {

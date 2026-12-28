@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { NextRequest } from 'next/server';
 import { randomUUID } from 'node:crypto';
-import { matchSupplierServices, resolveService } from '../app/lib/sellerServices';
+import { categoryIdForSlug, matchSupplierServices, resolveService, sellerCategory } from '../app/lib/sellerServices';
 
 const materials = 'Shipbuilding materials & semi-finished goods';
 
@@ -23,7 +23,7 @@ test('both shipbuilding URLs show current public seller data independent of home
   });
 
   const { readStore, writeStore, issueSession, sessionName } = await import('../app/lib/adminStore');
-  const { categoryIdForSlug, categoryDirectory } = await import('../app/lib/categoryDirectory');
+  const { categoryDirectory } = await import('../app/lib/categoryDirectory');
   const { POST } = await import('../app/api/admin/workspace/route');
   const { readContent } = await import('../app/lib/maritimeContent');
   const id = categoryIdForSlug('shipbuilding');
@@ -61,7 +61,7 @@ test('both shipbuilding URLs show current public seller data independent of home
   assert.ok(!category.services.includes('New service'));
   const empty = await categoryDirectory({ id: 'marine-supply', name: 'Marine Supply' }, [category]);
   assert.deepEqual(empty.suppliers, []);
-  assert.deepEqual(empty.alternatives, [{ id, name: category.name }]);
+  assert.deepEqual(empty.services, []);
 
   store.records.sellers = [{
     ...seller, category: category.name, categoryId: id, listedServices: category.name,
@@ -70,8 +70,7 @@ test('both shipbuilding URLs show current public seller data independent of home
   await writeStore(store, 'sellers', 'Import category-wide listing');
   const { suppliers: [imported] } = await categoryDirectory(category);
   assert.deepEqual(imported.services, []);
-  assert.equal(imported.generalListing, true);
-  assert.equal(suppliers[2].generalListing, false);
+  assert.deepEqual(matchSupplierServices([imported], [materials]), []);
   assert.equal(imported.country, 'Canada');
   assert.equal(imported.email, '');
   assert.equal(imported.phone, '');
@@ -85,11 +84,11 @@ test('both shipbuilding URLs show current public seller data independent of home
     { ...pending, id: 'blocked', status: 'Blocked', directoryListed: 'Yes' },
     { ...pending, id: 'deleted', deletedAt: '2026-01-01', directoryListed: 'Yes' }];
   await writeStore(store, 'sellers', 'Import pending companies');
-  const change = async (ids: string[], listed: string, actor = 'configured-admin', op = 'sellerListing') => {
+  const change = async (ids: string[], listed: string, actor = 'configured-admin', op = 'sellerListing', fields = {}) => {
     const workspace = await readStore();
     const body = new FormData();
     body.set('action', JSON.stringify({ op, section: 'sellers', ids, revision: workspace.revision,
-      fields: op === 'status' ? { status: listed } : { listed } }));
+      fields: op === 'status' ? { status: listed } : { listed, ...fields } }));
     const cookie = sessionName + '=' + issueSession(workspace, actor);
     return POST(new NextRequest('https://example.test/api/admin/workspace', {
       method: 'POST', body, headers: { origin: 'https://example.test', host: 'example.test', cookie },
@@ -114,18 +113,50 @@ test('both shipbuilding URLs show current public seller data independent of home
   assert.equal((await change([pending.id], 'Blocked', 'configured-admin', 'status')).status, 200);
   assert.equal((await categoryDirectory(category)).suppliers.length, 1);
   assert.equal((await readStore()).records.sellers[0].directoryListed, undefined);
+
+  const engineering = (await readContent()).categories.find(item => item.id === 'marine-engineering-repair')!;
+  const edit = (fields: Record<string, string>) => change(['unpublished'], 'Yes', 'configured-admin', 'sellerListing', fields);
+  assert.equal((await edit({ status: 'Active' })).status, 400);
+  assert.equal((await edit({ publicEmail: 'bad@example.org' })).status, 400);
+  assert.equal((await edit({ category: 'No such category' })).status, 400);
+  assert.equal((await edit({ name: 'Harbour Repairs', category: engineering.name, country: 'India',
+    businessType: 'Service provider', listedServices: 'Afloat repairs\nEngine testing' })).status, 200);
+  assert.deepEqual((await categoryDirectory(category)).suppliers, []);
+  const moved = await categoryDirectory(engineering);
+  assert.deepEqual(moved.services, ['Afloat repairs', 'Engine testing']);
+  assert.equal(moved.suppliers[0].name, 'Harbour Repairs');
+  assert.equal(moved.suppliers[0].type, 'Service provider');
+  assert.equal(moved.suppliers[0].country, 'India');
+  assert.doesNotMatch(JSON.stringify(moved), /private/);
+  const saved = (await readStore()).records.sellers[1];
+  assert.equal(saved.categoryId, engineering.id);
+  assert.equal(saved.status, 'Pending');
+  assert.equal(saved.publicEmail, pending.publicEmail);
+  assert.equal((await edit({ listedServices: 'Hull repairs' })).status, 200);
+  assert.deepEqual((await categoryDirectory(engineering)).services, ['Hull repairs']);
+  assert.equal((await change(['unpublished'], 'No')).status, 200);
+  assert.deepEqual(await categoryDirectory(engineering), { suppliers: [], services: [] });
 });
 
-test('service filters distinguish a general category listing from a service match', () => {
-  const shipyard = { services: [], generalListing: true };
-  const steel = { services: [materials], generalListing: false };
-  const ferry = { services: ['Ferries'], generalListing: false };
-  const blank = { services: [], generalListing: false };
-  const all = [shipyard, steel, ferry, blank];
-  assert.deepEqual(matchSupplierServices(all, []), { matches: all, general: false });
-  assert.deepEqual(matchSupplierServices(all, [materials]), { matches: [steel], general: false });
-  assert.deepEqual(matchSupplierServices([shipyard, ferry], [materials]), { matches: [shipyard], general: true });
-  assert.deepEqual(matchSupplierServices([ferry, blank], [materials]), { matches: [], general: false });
+test('seller filters and directory resolve imported labels and preserve explicit category IDs', () => {
+  const marine = { id: 'marine-engineering-repair', name: 'Marine Engineering & Repair' };
+  const other = { id: 'dry-docking', name: 'Dock services' };
+  const categories = [marine, other];
+  assert.equal(sellerCategory({ category: ' Marine Engineering AND Repair ' }, categories), marine);
+  assert.equal(sellerCategory({ category: 'Dock services' }, categories), other);
+  assert.equal(sellerCategory({ category: marine.name, categoryId: 'dry-docking' }, categories), other);
+  assert.equal(sellerCategory({ category: 'Ship repairs' }, categories), undefined);
+});
+
+test('service filters only return sellers offering at least one selected service', () => {
+  const shipyard = { services: [] };
+  const steel = { services: [materials] };
+  const ferry = { services: ['Ferries'] };
+  const all = [shipyard, steel, ferry];
+  assert.deepEqual(matchSupplierServices(all, []), all);
+  assert.deepEqual(matchSupplierServices(all, [materials]), [steel]);
+  assert.deepEqual(matchSupplierServices(all, [materials, 'ferries']), [steel, ferry]);
+  assert.deepEqual(matchSupplierServices([shipyard, ferry], [materials]), []);
 });
 
 test('service links prefer exact matches and preserve missing or ambiguous filters', () => {

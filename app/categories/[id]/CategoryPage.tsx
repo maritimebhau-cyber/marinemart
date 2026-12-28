@@ -9,16 +9,12 @@ import {
 import RequirementForm from '../../component/Home/RequirementForm';
 import { categoryHref } from '../../component/Home/marineCategories';
 import type { LeadCategory } from '../../lib/leadTypes';
-import type { BuyerCatalog } from '../../lib/buyerCatalog';
 import type { PublicSupplier } from '../../lib/categoryDirectory';
 import { matchSupplierServices, resolveService } from '../../lib/sellerServices';
 
-type CategoryProduct = BuyerCatalog['products'][number];
 type Props = {
   category: LeadCategory;
   linkedService: string;
-  alternatives: { id: string; name: string }[];
-  products: CategoryProduct[];
   related: { id: string; name: string }[];
   suppliers: PublicSupplier[];
 };
@@ -69,25 +65,7 @@ function SupplierRow({ supplier, requestQuote }: { supplier: PublicSupplier; req
   );
 }
 
-function ProductCard({ product }: { product: CategoryProduct }) {
-  return (
-    <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex h-full flex-col p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-teal-800">
-          {product.subCategory ? `${product.category} · ${product.subCategory}` : product.category}
-        </p>
-        <h3 className="mt-1 text-base font-bold text-slate-900">{product.name}</h3>
-        {product.description && <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{product.description}</p>}
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-3">
-          <p className="font-bold text-slate-900">{product.price || 'Price on request'}</p>
-          {product.minOrder && <p className="text-right text-xs text-slate-600">Minimum order<br/><span className="font-semibold">{product.minOrder}</span></p>}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-export default function CategoryPage({ category, products, related, suppliers, alternatives, linkedService }: Props) {
+export default function CategoryPage({ category, related, suppliers, linkedService }: Props) {
   const router = useRouter();
   const quoteDialog = useRef<HTMLDialogElement>(null);
   const requestQuote = () => quoteDialog.current?.showModal();
@@ -96,18 +74,18 @@ export default function CategoryPage({ category, products, related, suppliers, a
   const query = search.trim().toLowerCase();
   const params = useSearchParams();
   const services = category.services;
-  const countries = unique(suppliers.map(s => s.country));
-  const types = unique(suppliers.map(s => s.type));
+  // A live edit can remove the last match. Keep the buyer's filters until they clear them.
+  const country = params.getAll('country').filter(Boolean);
+  const type = params.getAll('type').filter(Boolean);
+  const countries = unique([...suppliers.map(s => s.country), ...country]);
+  const types = unique([...suppliers.map(s => s.type), ...type]);
   const serviceLabels = linkedService ? [...services, linkedService] : services;
   const selected = [...new Set(params.getAll('service').map(value => resolveService(value, serviceLabels)).filter(Boolean))];
-  const country = params.getAll('country').filter(value => countries.includes(value));
-  const type = params.getAll('type').filter(value => types.includes(value));
   const verified = params.has('verified');
   const quick = params.has('quick');
   const filtered = Boolean(query || selected.length || country.length || type.length || verified || quick);
   const sort = params.get('sort') || 'relevance';
-  const { matches, general } = matchSupplierServices(suppliers, selected);
-  const results = matches.filter(s =>
+  const results = matchSupplierServices(suppliers, selected).filter(s =>
     (!query || [s.name, s.city, s.country, s.type, ...s.services].some(value => value?.toLowerCase().includes(query))) &&
     (!country.length || country.includes(s.country)) &&
     (!type.length || type.includes(s.type)) &&
@@ -172,7 +150,7 @@ export default function CategoryPage({ category, products, related, suppliers, a
     <div className="[&>fieldset:not(:last-child)]:border-b [&>fieldset]:border-slate-200">
       {filterList('Country', 'country', countries, country)}
       {filterList('Service', 'service', services, selected)}
-      {(types.length > 1 || type.length > 0) && filterList('Supplier type', 'type', types, type)}
+      {filterList('Supplier type', 'type', types, type)}
       {(verified || quick || suppliers.some(s => s.verified || s.quickReply)) && (
         <fieldset className="min-w-0 space-y-2.5 pb-4">
           <legend className="pt-4 font-semibold text-slate-900">Profile</legend>
@@ -250,7 +228,7 @@ export default function CategoryPage({ category, products, related, suppliers, a
           <section className="min-w-0" aria-labelledby="supplier-title">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <h2 id="supplier-title" className="text-xl font-bold">
-                {general ? 'General suppliers' : 'Suppliers'} <span className="text-sm font-normal text-slate-500" role="status">({results.length})</span>
+                Suppliers <span className="text-sm font-normal text-slate-500" role="status">({results.length})</span>
               </h2>
               {suppliers.length > 0 && (
                 <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
@@ -275,11 +253,6 @@ export default function CategoryPage({ category, products, related, suppliers, a
                 {service}<X size={14} aria-label="Remove service" className="shrink-0" />
               </button>
             ))}
-            {general && (
-              <p className="mt-3 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-700">
-                No suppliers list the requested service. These companies list the broader category. Confirm availability with them.
-              </p>
-            )}
             {results.length > 0 ? (
               <div className="divide-y divide-slate-200">
                 {results.map(supplier => <SupplierRow key={supplier.id} supplier={supplier} requestQuote={requestQuote} />)}
@@ -289,36 +262,11 @@ export default function CategoryPage({ category, products, related, suppliers, a
                 <h3 className="text-lg font-semibold">
                   {suppliers.length ? 'No suppliers match your filters.' : `No suppliers are listed for ${category.name} yet.`}
                 </h3>
-                {alternatives.length > 0 && (
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm">
-                    <span className="text-slate-600">Browse suppliers in</span>
-                    {alternatives.map(item => (
-                      <Link key={item.id} href={categoryHref(item.id)} prefetch={false}
-                        className="inline-flex items-center gap-1 rounded-lg border border-teal-200 px-3 py-2 font-semibold text-teal-800 hover:bg-teal-50">
-                        {item.name}<ArrowRight size={15} />
-                      </Link>
-                    ))}
-                  </div>
-                )}
                 {filtered && <button onClick={clear} className="mt-2 text-sm font-semibold text-teal-700 hover:underline">Clear filters</button>}
               </div>
             )}
           </section>
         </div>
-        {products.length > 0 && (
-          <section className="border-t border-slate-200 py-7" aria-labelledby="category-products-title">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h2 id="category-products-title" className="text-xl font-bold">Products in {category.name}</h2>
-                <p className="mt-1 text-sm text-slate-600">Active products listed in this category.</p>
-              </div>
-              <span className="text-sm text-slate-500" role="status">{products.length} product{products.length === 1 ? '' : 's'}</span>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {products.map(product => <ProductCard key={product.id} product={product} />)}
-            </div>
-          </section>
-        )}
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-teal-50 px-6 py-6 sm:px-9">
           <div>
             <h2 className="text-lg font-bold text-teal-950">Can’t find what you need?</h2>

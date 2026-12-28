@@ -80,6 +80,15 @@ function List({section,record,adding,deleting,status,importOpen}: {importOpen:bo
       setSelected([]);setMessage('Status updated.');setError('');
     } catch(reason) {setError(reason instanceof Error?reason.message:'Status update failed.');}
   }
+  async function changeListing(row: Row) {
+    const publish = row.directoryListed !== 'Yes';
+    if (publish && !window.confirm(`Show ${row.name} publicly in ${row.category}? Only the company name, business type, country and listed services will appear. The account stays pending.`)) return;
+    try {
+      await update({ op: 'sellerListing', section: 'sellers', ids: [row.id], fields: { listed: publish ? 'Yes' : 'No' } });
+      setMessage(publish ? 'Company listed publicly. Account still pending.' : 'Company hidden from the category page.');
+      setError('');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Listing update failed.'); }
+  }
   const imported = savedColumns(data, section);
   const labels = new Map(recordFields(section, imported).map(field => [field.key, field.label]));
   labels.set('status', 'Status');
@@ -161,10 +170,18 @@ function List({section,record,adding,deleting,status,importOpen}: {importOpen:bo
               <div className="flex min-w-0 items-center gap-3">
                 {isProduct && canDelete && row.status!=='Deleted' && <input type="checkbox" className="shrink-0" aria-label={'Select '+row.name} checked={selected.includes(row.id)} onChange={()=>setSelected(selected.includes(row.id)?selected.filter(id=>id!==row.id):[...selected,row.id])}/>}
                 {isProduct && row.image?<Image unoptimized src={'/api/admin/files/'+row.image} width={36} height={36} className="size-9 shrink-0 rounded-lg object-cover" alt=""/>:<Avatar name={row.name}/>}
-                <button onClick={()=>open('view',row)} className="min-w-0 text-left">
-                  <span className="line-clamp-2 font-semibold text-slate-900 hover:text-teal-700">{row.name}</span>
-                  {!imported.includes(config.secondary) && row[config.secondary]!==row.name && <span className="block max-w-[205px] truncate text-xs text-slate-500">{row[config.secondary]}</span>}
-                </button>
+                <div className="min-w-0">
+                  <button onClick={()=>open('view',row)} className="block text-left">
+                    <span className="line-clamp-2 font-semibold text-slate-900 hover:text-teal-700">{row.name}</span>
+                    {!imported.includes(config.secondary) && row[config.secondary]!==row.name && <span className="block max-w-[205px] truncate text-xs text-slate-500">{row[config.secondary]}</span>}
+                  </button>
+                  {section === 'sellers' && canEdit && row.status === 'Pending' && row.category && (
+                    <button className="mt-1 text-xs font-medium text-teal-700 hover:underline" disabled={busy}
+                      onClick={() => changeListing(row)}>
+                      {row.directoryListed === 'Yes' ? 'Hide public listing' : 'List publicly'}
+                    </button>
+                  )}
+                </div>
               </div>
             </td>
             {detailColumns.map(key=><td key={key} data-label={labels.get(key)}>

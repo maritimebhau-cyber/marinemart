@@ -6,7 +6,7 @@ import Login from './Login';
 import type { AdminData, Preferences, Section } from './model';
 
 type Action = {
-  op: 'save' | 'delete' | 'status' | 'import' | 'settings' | 'backup' | 'restore' | 'deleteBackup';
+  op: 'save' | 'delete' | 'status' | 'sellerListing' | 'import' | 'settings' | 'backup' | 'restore' | 'deleteBackup';
   section?: Section;
   ids?: string[];
   fields?: Record<string, string>;

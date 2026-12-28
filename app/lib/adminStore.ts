@@ -48,7 +48,10 @@ export async function readStore(): Promise<Store> {
 // Keep the public catalogue available while a new Vercel project is being configured.
 export async function publicListings(section: 'sellers' | 'products') {
   if (process.env.VERCEL && !hasHostedStorage()) return [];
-  return (await readStore()).records[section].filter(row => row.status === 'Active' && !row.deletedAt);
+  return (await readStore()).records[section].filter(row => !row.deletedAt && (
+    row.status === 'Active' ||
+    (section === 'sellers' && row.status === 'Pending' && row.directoryListed === 'Yes')
+  ));
 }
 
 export async function readAdminFile(name: string) {

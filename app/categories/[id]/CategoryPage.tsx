@@ -1,21 +1,23 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, BadgeCheck, Check, ChevronRight, Filter, MapPin, Play, X,
+  ArrowRight, BadgeCheck, ChevronRight, Filter, MapPin, X,
 } from 'lucide-react';
 import RequirementForm from '../../component/Home/RequirementForm';
-import { categoryHref, type EditableCategory } from '../../component/Home/marineCategories';
+import { categoryHref } from '../../component/Home/marineCategories';
+import type { LeadCategory } from '../../lib/leadTypes';
 import type { BuyerCatalog } from '../../lib/buyerCatalog';
 import type { PublicSupplier } from '../../lib/categoryDirectory';
-import { resolveService } from '../../lib/sellerServices';
+import { matchSupplierServices, resolveService } from '../../lib/sellerServices';
 
 type CategoryProduct = BuyerCatalog['products'][number];
 type Props = {
-  category: EditableCategory;
+  category: LeadCategory;
+  linkedService: string;
+  alternatives: { id: string; name: string }[];
   products: CategoryProduct[];
   related: { id: string; name: string }[];
   suppliers: PublicSupplier[];
@@ -25,13 +27,13 @@ const container = 'mx-auto w-full max-w-[1240px] px-4 sm:px-7 lg:px-10';
 const primary = 'inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800';
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
 
-function SupplierRow({ supplier }: { supplier: PublicSupplier }) {
+function SupplierRow({ supplier, requestQuote }: { supplier: PublicSupplier; requestQuote: () => void }) {
   const location = [...new Set([supplier.city, supplier.country].filter(Boolean))].join(', ');
   const initials = supplier.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('');
   return (
-    <article className="flex flex-col gap-4 py-6 sm:flex-row sm:items-start sm:gap-6">
+    <article className="flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:gap-6">
       <div className="flex min-w-0 flex-1 items-start gap-4">
-        <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-lg bg-indigo-50 text-lg font-bold uppercase text-indigo-900 sm:size-16">
+        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-indigo-50 text-base font-bold uppercase text-indigo-900">
           {initials}
         </span>
         <div className="min-w-0">
@@ -44,7 +46,7 @@ function SupplierRow({ supplier }: { supplier: PublicSupplier }) {
             {supplier.type && <span>{supplier.type}</span>}
             {supplier.established && <span>Est. {supplier.established}</span>}
           </div>
-          <ul className="mt-3 flex flex-wrap gap-2">
+          <ul className="mt-3 flex flex-wrap gap-2 empty:hidden">
             {supplier.services.map(service => (
               <li key={service} className="rounded-md bg-teal-50 px-2 py-1 text-xs font-medium text-teal-900">{service}</li>
             ))}
@@ -52,7 +54,7 @@ function SupplierRow({ supplier }: { supplier: PublicSupplier }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-2 sm:w-44 sm:flex-col">
-        <a href="#get-quotes" className={primary}>Get Best Price</a>
+        <button onClick={requestQuote} className={primary}>Get Best Price</button>
         {(supplier.phone || supplier.email) && (
           <details className="min-w-0 text-center text-sm">
             <summary className="cursor-pointer list-none rounded-lg border border-slate-300 px-5 py-2.5 font-semibold hover:bg-slate-50">View Contact</summary>
@@ -70,12 +72,6 @@ function SupplierRow({ supplier }: { supplier: PublicSupplier }) {
 function ProductCard({ product }: { product: CategoryProduct }) {
   return (
     <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      {product.image && (
-        <div className="relative aspect-[4/3] bg-slate-50">
-          <Image src={product.image} alt="" fill sizes="(max-width: 768px) 100vw, 380px"
-            unoptimized={product.image.startsWith('/api/')} className="object-contain p-3" />
-        </div>
-      )}
       <div className="flex h-full flex-col p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-teal-800">
           {product.subCategory ? `${product.category} · ${product.subCategory}` : product.category}
@@ -91,8 +87,10 @@ function ProductCard({ product }: { product: CategoryProduct }) {
   );
 }
 
-export default function CategoryPage({ category, products, related, suppliers }: Props) {
+export default function CategoryPage({ category, products, related, suppliers, alternatives, linkedService }: Props) {
   const router = useRouter();
+  const quoteDialog = useRef<HTMLDialogElement>(null);
+  const requestQuote = () => quoteDialog.current?.showModal();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
@@ -100,18 +98,19 @@ export default function CategoryPage({ category, products, related, suppliers }:
   const services = category.services;
   const countries = unique(suppliers.map(s => s.country));
   const types = unique(suppliers.map(s => s.type));
-  const selected = [...new Set(params.getAll('service').map(value => resolveService(value, services)).filter(Boolean))];
+  const serviceLabels = linkedService ? [...services, linkedService] : services;
+  const selected = [...new Set(params.getAll('service').map(value => resolveService(value, serviceLabels)).filter(Boolean))];
   const country = params.getAll('country').filter(value => countries.includes(value));
   const type = params.getAll('type').filter(value => types.includes(value));
   const verified = params.has('verified');
   const quick = params.has('quick');
   const filtered = Boolean(query || selected.length || country.length || type.length || verified || quick);
   const sort = params.get('sort') || 'relevance';
-  const results = suppliers.filter(s =>
+  const { matches, general } = matchSupplierServices(suppliers, selected);
+  const results = matches.filter(s =>
     (!query || [s.name, s.city, s.country, s.type, ...s.services].some(value => value?.toLowerCase().includes(query))) &&
     (!country.length || country.includes(s.country)) &&
     (!type.length || type.includes(s.type)) &&
-    (!selected.length || selected.some(service => s.services.includes(service))) &&
     (!verified || s.verified) && (!quick || s.quickReply)
   );
   if (sort === 'name') results.sort((a, b) => a.name.localeCompare(b.name));
@@ -173,8 +172,8 @@ export default function CategoryPage({ category, products, related, suppliers }:
     <div className="[&>fieldset:not(:last-child)]:border-b [&>fieldset]:border-slate-200">
       {filterList('Country', 'country', countries, country)}
       {filterList('Service', 'service', services, selected)}
-      {filterList('Supplier type', 'type', types, type)}
-      {suppliers.length > 0 && (
+      {(types.length > 1 || type.length > 0) && filterList('Supplier type', 'type', types, type)}
+      {(verified || quick || suppliers.some(s => s.verified || s.quickReply)) && (
         <fieldset className="min-w-0 space-y-2.5 pb-4">
           <legend className="pt-4 font-semibold text-slate-900">Profile</legend>
           <label className="flex items-center gap-2 text-sm text-slate-700">
@@ -192,10 +191,7 @@ export default function CategoryPage({ category, products, related, suppliers }:
 
   return (
     <div className="bg-white text-slate-900 [overflow-wrap:anywhere]">
-      <section className="relative isolate overflow-hidden bg-indigo-950 text-white">
-        <Image src={category.image} alt="" fill priority sizes="100vw" unoptimized={category.image.startsWith('/api/')}
-          className="-z-20 object-cover" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#121c54]/95 via-[#1d3479]/85 to-[#075e62]/90" />
+      <header className="bg-gradient-to-r from-[#121c54] via-[#1d3479] to-[#075e62] text-white">
         <div className={container}>
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 pt-5 text-xs text-blue-100 sm:text-sm">
             <Link href="/" className="hover:underline">Home</Link>
@@ -204,30 +200,20 @@ export default function CategoryPage({ category, products, related, suppliers }:
             <ChevronRight size={14} />
             <span className="font-medium text-white" aria-current="page">{category.name}</span>
           </nav>
-          <div className="grid items-center gap-7 pb-9 pt-8 lg:grid-cols-[1fr_410px] lg:gap-16 lg:pb-11 lg:pt-5">
-            <div className="min-w-0">
-              <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">{category.name}</h1>
-              {category.description && <p className="mt-4 max-w-xl whitespace-pre-line text-base leading-7 text-blue-50 sm:text-lg">{category.description}</p>}
-              <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
-                {['Free quotes', 'Direct supplier contact', 'Worldwide suppliers'].map(label => (
-                  <li key={label} className="flex items-center gap-1.5"><Check size={16} className="text-teal-200" />{label}</li>
-                ))}
-              </ul>
-              {category.mediaType === 'video' && category.video && (
-                <details className="mt-5" onToggle={event => {
-                  if (!event.currentTarget.open) event.currentTarget.querySelector('video')?.pause();
-                }}>
-                  <summary className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold"><Play size={16} />Watch video</summary>
-                  <video className="mt-3 max-h-72 rounded-lg" controls playsInline preload="none" src={category.video} aria-label={category.name} />
-                </details>
-              )}
-            </div>
-            <div id="get-quotes" className="min-w-0 scroll-mt-20">
-              <RequirementForm fixedCategory={category} categories={[category]} service={selected[0]} />
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-7 pt-4 sm:pb-9">
+            <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">{category.name}</h1>
+            <button onClick={requestQuote} className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-50">
+              Request a quote <ArrowRight size={16} />
+            </button>
           </div>
         </div>
-      </section>
+      </header>
+
+      <dialog ref={quoteDialog} aria-label="Request a quote" className="fixed inset-0 m-auto w-[min(94vw,486px)] rounded-xl bg-white pt-7 shadow-xl backdrop:bg-slate-950/60">
+        <button aria-label="Close quote form" onClick={() => quoteDialog.current?.close()}
+          className="absolute right-2 top-2 rounded-md p-1.5 text-slate-600 hover:bg-slate-100"><X size={20} /></button>
+        <RequirementForm fixedCategory={category} categories={[category]} service={selected[0]} />
+      </dialog>
 
       <div className={container}>
         {services.length > 0 && (
@@ -264,7 +250,7 @@ export default function CategoryPage({ category, products, related, suppliers }:
           <section className="min-w-0" aria-labelledby="supplier-title">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <h2 id="supplier-title" className="text-xl font-bold">
-                Suppliers for {category.name} <span className="text-sm font-normal text-slate-500" role="status">({results.length})</span>
+                {general ? 'General suppliers' : 'Suppliers'} <span className="text-sm font-normal text-slate-500" role="status">({results.length})</span>
               </h2>
               {suppliers.length > 0 && (
                 <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
@@ -289,15 +275,31 @@ export default function CategoryPage({ category, products, related, suppliers }:
                 {service}<X size={14} aria-label="Remove service" className="shrink-0" />
               </button>
             ))}
+            {general && (
+              <p className="mt-3 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                No suppliers list the requested service. These companies list the broader category. Confirm availability with them.
+              </p>
+            )}
             {results.length > 0 ? (
               <div className="divide-y divide-slate-200">
-                {results.map(supplier => <SupplierRow key={supplier.id} supplier={supplier} />)}
+                {results.map(supplier => <SupplierRow key={supplier.id} supplier={supplier} requestQuote={requestQuote} />)}
               </div>
             ) : (
               <div className="py-8 text-center">
                 <h3 className="text-lg font-semibold">
-                  {suppliers.length ? 'No suppliers match your filters.' : 'No active suppliers are listed in this category yet.'}
+                  {suppliers.length ? 'No suppliers match your filters.' : `No suppliers are listed for ${category.name} yet.`}
                 </h3>
+                {alternatives.length > 0 && (
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm">
+                    <span className="text-slate-600">Browse suppliers in</span>
+                    {alternatives.map(item => (
+                      <Link key={item.id} href={categoryHref(item.id)} prefetch={false}
+                        className="inline-flex items-center gap-1 rounded-lg border border-teal-200 px-3 py-2 font-semibold text-teal-800 hover:bg-teal-50">
+                        {item.name}<ArrowRight size={15} />
+                      </Link>
+                    ))}
+                  </div>
+                )}
                 {filtered && <button onClick={clear} className="mt-2 text-sm font-semibold text-teal-700 hover:underline">Clear filters</button>}
               </div>
             )}
@@ -322,7 +324,7 @@ export default function CategoryPage({ category, products, related, suppliers }:
             <h2 className="text-lg font-bold text-teal-950">Can’t find what you need?</h2>
             <p className="mt-1 text-sm text-teal-900">Share your requirements so suppliers can contact you.</p>
           </div>
-          <a href="#get-quotes" className={primary}>Post Your Requirement <ArrowRight size={16} /></a>
+          <button onClick={requestQuote} className={primary}>Post Your Requirement <ArrowRight size={16} /></button>
         </section>
         {related.length > 0 && (
           <section className="pt-9">

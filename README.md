@@ -47,8 +47,9 @@ The form needs no external API to search the directory.
 Open [Admin → Maritime Categories](http://localhost:3000/admin/maritime-categories).
 Choose a category to edit its name, page description, services, related
 categories and media. The homepage shows the searchable directory, its
-section heading, cards and service links. Category pages keep the banner
-and related links, with supplier listings beside the filters.
+section heading, cards and service links. Category pages show a text heading
+and supplier listings beside the filters. The quote form opens from
+**Request a quote** or **Get Best Price**.
 Each category keeps its original address when renamed, for example
 [Ship Broking](http://localhost:3000/categories/ship-broking). The first three
 services appear over the media. All service links open the category page
@@ -59,15 +60,20 @@ Failed saves leave the draft open.
 
 In [Admin → Sellers](http://localhost:3000/admin/manageseller), choose the
 category and select the services a company offers. Enter additional services
-one per line. Only active sellers and their listed services populate the
-supplier results and filters. Leave services blank to list a company only
-in the main category. A service link with no matching sellers keeps the
-requested service in the quote form and lets visitors clear the filter.
+one per line. Active sellers appear automatically. Imported companies stay
+private until an admin clicks **List publicly** or activates the account.
+For pending accounts, **List publicly** shows the company name, business
+type, country and services. **Hide public listing** reverses this without
+changing account status. Blocking or deleting a company removes its listing.
+Leave services blank to list a company only
+in the main category. When a service link has no exact matches, the page
+separately labels companies that explicitly list the whole category as
+general suppliers. The quote form keeps the requested service.
 [Shipbuilding](http://localhost:3000/categories/shipbuilding) and
 [Shipbuilding & Ship Yard](http://localhost:3000/categories/shipbuilding-ship-yard)
 show the same sellers. Open category pages refresh after local admin saves,
 on focus and every 30 seconds while visible.
-Only the optional public business phone and email appear under **View Contact**.
+For active sellers, only the optional public business phone and email appear under **View Contact**.
 Quote requests use the existing category-wide enquiry form and require the
 PostgreSQL tables from `db/buy-leads.sql`.
 

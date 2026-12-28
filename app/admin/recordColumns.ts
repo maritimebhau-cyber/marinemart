@@ -14,7 +14,7 @@ export function savedColumns(data: Pick<AdminData, 'buyerColumns' | 'sellerColum
 const prefix = 'custom:';
 export const normalizeHeading = (label: string) => label.toLowerCase().replace(/[\s._-]+/g, '');
 const reserved = new Set([
-  'status', 'categoryId', 'password', 'passwords', 'passwordHash', 'prototype', '__proto__', 'constructor',
+  'status', 'categoryId', 'directoryListed', 'password', 'passwords', 'passwordHash', 'prototype', '__proto__', 'constructor',
   ...directory.sellers.fields.filter(field => field.type === 'file').flatMap(field => [field.key, field.label]),
 ].map(normalizeHeading));
 export function customKey(section: Section, label: string) {

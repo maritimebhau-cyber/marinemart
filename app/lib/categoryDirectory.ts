@@ -31,26 +31,50 @@ export function relatedCategories(category: EditableCategory, categories: Editab
   });
 }
 
-export async function categorySuppliers(category: Pick<EditableCategory, 'id' | 'name'>) {
+function publicField(value = '') {
+  const text = value.trim();
+  return /^(?:n\/?a|not available|none|null|[-–—])$/i.test(text) ? '' : text;
+}
+
+type CategoryLabel = Pick<EditableCategory, 'id' | 'name'>;
+
+export async function categoryDirectory(category: CategoryLabel, categories: CategoryLabel[] = []) {
   const serviceNames = new Map<string, string>();
-  return (await publicListings('sellers')).filter(row => {
+  const isCategory = (label: string) => serviceKey(label) === serviceKey(category.name) ||
+    categoryIdForSlug(toCategorySlug(label)) === category.id;
+  const listings = await publicListings('sellers');
+  const suppliers = listings.filter(row => {
     if (row.categoryId) return categoryIdForSlug(row.categoryId) === category.id;
-    const label = (row.category || '').trim();
-    return label.toLowerCase() === category.name.toLowerCase() || categoryIdForSlug(toCategorySlug(label)) === category.id;
+    return isCategory(row.category || '');
   }).map(row => {
-    const services = listedServices(row.listedServices).map(service => {
+    // Imports sometimes repeat the category instead of naming a specific service.
+    const listed = listedServices(row.listedServices).filter(service => publicField(service));
+    const services = listed.filter(service => !isCategory(service)).map(service => {
       const key = serviceKey(service);
       if (!serviceNames.has(key)) serviceNames.set(key, service);
       return serviceNames.get(key)!;
     });
-    // Registration details and documents stay private, even for active sellers.
+    // Directory approval is independent of account activation and verification.
+    const active = row.status === 'Active';
     return {
-      id: row.id, name: row.name, type: row.businessType, city: row.city, country: row.country || '',
-      services: [...new Set(services)],
-      established: row.yearEstablished, verified: row.verified === 'Yes', quickReply: row.quickReply === 'Yes',
-      email: row.publicEmail || '', phone: row.publicPhone || '',
+      id: row.id, name: row.name, type: publicField(row.businessType),
+      city: active ? publicField(row.city) : '', country: publicField(row.country),
+      services: [...new Set(services)], generalListing: listed.length > 0 && services.length === 0,
+      established: active ? publicField(row.yearEstablished) : '',
+      verified: active && row.verified === 'Yes', quickReply: active && row.quickReply === 'Yes',
+      email: active ? publicField(row.publicEmail) : '', phone: active ? publicField(row.publicPhone) : '',
     };
   });
+
+  // Empty categories link to populated directories without misclassifying their sellers.
+  const alternatives: CategoryLabel[] = [];
+  if (!suppliers.length) {
+    const populated = new Set(listings.map(row => categoryIdForSlug(row.categoryId || toCategorySlug(row.category || ''))));
+    for (const { id, name } of categories) {
+      if (id !== category.id && populated.has(id)) alternatives.push({ id, name });
+    }
+  }
+  return { suppliers, services: [...serviceNames.values()], alternatives };
 }
 
-export type PublicSupplier = Awaited<ReturnType<typeof categorySuppliers>>[number];
+export type PublicSupplier = Awaited<ReturnType<typeof categoryDirectory>>['suppliers'][number];

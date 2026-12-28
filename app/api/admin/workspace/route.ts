@@ -14,7 +14,7 @@ import { toCategorySlug } from '../../../component/Home/marineCategories';
 const values = z.record(z.string(), z.string().trim().max(5000));
 const action = z.object({
   revision: z.string(),
-  op: z.enum(['save', 'delete', 'status', 'import', 'settings', 'backup', 'restore', 'deleteBackup']),
+  op: z.enum(['save', 'delete', 'status', 'sellerListing', 'import', 'settings', 'backup', 'restore', 'deleteBackup']),
   section: z.enum(sections).optional(),
   ids: z.array(z.string()).max(1000).default([]),
   fields: values.default({}), rows: z.array(values).min(1).max(1000).optional(),
@@ -235,9 +235,27 @@ export async function POST(request: NextRequest) {
       let description: string;
       const categories = new Map(section === 'sellers' || section === 'products'
         ? (await readContent()).categories.map(c => [c.name.toLowerCase(), c.id]) : []);
-      if (op === 'save') {
+      if (op === 'sellerListing') {
+        if (!hasFullAccess(user.role)) throw new AdminError('Administrator access required.', 403);
+        if (section !== 'sellers' || !first || !['Yes', 'No'].includes(fields.listed) ||
+          selected.some(row => row.status !== 'Pending' || row.deletedAt)) {
+          throw new AdminError('Select pending sellers to update their category listings.');
+        }
+        const publish = fields.listed === 'Yes';
+        if (publish && selected.some(row => !row.name?.trim() || !row.category?.trim())) {
+          throw new AdminError('A company name and category are required for a public listing.');
+        }
+        for (const row of selected) {
+          if (publish) row.directoryListed = 'Yes';
+          else delete row.directoryListed;
+        }
+        description = `${publish ? 'Published' : 'Hid'} ${selected.length} pending seller listings`;
+      } else if (op === 'save') {
         const custom = savedColumns(store, section).filter(isCustomKey);
         const row = validate(section, fields, categories, { old: first, custom });
+        if (section === 'sellers' && first?.directoryListed === 'Yes' && row.status === 'Pending') {
+          row.directoryListed = 'Yes';
+        }
         if (section === 'subadmins') row.permissions = normalizePermissions(fields.permissions).join(',');
         if (section === 'products' && user.role === 'superadmin') row.status = 'Active';
         if (section === 'orders' && list.some(item => item.reference === row.reference && item.id !== row.id)) {
@@ -264,6 +282,7 @@ export async function POST(request: NextRequest) {
         if (selected.some(row => row.status === 'Deleted')) throw new AdminError('This record is already in Deleted.');
         for (const row of selected) {
           row.deletedStatus = row.status;
+          delete row.directoryListed;
           row.deletedAt = new Date().toISOString();
           row.deletedBy = user.name;
           row.status = 'Deleted';
@@ -281,6 +300,7 @@ export async function POST(request: NextRequest) {
         }
         for (const row of selected) {
           row.status = fields.status === '__restore__' ? row.deletedStatus || directory[section].statuses[0] : targetStatus;
+          if (row.status !== 'Pending') delete row.directoryListed;
           delete row.deletedAt;
           delete row.deletedBy;
           delete row.deletedStatus;

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, BadgeCheck, ChevronRight, Filter, MapPin, X,
+  ArrowRight, BadgeCheck, ChevronRight, Filter, MapPin, Wrench, X,
 } from 'lucide-react';
 import RequirementForm from '../../component/Home/RequirementForm';
 import { categoryHref } from '../../component/Home/marineCategories';
@@ -179,7 +179,10 @@ export default function CategoryPage({ category, related, suppliers, linkedServi
             <span className="font-medium text-white" aria-current="page">{category.name}</span>
           </nav>
           <div className="flex flex-wrap items-center justify-between gap-4 pb-7 pt-4 sm:pb-9">
-            <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">{category.name}</h1>
+            <div className="max-w-3xl">
+              <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">{category.name}</h1>
+              {category.description && <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">{category.description}</p>}
+            </div>
             <button onClick={requestQuote} className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-50">
               Request a quote <ArrowRight size={16} />
             </button>
@@ -257,12 +260,25 @@ export default function CategoryPage({ category, related, suppliers, linkedServi
               <div className="divide-y divide-slate-200">
                 {results.map(supplier => <SupplierRow key={supplier.id} supplier={supplier} requestQuote={requestQuote} />)}
               </div>
-            ) : (
+            ) : suppliers.length ? (
               <div className="py-8 text-center">
-                <h3 className="text-lg font-semibold">
-                  {suppliers.length ? 'No suppliers match your filters.' : `No suppliers are listed for ${category.name} yet.`}
-                </h3>
-                {filtered && <button onClick={clear} className="mt-2 text-sm font-semibold text-teal-700 hover:underline">Clear filters</button>}
+                <h3 className="text-lg font-semibold">No suppliers match your filters.</h3>
+                <button onClick={clear} className="mt-2 text-sm font-semibold text-teal-700 hover:underline">Clear filters</button>
+              </div>
+            ) : (
+              <div className="my-5 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-teal-50 px-5 py-8 text-center sm:px-10 sm:py-10">
+                <span aria-hidden="true" className="mx-auto grid size-12 place-items-center rounded-full bg-white text-teal-800 shadow-sm">
+                  <Wrench size={22} />
+                </span>
+                <p className="mt-4 text-xs font-bold uppercase tracking-[0.16em] text-teal-800">MarineMart supplier directory</p>
+                <h3 className="mt-2 text-xl font-bold text-slate-950">No public suppliers listed yet</h3>
+                <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-600">
+                  There are currently no public supplier profiles in {category.name}. Browse the services above or share your project details to request a quote.
+                </p>
+                <button onClick={requestQuote} className={`${primary} mt-5`}>
+                  Request a quote <ArrowRight size={16} />
+                </button>
+                {filtered && <button onClick={clear} className="mt-3 block w-full text-sm font-semibold text-teal-700 hover:underline">Clear filters</button>}
               </div>
             )}
           </section>

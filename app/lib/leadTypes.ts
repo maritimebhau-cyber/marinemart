@@ -1,4 +1,4 @@
-export type LeadCategory = { id: string; name: string; services: string[]; image: string };
+export type LeadCategory = { id: string; name: string; services: string[]; image: string; description?: string };
 export type SellerProfile = { company: string; email: string; categories: string[] };
 export type Lead = { id: string; product: string; categoryId: string; location: string; created: string; saved: boolean };
 export type LeadPage = { leads: Lead[]; locations: string[]; total: number; savedCount: number; matched: number };

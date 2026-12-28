@@ -33,7 +33,7 @@ export default async function Page({ params, searchParams }: Props) {
   const { service } = await searchParams;
   const linked = Array.isArray(service) ? service[0] : service;
   const linkedService = linked ? resolveService(linked, category.services) : '';
-  return <CategoryPage key={id} category={{ id: category.id, name: category.name, image: '', services }}
+  return <CategoryPage key={id} category={{ id: category.id, name: category.name, image: '', services, description: category.description }}
     suppliers={suppliers} linkedService={linkedService}
     related={relatedCategories(category, categories)} />;
 }

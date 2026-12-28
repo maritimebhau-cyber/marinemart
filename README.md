@@ -63,10 +63,11 @@ category and service. **View category** opens the same selection on the public
 site. Its count includes all public matches, independent of admin search and
 status filters. Use **No matching category** to find sellers needing a category.
 
-Active sellers appear automatically. For a pending or imported company, use
-**Edit listing** to choose its maritime category, select services and enter
-additional services one per line. Check **Show on category page** and save.
-Only the company name, business type, country and services appear publicly.
+Active and pending sellers with a company name and a matching category appear
+automatically, including spreadsheet imports. For pending sellers, only the
+company name, business type, country and services appear publicly. Use
+**Edit listing** to change the category, select services or enter additional
+services one per line. Uncheck **Show on category page** to keep a listing hidden.
 **List publicly** and **Hide public listing** change visibility without
 activating the account. Blocking or deleting a company removes its listing.
 Leave services blank to list only in the main category. Service filters match

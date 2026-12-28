@@ -41,7 +41,8 @@ test('both shipbuilding URLs show current public seller data independent of home
     { ...seller, id: 'long', categoryId: id, category: 'Original category name', listedServices: 'custom hulls, steel' },
     { ...seller, id: 'legacy', categoryId: '', category: category.name, listedServices: '' },
     { ...seller, id: 'other', categoryId: 'dry-docking' },
-    { ...seller, id: 'pending', status: 'Pending' },
+    { ...seller, id: 'hidden', status: 'Pending', directoryListed: 'No' },
+    { ...seller, id: 'incomplete', status: 'Pending', name: '', contact: 'private name' },
     { ...seller, id: 'blocked', status: 'Blocked' },
     { ...seller, id: 'deleted', deletedAt: '2026-01-01' },
   ];
@@ -80,7 +81,7 @@ test('both shipbuilding URLs show current public seller data independent of home
   const pending = { ...seller, status: 'Pending', category: category.name, categoryId: id,
     listedServices: category.name, country: 'Australia', verified: 'Yes', quickReply: 'Yes',
     publicEmail: 'private@example.org', publicPhone: 'private business phone', city: 'private city' };
-  store.records.sellers = [pending, { ...pending, id: 'unpublished' },
+  store.records.sellers = [pending, { ...pending, id: 'unpublished', directoryListed: 'No' },
     { ...pending, id: 'blocked', status: 'Blocked', directoryListed: 'Yes' },
     { ...pending, id: 'deleted', deletedAt: '2026-01-01', directoryListed: 'Yes' }];
   await writeStore(store, 'sellers', 'Import pending companies');
@@ -94,19 +95,23 @@ test('both shipbuilding URLs show current public seller data independent of home
       method: 'POST', body, headers: { origin: 'https://example.test', host: 'example.test', cookie },
     }));
   };
-  assert.equal((await change([pending.id], 'Yes', 'configured-subadmin')).status, 403);
-  assert.equal((await change([pending.id, 'blocked'], 'Yes')).status, 400);
-  assert.deepEqual((await categoryDirectory(category)).suppliers, []);
-  assert.equal((await change([pending.id], 'Yes')).status, 200);
+  assert.equal((await change([pending.id], 'No', 'configured-subadmin')).status, 403);
+  assert.equal((await change([pending.id, 'blocked'], 'No')).status, 400);
+  // Existing pending companies with no visibility flag appear without an admin action.
   const published = await categoryDirectory(category);
   assert.equal(published.suppliers.length, 1);
   assert.equal(published.suppliers[0].name, pending.name);
+  assert.equal(published.suppliers[0].country, 'Australia');
+  assert.deepEqual(published.suppliers[0].services, []);
   assert.equal(published.suppliers[0].verified, false);
   assert.equal(published.suppliers[0].quickReply, false);
   assert.doesNotMatch(JSON.stringify(published), /private/);
   assert.equal((await readStore()).records.sellers[0].status, 'Pending');
   assert.equal((await change([pending.id], 'Active', 'configured-admin', 'status')).status, 400);
   assert.equal((await change([pending.id], 'No')).status, 200);
+  assert.equal((await readStore()).records.sellers[0].directoryListed, 'No');
+  assert.equal((await change([pending.id], '', 'configured-admin', 'delete')).status, 200);
+  assert.equal((await change([pending.id], '__restore__', 'configured-admin', 'status')).status, 200);
   assert.deepEqual((await categoryDirectory(category)).suppliers, []);
   assert.equal((await change([pending.id, 'unpublished'], 'Yes')).status, 200);
   assert.equal((await categoryDirectory(category)).suppliers.length, 2);
@@ -136,6 +141,32 @@ test('both shipbuilding URLs show current public seller data independent of home
   assert.deepEqual((await categoryDirectory(engineering)).services, ['Hull repairs']);
   assert.equal((await change(['unpublished'], 'No')).status, 200);
   assert.deepEqual(await categoryDirectory(engineering), { suppliers: [], services: [] });
+
+  // Exercise the same import operation as Manage Seller with category-wide listings.
+  const current = await readStore();
+  const body = new FormData();
+  body.set('action', JSON.stringify({
+    op: 'import', section: 'sellers', revision: current.revision,
+    rows: [
+      { name: 'Harbour Shipyard', businessType: category.name, category: category.name,
+        listedServices: category.name, country: 'Argentina', publicPhone: 'private number' },
+      { name: 'Repair Shop', category: engineering.name, listedServices: 'Afloat repairs', country: 'India' },
+      { name: 'Unassigned', category: 'Unmatched category' },
+    ],
+  }));
+  const response = await POST(new NextRequest('https://example.test/api/admin/workspace', {
+    method: 'POST', body, headers: { origin: 'https://example.test', host: 'example.test',
+      cookie: sessionName + '=' + issueSession(current, 'configured-admin') },
+  }));
+  assert.equal(response.status, 200);
+  const [yard, shop] = (await readStore()).records.sellers;
+  assert.equal(yard.status, 'Pending');
+  assert.equal(shop.status, 'Pending');
+  const shipyards = await categoryDirectory(category);
+  assert.deepEqual(shipyards.suppliers.map(row => row.name), ['Harbour Shipyard']);
+  assert.equal(shipyards.suppliers[0].phone, '');
+  assert.deepEqual((await categoryDirectory(engineering)).suppliers.map(row => row.name), ['Repair Shop']);
+  assert.deepEqual((await categoryDirectory(engineering)).services, ['Afloat repairs']);
 });
 
 test('seller filters and directory resolve imported labels and preserve explicit category IDs', () => {

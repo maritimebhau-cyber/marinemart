@@ -184,7 +184,7 @@ export default function RecordDialog({ section, editor, close, change }: {
               {listing ? (
                 <div className="self-end rounded-lg bg-teal-50 p-3 text-sm text-teal-950 sm:col-span-2">
                   <label className="flex items-center gap-2 font-semibold">
-                    <input type="checkbox" name="listed" defaultChecked={row?.directoryListed === 'Yes'} />
+                    <input type="checkbox" name="listed" defaultChecked={row?.directoryListed !== 'No'} />
                     Show on category page
                   </label>
                   <p className="mt-1 text-xs leading-5">Only the company name, business type, country and services will be public. The account stays pending.</p>
@@ -206,7 +206,7 @@ export default function RecordDialog({ section, editor, close, change }: {
                 Products saved here default to Active and appear in the buyer catalog.
               </p>}
               {!listing && section === 'sellers' && <p className="self-end text-xs leading-5 text-slate-500">
-                Active sellers appear in their category automatically. Use Edit listing to publish a pending seller. Blocked sellers stay hidden.
+                Active and pending sellers appear in their category automatically. You can hide a pending listing. Blocked sellers stay hidden.
               </p>}
               {!permissionOnly&&isTeam(section) && <>
                 <label className="mm-field">{row?'New password':'Password'}<input name="password" type="password" autoComplete="new-password" minLength={settings.minPassword} maxLength={72} /></label>

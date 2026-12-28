@@ -261,16 +261,15 @@ export async function POST(request: NextRequest) {
             }
             row.categoryId = category.id;
           }
-          if (publish) row.directoryListed = 'Yes';
-          else delete row.directoryListed;
+          row.directoryListed = fields.listed;
         }
         description = edits.length ? `Updated listing for ${first.name}` :
           `${publish ? 'Published' : 'Hid'} ${selected.length} pending seller listings`;
       } else if (op === 'save') {
         const custom = savedColumns(store, section).filter(isCustomKey);
         const row = validate(section, fields, categories, { old: first, custom });
-        if (section === 'sellers' && first?.directoryListed === 'Yes' && row.status === 'Pending') {
-          row.directoryListed = 'Yes';
+        if (section === 'sellers' && first?.directoryListed === 'No' && row.status !== 'Active') {
+          row.directoryListed = 'No';
         }
         if (section === 'subadmins') row.permissions = normalizePermissions(fields.permissions).join(',');
         if (section === 'products' && user.role === 'superadmin') row.status = 'Active';
@@ -298,7 +297,8 @@ export async function POST(request: NextRequest) {
         if (selected.some(row => row.status === 'Deleted')) throw new AdminError('This record is already in Deleted.');
         for (const row of selected) {
           row.deletedStatus = row.status;
-          delete row.directoryListed;
+          // An explicitly hidden seller stays hidden when restored to Pending.
+          if (row.directoryListed === 'Yes') delete row.directoryListed;
           row.deletedAt = new Date().toISOString();
           row.deletedBy = user.name;
           row.status = 'Deleted';
@@ -316,7 +316,7 @@ export async function POST(request: NextRequest) {
         }
         for (const row of selected) {
           row.status = fields.status === '__restore__' ? row.deletedStatus || directory[section].statuses[0] : targetStatus;
-          if (row.status !== 'Pending') delete row.directoryListed;
+          if (row.status === 'Active' || (row.status === 'Blocked' && row.directoryListed === 'Yes')) delete row.directoryListed;
           delete row.deletedAt;
           delete row.deletedBy;
           delete row.deletedStatus;

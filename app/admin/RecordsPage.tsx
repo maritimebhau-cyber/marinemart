@@ -108,7 +108,7 @@ function List({section,record,adding,deleting,status,importOpen}: {importOpen:bo
     } catch(reason) {setError(reason instanceof Error?reason.message:'Status update failed.');}
   }
   async function changeListing(row: Row) {
-    const publish = row.directoryListed !== 'Yes';
+    const publish = !listed(row);
     if (publish && !window.confirm(`Show ${row.name} publicly in ${row.category}? Only the company name, business type, country and listed services will appear. The account stays pending.`)) return;
     try {
       await update({ op: 'sellerListing', section: 'sellers', ids: [row.id], fields: { listed: publish ? 'Yes' : 'No' } });
@@ -234,9 +234,9 @@ function List({section,record,adding,deleting,status,importOpen}: {importOpen:bo
                         target="_blank" rel="noreferrer">Public listing</a> : <span className="text-slate-500">Hidden</span>}
                       {canEdit && row.status === 'Pending' && <>
                         <button className="text-teal-700 hover:underline" disabled={busy} onClick={() => open('listing',row)}>Edit listing</button>
-                        {(row.directoryListed === 'Yes' || (categoriesById.has(row.categoryId) && record.name?.trim())) &&
+                        {categoriesById.has(row.categoryId) && record.name?.trim() &&
                           <button className="text-teal-700 hover:underline" disabled={busy} onClick={() => changeListing(row)}>
-                            {row.directoryListed === 'Yes' ? 'Hide public listing' : 'List publicly'}
+                            {listed(record) ? 'Hide public listing' : 'List publicly'}
                           </button>}
                       </>}
                     </div>

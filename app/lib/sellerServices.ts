@@ -18,8 +18,10 @@ export function sellerCategory<T extends CategoryLabel>(row: Record<string, stri
 }
 
 export function isPublicSeller(row: Record<string, string>) {
+  // Imported sellers are pending until account verification. Only an explicit hide
+  // should keep an otherwise eligible pending company out of its category.
   return !row.deletedAt && Boolean(row.name?.trim()) &&
-    (row.status === 'Active' || (row.status === 'Pending' && row.directoryListed === 'Yes'));
+    (row.status === 'Active' || (row.status === 'Pending' && row.directoryListed !== 'No'));
 }
 
 export function serviceKey(value: string) {

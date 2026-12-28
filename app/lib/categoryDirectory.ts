@@ -37,7 +37,7 @@ export async function categoryDirectory(category: CategoryLabel, categories: Cat
       if (!serviceNames.has(key)) serviceNames.set(key, service);
       return serviceNames.get(key)!;
     });
-    // Directory approval is independent of account activation and verification.
+    // Pending accounts only expose basic company details.
     const active = row.status === 'Active';
     return {
       id: row.id, name: row.name, type: publicField(row.businessType),

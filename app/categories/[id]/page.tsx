@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { categorySuppliers, relatedCategories } from '../../lib/categoryDirectory';
+import { categoryIdForSlug, categorySuppliers, relatedCategories } from '../../lib/categoryDirectory';
 import { readBuyerCatalog } from '../../lib/buyerCatalog';
 import { readContent } from '../../lib/maritimeContent';
 import { toCategorySlug } from '../../component/Home/marineCategories';
@@ -9,22 +9,25 @@ import CategoryPage from './CategoryPage';
 export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ id: string }> };
-const directory = cache(readContent);
+const categoryForPage = cache(async (slug: string) => {
+  const { categories } = await readContent();
+  const id = categoryIdForSlug(slug);
+  const category = categories.find(item => item.id === id);
+  if (!category) notFound();
+  return { category, related: relatedCategories(category, categories) };
+});
 
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
-  const category = (await directory()).categories.find(item => item.id === id);
-  if (!category) notFound();
+  const { category } = await categoryForPage(id);
   return { title: `${category.name} | MarineMart`, description: category.description };
 }
 
 export default async function Page({ params }: Props) {
   const { id } = await params;
-  const content = await directory();
-  const category = content.categories.find(item => item.id === id);
-  if (!category) notFound();
+  const { category, related } = await categoryForPage(id);
   const [catalog, suppliers] = await Promise.all([readBuyerCatalog(), categorySuppliers(category)]);
   const products = catalog.products.filter(product => product.categoryId === category.id || toCategorySlug(product.category) === category.id);
-  return <CategoryPage key={id} category={category} content={content} products={products} suppliers={suppliers}
-    related={relatedCategories(category, content.categories)} />;
+  const services = [...new Set(suppliers.flatMap(supplier => supplier.services))];
+  return <CategoryPage key={id} category={{ ...category, services }} products={products} suppliers={suppliers} related={related} />;
 }

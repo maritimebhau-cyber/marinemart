@@ -1,5 +1,11 @@
 import { toCategorySlug, type EditableCategory } from '../component/Home/marineCategories';
 import { publicListings } from './adminStore';
+import { listedServices, serviceKey } from './sellerServices';
+
+// The short public URL and older seller records refer to the same enquiry category.
+export function categoryIdForSlug(slug: string) {
+  return slug === 'shipbuilding' || slug === 'shipbuilding-shipyard' ? 'shipbuilding-ship-yard' : slug;
+}
 
 // Stable IDs keep recommendations intact when an administrator renames a category.
 const groups = [
@@ -25,16 +31,22 @@ export function relatedCategories(category: EditableCategory, categories: Editab
   });
 }
 
-export async function categorySuppliers(category: EditableCategory) {
+export async function categorySuppliers(category: Pick<EditableCategory, 'id' | 'name'>) {
+  const serviceNames = new Map<string, string>();
   return (await publicListings('sellers')).filter(row => {
-    if (row.categoryId) return row.categoryId === category.id;
-    return row.category.toLowerCase() === category.name.toLowerCase() || toCategorySlug(row.category) === category.id;
+    if (row.categoryId) return categoryIdForSlug(row.categoryId) === category.id;
+    const label = (row.category || '').trim();
+    return label.toLowerCase() === category.name.toLowerCase() || categoryIdForSlug(toCategorySlug(label)) === category.id;
   }).map(row => {
-    const listed = (row.listedServices || '').split('\n').map(value => value.trim().toLowerCase());
+    const services = listedServices(row.listedServices).map(service => {
+      const key = serviceKey(service);
+      if (!serviceNames.has(key)) serviceNames.set(key, service);
+      return serviceNames.get(key)!;
+    });
     // Registration details and documents stay private, even for active sellers.
     return {
       id: row.id, name: row.name, type: row.businessType, city: row.city, country: row.country || '',
-      services: category.services.filter(service => listed.includes(service.toLowerCase())),
+      services: [...new Set(services)],
       established: row.yearEstablished, verified: row.verified === 'Yes', quickReply: row.quickReply === 'Yes',
       email: row.publicEmail || '', phone: row.publicPhone || '',
     };

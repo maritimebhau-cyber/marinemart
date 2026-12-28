@@ -6,6 +6,7 @@ import { directory, isTeam, recordName, subadminScopeInfo, subadminScopes, type 
 import { recordFields, savedColumns } from './recordColumns';
 import { Badge, Dialog, Warning } from './ui';
 import { useWorkspace } from './workspace';
+import { listedServices, serviceKey } from '../lib/sellerServices';
 
 export type Editor = { mode:'add'|'view'|'edit'|'delete'; ids:string[] };
 const filePath = (file: string) => '/api/admin/files/' + file;
@@ -54,7 +55,9 @@ export default function RecordDialog({ section, editor, close, change }: {
         else if (typeof value==='string'||value.size) files.append(key,value);
       });
       if (section==='subadmins') fields.permissions=form.getAll('permissions').join(',');
-      if (section === 'sellers' && category) fields.listedServices = form.getAll('listedServices').join('\n');
+      if (section === 'sellers' && category) {
+        fields.listedServices = listedServices(form.getAll('listedServices').join('\n')).join('\n');
+      }
       await update({op:'save',section,fields,ids,password},files);
       close(section==='subadmins'&&permissionOnly?'Sub-admin permissions saved.':fields.name+' saved.');
     } catch (reason) { setError(reason instanceof Error ? reason.message:'Save failed.'); }
@@ -100,18 +103,25 @@ export default function RecordDialog({ section, editor, close, change }: {
                 // A number input would silently clear imported text such as "Unknown".
                 const inputType = f.key === 'yearEstablished' && value && !/^\d+$/.test(value) ? 'text' : f.type || 'text';
                 if (f.key === 'listedServices' && category) {
-                  const selected = row?.listedServices?.split('\n') ?? [];
+                  const saved = listedServices(row?.listedServices);
+                  const selected = new Set(saved.map(serviceKey));
+                  const suggested = new Set(category.services.map(serviceKey));
+                  const additional = saved.filter(service => !suggested.has(serviceKey(service)));
                   return <fieldset key={category.id} className="sm:col-span-2">
                     <legend className="text-sm font-semibold">{f.label}</legend>
-                    <p className="mt-1 text-xs text-slate-500">Select the services this seller offers. Leave blank to list only under the main category.</p>
+                    <p className="mt-1 text-xs text-slate-500">Select or add the services this seller offers. Leave blank to list only under the main category.</p>
                     <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
                       {category.services.map((service, index) => (
                         <label className="flex items-start gap-2" key={index}>
-                          <input type="checkbox" className="mt-1" name={f.key} value={service} defaultChecked={selected.includes(service)} />
+                          <input type="checkbox" className="mt-1" name={f.key} value={service} defaultChecked={selected.has(serviceKey(service))} />
                           {service}
                         </label>
                       ))}
                     </div>
+                    <label className="mm-field mt-3">
+                      Additional services (one per line)
+                      <textarea name={f.key} rows={3} maxLength={5000} defaultValue={additional.join('\n')} />
+                    </label>
                   </fieldset>;
                 }
                 if (section === 'products' && f.key === 'category') {

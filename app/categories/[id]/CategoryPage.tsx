@@ -8,15 +8,14 @@ import {
   ArrowRight, BadgeCheck, Check, ChevronRight, Filter, MapPin, Play, X,
 } from 'lucide-react';
 import RequirementForm from '../../component/Home/RequirementForm';
-import MaritimeCategories from '../../component/Home/MaritimeCategories';
-import { categoryHref, type EditableCategory, type MaritimeContent } from '../../component/Home/marineCategories';
+import { categoryHref, type EditableCategory } from '../../component/Home/marineCategories';
 import type { BuyerCatalog } from '../../lib/buyerCatalog';
 import type { PublicSupplier } from '../../lib/categoryDirectory';
+import { resolveService } from '../../lib/sellerServices';
 
 type CategoryProduct = BuyerCatalog['products'][number];
 type Props = {
   category: EditableCategory;
-  content: MaritimeContent;
   products: CategoryProduct[];
   related: { id: string; name: string }[];
   suppliers: PublicSupplier[];
@@ -92,21 +91,24 @@ function ProductCard({ product }: { product: CategoryProduct }) {
   );
 }
 
-export default function CategoryPage({ category, content, products, related, suppliers }: Props) {
+export default function CategoryPage({ category, products, related, suppliers }: Props) {
   const router = useRouter();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
   const params = useSearchParams();
-  const services = [...new Set(category.services)];
+  const services = category.services;
   const countries = unique(suppliers.map(s => s.country));
   const types = unique(suppliers.map(s => s.type));
-  const selected = params.getAll('service').filter(service => services.includes(service));
+  const selected = [...new Set(params.getAll('service').map(value => resolveService(value, services)).filter(Boolean))];
   const country = params.getAll('country').filter(value => countries.includes(value));
   const type = params.getAll('type').filter(value => types.includes(value));
   const verified = params.has('verified');
   const quick = params.has('quick');
-  const filtered = Boolean(selected.length || country.length || type.length || verified || quick);
+  const filtered = Boolean(query || selected.length || country.length || type.length || verified || quick);
   const sort = params.get('sort') || 'relevance';
   const results = suppliers.filter(s =>
+    (!query || [s.name, s.city, s.country, s.type, ...s.services].some(value => value?.toLowerCase().includes(query))) &&
     (!country.length || country.includes(s.country)) &&
     (!type.length || type.includes(s.type)) &&
     (!selected.length || selected.some(service => s.services.includes(service))) &&
@@ -136,6 +138,10 @@ export default function CategoryPage({ category, content, products, related, sup
   function changeFilter(key: string, value: string, multiple = false) {
     const url = new URL(window.location.href);
     const query = url.searchParams;
+    if (key === 'service' && multiple) {
+      query.delete(key);
+      for (const service of selected) query.append(key, service);
+    }
     if (multiple && !query.getAll(key).includes(value)) query.append(key, value);
     else if (multiple) query.delete(key, value);
     else if (value) query.set(key, value);
@@ -159,7 +165,10 @@ export default function CategoryPage({ category, content, products, related, sup
     );
   }
 
-  const clear = () => window.history.replaceState(null, '', categoryHref(category.id));
+  function clear() {
+    setSearch('');
+    window.history.replaceState(null, '', window.location.pathname);
+  }
   const filters = (
     <div className="[&>fieldset:not(:last-child)]:border-b [&>fieldset]:border-slate-200">
       {filterList('Country', 'country', countries, country)}
@@ -191,7 +200,7 @@ export default function CategoryPage({ category, content, products, related, sup
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 pt-5 text-xs text-blue-100 sm:text-sm">
             <Link href="/" className="hover:underline">Home</Link>
             <ChevronRight size={14} />
-            <a href="#maritime-categories" className="hover:underline">{content.heading}</a>
+            <Link href="/#maritime-categories" className="hover:underline">Categories</Link>
             <ChevronRight size={14} />
             <span className="font-medium text-white" aria-current="page">{category.name}</span>
           </nav>
@@ -221,58 +230,47 @@ export default function CategoryPage({ category, content, products, related, sup
       </section>
 
       <div className={container}>
-        <section className="border-b border-slate-200 py-6">
-          <h2 className="mb-3 text-lg font-bold">Browse by service</h2>
-          <div className="flex flex-wrap gap-2.5">
-            {services.map(service => {
-              const active = selected.includes(service);
-              return (
-                <button key={service} aria-pressed={active} onClick={() => changeFilter('service', active ? '' : service)}
-                  className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-4 py-2 text-left text-sm font-medium transition hover:border-teal-700 hover:text-teal-800 aria-pressed:border-teal-700 aria-pressed:bg-teal-700 aria-pressed:text-white">
-                  {service}{active && <X size={14} className="shrink-0" />}
+        {services.length > 0 && (
+          <section className="border-b border-slate-200 py-6">
+            <h2 className="mb-3 text-lg font-bold">Browse by service</h2>
+            <div className="flex flex-wrap gap-2.5">
+              {services.map(service => {
+                const active = selected.includes(service);
+                return (
+                  <button key={service} aria-pressed={active} onClick={() => changeFilter('service', active ? '' : service)}
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-4 py-2 text-left text-sm font-medium transition hover:border-teal-700 hover:text-teal-800 aria-pressed:border-teal-700 aria-pressed:bg-teal-700 aria-pressed:text-white">
+                    {service}{active && <X size={14} className="shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <div className={suppliers.length ? 'grid gap-6 py-7 lg:grid-cols-[240px_1fr] lg:gap-10' : 'py-7'}>
+          {suppliers.length > 0 && (
+            <aside className="min-w-0 self-start rounded-lg border border-slate-200 px-4 lg:rounded-none lg:border-0 lg:px-0">
+              <div className="flex items-center justify-between lg:border-b lg:border-slate-200 lg:pb-4">
+                <h2 className="hidden items-center gap-2 text-lg font-bold lg:flex"><Filter size={18} />Filters</h2>
+                <button aria-expanded={filtersOpen} aria-controls="category-filters" onClick={() => setFiltersOpen(!filtersOpen)}
+                  className="flex flex-1 items-center gap-2 py-3 font-semibold lg:hidden">
+                  <Filter size={16} />Filters <ChevronRight className={filtersOpen ? '-rotate-90' : 'rotate-90'} size={16} />
                 </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="border-b border-slate-200 py-7" aria-labelledby="category-products-title">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 id="category-products-title" className="text-xl font-bold">Products in {category.name}</h2>
-              <p className="mt-1 text-sm text-slate-600">Active products listed in this category.</p>
-            </div>
-            <span className="text-sm text-slate-500" role="status">{products.length} product{products.length === 1 ? '' : 's'}</span>
-          </div>
-          {products.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {products.map(product => <ProductCard key={product.id} product={product} />)}
-            </div>
-          ) : (
-            <p className="rounded-lg border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-600">
-              No active products are listed in this category yet.
-            </p>
+                {filtered && <button onClick={clear} className="text-sm font-semibold text-teal-700 hover:underline">Clear all</button>}
+              </div>
+              <div id="category-filters" className={filtersOpen ? '' : 'hidden lg:block'}>{filters}</div>
+            </aside>
           )}
-        </section>
-
-        <div className="grid gap-6 py-7 lg:grid-cols-[240px_1fr] lg:gap-10">
-          <aside className="min-w-0 self-start rounded-lg border border-slate-200 px-4 lg:rounded-none lg:border-0 lg:px-0">
-            <div className="flex items-center justify-between lg:border-b lg:border-slate-200 lg:pb-4">
-              <h2 className="hidden items-center gap-2 text-lg font-bold lg:flex"><Filter size={18} />Filters</h2>
-              <button aria-expanded={filtersOpen} aria-controls="category-filters" onClick={() => setFiltersOpen(!filtersOpen)}
-                className="flex flex-1 items-center gap-2 py-3 font-semibold lg:hidden">
-                <Filter size={16} />Filters <ChevronRight className={filtersOpen ? '-rotate-90' : 'rotate-90'} size={16} />
-              </button>
-              {filtered && <button onClick={clear} className="text-sm font-semibold text-teal-700 hover:underline">Clear all</button>}
-            </div>
-            <div id="category-filters" className={filtersOpen ? '' : 'hidden lg:block'}>{filters}</div>
-          </aside>
-          <div className="min-w-0">
-            <MaritimeCategories content={content} currentCategoryId={category.id} />
-            {suppliers.length > 0 && (
-              <section className="mt-7 border-t border-slate-200 pt-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-                  <h2 className="text-xl font-bold">Suppliers for {category.name} <span className="text-sm font-normal text-slate-500" role="status">({results.length})</span></h2>
+          <section className="min-w-0" aria-labelledby="supplier-title">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+              <h2 id="supplier-title" className="text-xl font-bold">
+                Suppliers for {category.name} <span className="text-sm font-normal text-slate-500" role="status">({results.length})</span>
+              </h2>
+              {suppliers.length > 0 && (
+                <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+                  <input type="search" aria-label="Search suppliers" placeholder="Search suppliers"
+                    value={search} onChange={event => setSearch(event.target.value)}
+                    className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none focus:ring-1 focus:ring-teal-700 sm:w-52" />
                   <label className="flex items-center gap-1 text-sm text-slate-600">
                     Sort by
                     <select value={sort} onChange={event => changeFilter('sort', event.target.value)}
@@ -283,20 +281,42 @@ export default function CategoryPage({ category, content, products, related, sup
                     </select>
                   </label>
                 </div>
-                {results.length > 0 ? (
-                  <div className="divide-y divide-slate-200">
-                    {results.map(supplier => <SupplierRow key={supplier.id} supplier={supplier} />)}
-                  </div>
-                ) : (
-                  <div className="py-6 text-center">
-                    <h3 className="text-lg font-semibold">No suppliers match your filters.</h3>
-                    <button onClick={clear} className="mt-2 text-sm font-semibold text-teal-700 hover:underline">Clear filters</button>
-                  </div>
-                )}
-              </section>
+              )}
+            </div>
+            {selected.filter(service => !services.includes(service)).map(service => (
+              <button key={service} onClick={() => changeFilter('service', service, true)}
+                className="mr-2 mt-4 inline-flex max-w-full items-center gap-2 rounded-full bg-teal-700 px-4 py-2 text-left text-sm font-medium text-white">
+                {service}<X size={14} aria-label="Remove service" className="shrink-0" />
+              </button>
+            ))}
+            {results.length > 0 ? (
+              <div className="divide-y divide-slate-200">
+                {results.map(supplier => <SupplierRow key={supplier.id} supplier={supplier} />)}
+              </div>
+            ) : (
+              <div className="py-8 text-center">
+                <h3 className="text-lg font-semibold">
+                  {suppliers.length ? 'No suppliers match your filters.' : 'No active suppliers are listed in this category yet.'}
+                </h3>
+                {filtered && <button onClick={clear} className="mt-2 text-sm font-semibold text-teal-700 hover:underline">Clear filters</button>}
+              </div>
             )}
-          </div>
+          </section>
         </div>
+        {products.length > 0 && (
+          <section className="border-t border-slate-200 py-7" aria-labelledby="category-products-title">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 id="category-products-title" className="text-xl font-bold">Products in {category.name}</h2>
+                <p className="mt-1 text-sm text-slate-600">Active products listed in this category.</p>
+              </div>
+              <span className="text-sm text-slate-500" role="status">{products.length} product{products.length === 1 ? '' : 's'}</span>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {products.map(product => <ProductCard key={product.id} product={product} />)}
+            </div>
+          </section>
+        )}
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-teal-50 px-6 py-6 sm:px-9">
           <div>
             <h2 className="text-lg font-bold text-teal-950">Can’t find what you need?</h2>
@@ -321,7 +341,7 @@ export default function CategoryPage({ category, content, products, related, sup
       <footer className="mt-12 bg-indigo-950 py-5 text-sm text-indigo-100">
         <div className={`${container} flex flex-wrap justify-between gap-3`}>
           <span>© {new Date().getFullYear()} MarineMart. All rights reserved.</span>
-          <a href="#maritime-categories" className="hover:underline">All maritime categories</a>
+          <Link href="/#maritime-categories" className="hover:underline">All maritime categories</Link>
         </div>
       </footer>
     </div>

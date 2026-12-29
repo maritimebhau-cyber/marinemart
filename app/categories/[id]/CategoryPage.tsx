@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, BadgeCheck, ChevronRight, Filter, MapPin, Wrench, X,
+  ArrowRight, BadgeCheck, Check, ChevronRight, Filter, MapPin, Wrench, X,
 } from 'lucide-react';
 import RequirementForm from '../../component/Home/RequirementForm';
 import { categoryHref } from '../../component/Home/marineCategories';
@@ -209,14 +209,19 @@ export default function CategoryPage({ category, related, suppliers, allSupplier
             <ChevronRight size={14} />
             <span className="font-medium text-white" aria-current="page">{category.name}</span>
           </nav>
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-7 pt-4 sm:pb-9">
+          <div className="grid gap-7 pb-8 pt-5 sm:pb-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,430px)] lg:items-center lg:gap-12 lg:pb-12 lg:pt-8">
             <div className="max-w-3xl">
-              <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">{category.name}</h1>
-              {category.description && <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">{category.description}</p>}
+              <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">{category.name}</h1>
+              {category.description && <p className="mt-4 max-w-2xl text-base leading-7 text-blue-100 sm:text-lg">{category.description}</p>}
+              <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-white sm:text-base">
+                {['Free quotes', 'Direct supplier contact', 'Worldwide suppliers'].map(item => (
+                  <li key={item} className="inline-flex items-center gap-2"><Check aria-hidden="true" size={17} className="text-teal-200" />{item}</li>
+                ))}
+              </ul>
             </div>
-            <button onClick={() => requestQuote(category, selected[0] ?? '')} className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-50">
-              Request a quote <ArrowRight size={16} />
-            </button>
+            <div className="rounded-2xl bg-white p-1 text-slate-900 shadow-2xl ring-1 ring-black/10 sm:p-2">
+              <RequirementForm fixedCategory={category} categories={[category]} service={selected[0] ?? ''} />
+            </div>
           </div>
         </div>
       </header>
@@ -262,7 +267,7 @@ export default function CategoryPage({ category, related, suppliers, allSupplier
           <section className="min-w-0" aria-labelledby="supplier-title">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <h2 id="supplier-title" className="text-xl font-bold">
-                Suppliers <span className="text-sm font-normal text-slate-500" role="status">({results.length})</span>
+                Suppliers for {selectedCategoryName} <span className="text-sm font-normal text-slate-500" role="status">(showing {results.length})</span>
               </h2>
               <label className="flex items-center gap-2 text-sm font-medium text-slate-600">
                 Category

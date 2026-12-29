@@ -81,7 +81,7 @@ export default function RequirementForm({ categories, fixedCategory, service = '
         aria-labelledby={`${id}-title`}
         onSubmit={handleSubmit}
         method="post"
-        className={`rounded-xl bg-white px-4 py-[22px] text-[13px] leading-[18px] sm:px-[26px] ${fixedCategory ? 'shadow-xl [&>div]:h-10' : ''}`}
+        className={`rounded-xl bg-white px-4 py-[22px] text-[13px] leading-[18px] sm:px-[26px] ${fixedCategory ? '[&>div]:h-10' : ''}`}
       >
         <h3 id={`${id}-title`} className="mb-4 text-xl font-bold text-teal-700">
           Get Best Price{fixedCategory && ` for ${fixedCategory.name}`}
@@ -91,7 +91,7 @@ export default function RequirementForm({ categories, fixedCategory, service = '
           Enter Product / Service name
         </label>
         <div className={fieldClass}>
-          <div className="relative w-[116px] shrink-0 sm:w-[140px]">
+          <div className={`relative shrink-0 ${fixedCategory ? 'w-[116px] sm:w-[124px]' : 'w-[116px] sm:w-[140px]'}`}>
             <select name="location" aria-label="Country / City" defaultValue="" className={selectClass}>
               <option value="">Country / City</option>
               <optgroup label="Cities">
@@ -136,13 +136,15 @@ export default function RequirementForm({ categories, fixedCategory, service = '
           />
         </div>
 
-        <p className="my-2.5 text-center text-sm font-bold text-gray-600">OR</p>
+        <p className={fixedCategory
+          ? 'my-2 flex items-center gap-3 text-xs font-semibold text-slate-500 before:flex-1 before:border-t after:flex-1 after:border-t'
+          : 'my-2.5 text-center text-sm font-bold text-gray-600'}>OR</p>
 
         <label htmlFor={`${id}-mobile`} className={fixedCategory ? 'sr-only' : 'mb-2 block font-semibold'}>
           Enter your mobile
         </label>
         <div className={fieldClass}>
-          <div className="relative w-[92px] shrink-0 min-[375px]:w-[116px] sm:w-[140px]">
+          <div className={`relative shrink-0 ${fixedCategory ? 'w-[96px]' : 'w-[92px] min-[375px]:w-[116px] sm:w-[140px]'}`}>
             <select name="dialCode" aria-label="Calling code" defaultValue="in" className={selectClass}>
               {defaultCountries.map(([name, code, dialCode]) => (
                 <option key={code} value={code} title={name}>{code.toUpperCase()} +{dialCode}</option>
@@ -155,7 +157,7 @@ export default function RequirementForm({ categories, fixedCategory, service = '
             name="mobile"
             type="tel"
             autoComplete="tel-national"
-            placeholder="Enter your mobile number"
+            placeholder={fixedCategory ? 'Mobile number' : 'Enter your mobile number'}
             pattern="(?:\d[ \-]?){6,15}"
             title="Enter 6 to 15 digits, with optional spaces or hyphens."
             className={inputClass}

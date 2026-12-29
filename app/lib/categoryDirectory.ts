@@ -53,10 +53,19 @@ export function categoryDirectory(category: CategoryLabel, categories?: Category
 export function categoryDirectory(category: CategoryLabel, categories: CategoryLabel[], includeAll: true): Promise<CategoryDirectory & { allSuppliers: PublicDirectorySupplier[] }>;
 export async function categoryDirectory(category: CategoryLabel, categories: CategoryLabel[] = [category], includeAll = false) {
   const listings = await publicListings('sellers');
+  // Use one spelling for a service across the filter and every listing in its category.
+  const labelsByCategory = new Map<string, Map<string, string>>();
   const allSuppliers = listings.flatMap(row => {
     const sellerCat = sellerCategory(row, categories);
     if (!sellerCat) return [];
-    const services = sellerServiceLabels(row, sellerCat);
+    const labels = labelsByCategory.get(sellerCat.id) ?? new Map<string, string>();
+    labelsByCategory.set(sellerCat.id, labels);
+    const services = sellerServiceLabels(row, sellerCat).map(service => {
+      const key = serviceKey(service);
+      const label = labels.get(key) ?? service;
+      labels.set(key, label);
+      return label;
+    });
     // Pending accounts only expose basic company details.
     const active = row.status === 'Active';
     return [{
@@ -71,19 +80,13 @@ export async function categoryDirectory(category: CategoryLabel, categories: Cat
   });
 
   const suppliers = allSuppliers.filter(supplier => supplier.categoryId === category.id);
-  const serviceNames = new Map<string, string>();
-  for (const supplier of suppliers) {
-    for (const service of supplier.services) {
-      const key = serviceKey(service);
-      if (!serviceNames.has(key)) serviceNames.set(key, service);
-    }
-  }
+  const services = Array.from(labelsByCategory.get(category.id)?.values() ?? []);
   const publicSuppliers = suppliers.map(supplier => ({
     id: supplier.id, name: supplier.name, type: supplier.type, city: supplier.city, country: supplier.country,
     services: supplier.services, established: supplier.established, verified: supplier.verified,
     quickReply: supplier.quickReply, email: supplier.email, phone: supplier.phone,
   }));
   return includeAll
-    ? { suppliers: publicSuppliers, services: [...serviceNames.values()], allSuppliers }
-    : { suppliers: publicSuppliers, services: [...serviceNames.values()] };
+    ? { suppliers: publicSuppliers, services, allSuppliers }
+    : { suppliers: publicSuppliers, services };
 }

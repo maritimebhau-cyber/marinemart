@@ -121,12 +121,13 @@ const CustomerSupportMenu: React.FC<{ onClose: () => void }> = ({ onClose }) => 
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
-  const quotesHref = pathname?.startsWith('/categories/') ? '#get-quotes' : '/#get-quotes';
+  const isCategoryPage = pathname.startsWith('/categories/');
+  const quotesHref = isCategoryPage ? '#get-quotes' : '/#get-quotes';
 
   // Responsive breakpoints
   const [windowWidth, setWindowWidth] = useState(1024);
-  const isMobile = windowWidth < 640;
-  const isTablet = windowWidth >= 640 && windowWidth < 1024;
+  const isMobile = windowWidth < (isCategoryPage ? 768 : 640);
+  const isTablet = !isMobile && windowWidth < 1024;
   const isDesktop = windowWidth >= 1024;
   
   useEffect(() => {
@@ -136,7 +137,8 @@ export default function Navbar() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
   
-  const [location, setLocation] = useState("Indore");
+  const [chosenLocation, setLocation] = useState("");
+  const location = chosenLocation || (isCategoryPage ? "" : "Indore");
   const [isDetecting, setIsDetecting] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -147,6 +149,7 @@ export default function Navbar() {
   const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
   
   const cities = [
+    ...(isCategoryPage ? [""] : []),
     "Indore", "Delhi", "Mumbai", "Chennai", "Bangalore", 
     "Hyderabad", "Kolkata", "Pune", "Ahmedabad"
   ];
@@ -367,7 +370,9 @@ export default function Navbar() {
   const toggleMobileMenu = () => setMobileMenuOpen(!mobileMenuOpen);
   const toggleMobileSearch = () => setMobileSearchOpen(!mobileSearchOpen);
 
-  const BrandLogo = ({ className = "" }: { className?: string }) => (
+  const BrandLogo = ({ className = "" }: { className?: string }) => isCategoryPage ? (
+    <Link href="/" className="text-xl font-extrabold tracking-tight text-white lg:text-2xl">MarineMart</Link>
+  ) : (
     <Link href="/" className={`flex items-center gap-2 ${className}`}>
       <div className="relative flex items-center justify-center flex-shrink-0">
         <div className="absolute w-7 h-7 sm:w-8 sm:h-8 bg-white rounded-lg"></div>
@@ -685,7 +690,7 @@ export default function Navbar() {
                 onChange={(e) => setLocation(e.target.value)}
               >
                 {cities.map(city => (
-                  <option key={city} value={city}>{city}</option>
+                  <option key={city} value={city}>{city || 'All Countries'}</option>
                 ))}
               </select>
             </div>
@@ -963,12 +968,12 @@ export default function Navbar() {
   const DesktopSearchBar = () => (
     <div className="hidden lg:flex items-center bg-white rounded-lg flex-1 max-w-[450px] xl:max-w-[600px] h-[40px] shadow-sm">
       <div className="flex items-center min-w-[120px] xl:min-w-[140px] relative border-r border-gray-200" ref={locationRef}>
-        <MapPin className="text-teal-600 w-4 h-4 ml-3 mr-1 flex-shrink-0" />
+        {!isCategoryPage && <MapPin className="text-teal-600 w-4 h-4 ml-3 mr-1 flex-shrink-0" />}
         <button
           onClick={() => setLocationDropdownOpen(!locationDropdownOpen)}
           className="text-sm font-medium text-gray-800 flex items-center gap-1 px-2 py-1 w-full text-left"
         >
-          <span className="truncate">{location}</span>
+          <span className="truncate">{location || 'All Countries'}</span>
           <ChevronDown className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" />
         </button>
         
@@ -993,7 +998,7 @@ export default function Navbar() {
                   }}
                   className="w-full px-4 py-2.5 text-sm hover:bg-gray-50 text-left text-gray-700 transition-colors"
                 >
-                  {city}
+                  {city || 'All Countries'}
                 </button>
               ))}
             </div>
@@ -1001,16 +1006,16 @@ export default function Navbar() {
         )}
       </div>
 
-      <form action="/component/buyers" className="flex min-w-0 items-center flex-1 px-3">
+      <form action="/component/buyers" className={`flex min-w-0 items-center flex-1 pl-3 ${isCategoryPage ? 'pr-1' : 'pr-3'}`}>
         <input
           type="search" name="q"
-          placeholder="Enter product / service to search"
+          placeholder={isCategoryPage && windowWidth < 1160 ? 'Product or service' : 'Enter product / service to search'}
           className="min-w-0 flex-1 text-sm text-gray-800 placeholder-gray-400 outline-none bg-transparent"
           aria-label="search products"
         />
-        <button className="bg-teal-600 hover:bg-teal-700 text-white font-medium text-sm px-5 h-[32px] rounded-md transition-colors flex items-center justify-center gap-1.5 ml-2">
-          <Search className="w-4 h-4" />
-          <span className="hidden xl:inline">Search</span>
+        <button aria-label="Search products" className={`text-white font-medium text-sm px-5 h-[32px] rounded-md transition-colors flex items-center justify-center gap-1.5 ml-2 ${isCategoryPage ? 'bg-[#0b716b] hover:bg-teal-800' : 'bg-teal-600 hover:bg-teal-700'}`}>
+          {!isCategoryPage && <Search className="w-4 h-4" />}
+          <span className={isCategoryPage ? '' : 'hidden xl:inline'}>Search</span>
         </button>
       </form>
     </div>
@@ -1025,7 +1030,9 @@ export default function Navbar() {
       );
     }
     return (
-      <a href={quotesHref} className="hidden text-center xl:block bg-white hover:bg-gray-50 text-indigo-900 font-semibold text-xs px-6 py-2.5 rounded-lg transition-colors whitespace-nowrap shadow-sm hover:shadow-md min-w-[140px]">
+      <a href={quotesHref} className={isCategoryPage
+        ? "whitespace-nowrap rounded-md bg-white px-5 py-2.5 text-sm font-semibold text-[#17275c] hover:bg-blue-50"
+        : "hidden text-center xl:block bg-white hover:bg-gray-50 text-indigo-900 font-semibold text-xs px-6 py-2.5 rounded-lg transition-colors whitespace-nowrap shadow-sm hover:shadow-md min-w-[140px]"}>
         Get Best Price
       </a>
     );
@@ -1033,6 +1040,9 @@ export default function Navbar() {
 
   const DesktopNavigation = () => {
     if (!isDesktop) return null;
+    const linkClass = isCategoryPage
+      ? "flex items-center rounded-md px-2 py-2.5 text-white hover:bg-white/10 xl:px-3 [&>span]:mt-0 [&>span]:text-[13px] [&>div]:mt-0"
+      : "flex flex-col items-center px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors min-w-[60px] group";
 
     return (
       <div className="hidden lg:flex items-center gap-1">
@@ -1095,12 +1105,12 @@ export default function Navbar() {
           </>
         ) : (
           <>
-            <Link href="/component/buyers" className="flex flex-col items-center px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors min-w-[60px] group">
-              <Globe className="w-6 h-6 text-white group-hover:scale-105 transition-transform" />
+            <Link href="/component/buyers" className={linkClass}>
+              {!isCategoryPage && <Globe className="w-6 h-6 text-white group-hover:scale-105 transition-transform" />}
               <span className="text-xs text-white mt-1 font-medium">Buyers</span>
             </Link>
-            <Link href="/component/seller" className="flex flex-col items-center px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors min-w-[60px] group">
-              <Store className="w-6 h-6 text-white group-hover:scale-105 transition-transform" />
+            <Link href="/component/seller" className={linkClass}>
+              {!isCategoryPage && <Store className="w-6 h-6 text-white group-hover:scale-105 transition-transform" />}
               <span className="text-xs text-white mt-1 font-medium">Sell</span>
             </Link>
             <div className="relative" ref={helpRef}>
@@ -1108,20 +1118,20 @@ export default function Navbar() {
                 onMouseEnter={() => handleMouseEnter(setHelpOpen)}
                 onMouseLeave={() => handleMouseLeave(setHelpOpen)}
                 onClick={handleHelpClick}
-                className="flex flex-col items-center px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors min-w-[60px] group"
+                className={linkClass}
               >
-                <HelpCircle className="w-6 h-6 text-white group-hover:scale-105 transition-transform" />
+                {!isCategoryPage && <HelpCircle className="w-6 h-6 text-white group-hover:scale-105 transition-transform" />}
                 <span className="text-xs text-white mt-1 font-medium">Help</span>
               </button>
               <HelpMenuComponent />
             </div>
-            <Link href="/component/messages" className="flex flex-col items-center px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors min-w-[60px] group relative">
-              <div className="relative">
+            <Link href="/component/messages" className={linkClass}>
+              {!isCategoryPage && <div className="relative">
                 <MessageSquare className="w-6 h-6 text-white group-hover:scale-105 transition-transform" />
                 <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] h-4 min-w-[16px] flex items-center justify-center rounded-full px-1 font-bold">
                   3
                 </span>
-              </div>
+              </div>}
               <span className="text-xs text-white mt-1 font-medium">Messages</span>
             </Link>
             {isSignedIn ? (
@@ -1130,13 +1140,13 @@ export default function Navbar() {
                   onMouseEnter={() => handleMouseEnter(setUserMenuOpen)}
                   onMouseLeave={() => handleMouseLeave(setUserMenuOpen)}
                   onClick={handleUserMenuClick}
-                  className="flex flex-col items-center px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors min-w-[60px] group"
+                  className={linkClass}
                 >
-                  <div className="w-7 h-7 rounded-full bg-teal-500 flex items-center justify-center text-white text-sm font-semibold group-hover:scale-105 transition-transform">
+                  {!isCategoryPage && <div className="w-7 h-7 rounded-full bg-teal-500 flex items-center justify-center text-white text-sm font-semibold group-hover:scale-105 transition-transform">
                     {userInfo.name.charAt(0)}
-                  </div>
+                  </div>}
                   <div className="flex items-center gap-1 justify-center mt-1">
-                    <span className="text-xs text-white font-medium">{userInfo.name}</span>
+                    <span className="text-xs text-white font-medium">{isCategoryPage && 'Hi '}{userInfo.name}</span>
                     <ChevronDown className="w-3 h-3 text-white" />
                   </div>
                 </button>
@@ -1148,9 +1158,9 @@ export default function Navbar() {
                   onMouseEnter={() => handleMouseEnter(setSignInOpen)}
                   onMouseLeave={() => handleMouseLeave(setSignInOpen)}
                   onClick={handleSignInClick}
-                  className="flex flex-col items-center px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors min-w-[60px] group"
+                  className={linkClass}
                 >
-                  <User className="w-6 h-6 text-white group-hover:scale-105 transition-transform" />
+                  {!isCategoryPage && <User className="w-6 h-6 text-white group-hover:scale-105 transition-transform" />}
                   <span className="text-xs text-white mt-1 font-medium">Sign In</span>
                 </button>
                 <SignInMenuComponent />
@@ -1164,8 +1174,8 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-indigo-900 shadow-lg">
-        <div className="flex justify-between items-center h-14 px-3 sm:px-4 lg:px-6 gap-2 sm:gap-3">
+      <header className={`sticky top-0 z-40 ${isCategoryPage ? 'border-b border-white/10 bg-[#1b2c67]' : 'bg-indigo-900 shadow-lg'}`}>
+        <div className={`flex justify-between items-center h-14 px-3 sm:px-4 lg:px-6 gap-2 sm:gap-3 ${isCategoryPage ? 'mx-auto max-w-[1320px] lg:h-16' : ''}`}>
           
           {isMobile && (
             <>
@@ -1210,20 +1220,20 @@ export default function Navbar() {
 
           {isTablet && (
             <>
-              <div className="flex items-center gap-3 flex-1">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <BrandLogo />
                 
-                <div className="flex-1 max-w-md">
+                <div className="min-w-0 flex-1 max-w-md">
                   <form action="/component/buyers" className="flex items-center bg-white rounded-lg h-9 shadow-sm overflow-hidden">
                     <div className="flex items-center px-2 border-r border-gray-200">
                       <MapPin className="w-3.5 h-3.5 text-teal-600 mr-1" />
                       <select 
-                        className="bg-transparent text-xs text-gray-800 outline-none py-1 w-20"
+                        className={`bg-transparent text-xs text-gray-800 outline-none py-1 ${isCategoryPage ? 'w-24' : 'w-20'}`}
                         value={location}
                         onChange={(e) => setLocation(e.target.value)}
                       >
                         {cities.slice(0, 5).map(city => (
-                          <option key={city} value={city}>{city}</option>
+                          <option key={city} value={city}>{city || 'All Countries'}</option>
                         ))}
                       </select>
                     </div>

@@ -18,7 +18,9 @@ type Props = {
   category: LeadCategory;
   linkedService: string;
   related: { id: string; name: string }[];
-  allSuppliers: PublicDirectorySupplier[];
+  suppliers: PublicDirectorySupplier[];
+  hasListings: boolean;
+  showingAllCategories: boolean;
   categories: { id: string; name: string }[];
 };
 
@@ -73,7 +75,7 @@ function SupplierRow({ supplier, requestQuote, showCategory }: {
   );
 }
 
-export default function CategoryPage({ category, related, allSuppliers, categories, linkedService }: Props) {
+export default function CategoryPage({ category, related, suppliers, hasListings, showingAllCategories, categories, linkedService }: Props) {
   const router = useRouter();
   const quoteDialog = useRef<HTMLDialogElement>(null);
   const [quoteCategory, setQuoteCategory] = useState(category);
@@ -91,33 +93,21 @@ export default function CategoryPage({ category, related, allSuppliers, categori
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
   const params = useSearchParams();
-  const categoryParam = params.get('sellerCategory');
-  const hasSuppliers = allSuppliers.some(s => s.categoryId === category.id);
-  const defaultCategoryId = hasSuppliers || !allSuppliers.length ? category.id : 'all';
-  const selectedCategoryId = categoryParam ?? defaultCategoryId;
-  const showingAllCategories = selectedCategoryId === 'all';
-  const fallback = !hasSuppliers && showingAllCategories && allSuppliers.length > 0;
-  const selectedCategory = categories.find(item => item.id === selectedCategoryId);
-  const selectedCategoryName = showingAllCategories ? 'All categories' : selectedCategory?.name ?? category.name;
-  const visibleSuppliers = showingAllCategories
-    ? allSuppliers
-    : allSuppliers.filter(supplier => supplier.categoryId === selectedCategoryId);
-  // Keep the category's services available for quotes even before its first listing.
-  const services = selectedCategoryId === category.id || fallback
-    ? category.services
-    : unique(visibleSuppliers.flatMap(supplier => supplier.services));
+  const selectedCategoryId = showingAllCategories ? 'all' : category.id;
+  const selectedCategoryName = showingAllCategories ? 'All categories' : category.name;
+  const services = category.services;
   // A live edit can remove the last match. Keep the buyer's filters until they clear them.
   const country = params.getAll('country').filter(Boolean);
   const type = params.getAll('type').filter(Boolean);
-  const countries = unique([...visibleSuppliers.map(s => s.country), ...country]);
-  const types = unique([...visibleSuppliers.map(s => s.type), ...type]);
+  const countries = unique([...suppliers.map(s => s.country), ...country]);
+  const types = unique([...suppliers.map(s => s.type), ...type]);
   const serviceLabels = linkedService ? [...services, linkedService] : services;
   const selected = [...new Set(params.getAll('service').map(value => resolveService(value, serviceLabels)).filter(Boolean))];
   const verified = params.has('verified');
   const quick = params.has('quick');
-  const filtered = Boolean(query || selected.length || country.length || type.length || verified || quick || selectedCategoryId !== defaultCategoryId);
+  const filtered = Boolean(query || selected.length || country.length || type.length || verified || quick || showingAllCategories);
   const sort = params.get('sort') || 'relevance';
-  const results = matchSupplierServices(visibleSuppliers, selected).filter(s =>
+  const results = matchSupplierServices(suppliers, selected).filter(s =>
     (!query || [s.name, s.city, s.country, s.type, ...s.services].some(value => value?.toLowerCase().includes(query))) &&
     (!country.length || country.includes(s.country)) &&
     (!type.length || type.includes(s.type)) &&
@@ -196,17 +186,12 @@ export default function CategoryPage({ category, related, allSuppliers, categori
   function clear() {
     setPage(1);
     setSearch('');
-    window.history.replaceState(null, '', window.location.pathname);
+    if (showingAllCategories) router.replace(categoryHref(category.id), { scroll: false });
+    else window.history.replaceState(null, '', window.location.pathname);
   }
   function changeSellerCategory(value: string) {
-    setPage(1);
-    setShowServices(false);
-    setExpanded([]);
-    const url = new URL(window.location.href);
-    url.searchParams.set('sellerCategory', value);
-    for (const key of ['country', 'type', 'service', 'verified', 'quick', 'sort']) url.searchParams.delete(key);
-    setSearch('');
-    window.history.replaceState(null, '', url);
+    const href = value === 'all' ? categoryHref(category.id) + '?sellerCategory=all' : categoryHref(value);
+    router.push(href, { scroll: false });
   }
 
   const requestCategoryQuote = () => requestQuote(category, selected[0] ?? '');
@@ -272,8 +257,8 @@ export default function CategoryPage({ category, related, allSuppliers, categori
           </section>
         )}
 
-        <div className={`py-6 sm:py-8 ${allSuppliers.length ? styles.listing : ''}`}>
-          {allSuppliers.length > 0 && (
+        <div className={`py-6 sm:py-8 ${hasListings ? styles.listing : ''}`}>
+          {hasListings && (
             <aside className={styles.filters}>
               <div className="flex items-center justify-between py-3.5 lg:border-b lg:border-slate-200">
                 <h2 className="hidden items-center gap-2 text-base font-bold lg:flex"><SlidersHorizontal size={17} />Filters</h2>
@@ -295,7 +280,7 @@ export default function CategoryPage({ category, related, allSuppliers, categori
                 {filterList('Country', 'country', countries, country)}
                 {filterList('Service', 'service', services, selected)}
                 {filterList('Supplier type', 'type', types, type)}
-                {(verified || quick || visibleSuppliers.some(s => s.verified || s.quickReply)) && (
+                {(verified || quick || suppliers.some(s => s.verified || s.quickReply)) && (
                   <fieldset>
                     <legend>Profile</legend>
                     <label>
@@ -319,7 +304,7 @@ export default function CategoryPage({ category, related, allSuppliers, categori
                   ({pageCount > 1 ? `${start + 1}–${start + pageResults.length} of ${results.length}` : `showing ${results.length}`})
                 </span>
               </h2>
-              {visibleSuppliers.length > 0 && (
+              {suppliers.length > 0 && (
                 <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto sm:gap-5">
                   <label className="relative min-w-[10.5rem] flex-1 sm:w-52">
                     <Search aria-hidden="true" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -339,9 +324,6 @@ export default function CategoryPage({ category, related, allSuppliers, categori
                 </div>
               )}
             </div>
-            {fallback && results.length > 0 && (
-              <p className="mb-4 text-sm text-slate-600">No suppliers are listed under {category.name} yet. You can still <button onClick={requestCategoryQuote} className={styles.textButton}>request a quote</button>.</p>
-            )}
             {selected.filter(service => !services.includes(service)).map(service => (
               <button key={service} onClick={() => changeFilter('service', service, true)}
                 className="mb-4 mr-2 inline-flex max-w-full items-center gap-2 rounded-full bg-teal-700 px-4 py-2 text-left text-sm font-medium text-white">
@@ -375,13 +357,13 @@ export default function CategoryPage({ category, related, allSuppliers, categori
             ) : (
               <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-10 text-center">
                 <h3 className="text-lg font-semibold">
-                  {visibleSuppliers.length ? 'No suppliers match your filters.' : `No public suppliers are listed for ${selectedCategoryName} yet.`}
+                  {suppliers.length ? 'No suppliers match your filters.' : `No public suppliers are listed for ${selectedCategoryName} yet.`}
                 </h3>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-5 text-sm">
-                  {(!visibleSuppliers.length || selected.length > 0) && (
+                  {(!suppliers.length || selected.length > 0) && (
                     <button onClick={requestCategoryQuote} className={styles.primary}>Request a quote</button>
                   )}
-                  {!visibleSuppliers.length && allSuppliers.length > 0 && (
+                  {!suppliers.length && hasListings && (
                     <button onClick={() => changeSellerCategory('all')} className={styles.textButton}>Show all categories</button>
                   )}
                   {filtered && <button onClick={clear} className={styles.textButton}>Clear filters</button>}

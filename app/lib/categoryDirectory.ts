@@ -28,7 +28,7 @@ export function relatedCategories(category: EditableCategory, categories: Editab
 
 type CategoryLabel = Pick<EditableCategory, 'id' | 'name'>;
 
-export type PublicSupplier = {
+export type PublicDirectorySupplier = {
   id: string;
   name: string;
   type: string;
@@ -40,26 +40,22 @@ export type PublicSupplier = {
   quickReply: boolean;
   email: string;
   phone: string;
-};
-
-export type PublicDirectorySupplier = PublicSupplier & {
   categoryId: string;
   categoryName: string;
 };
 
-type CategoryDirectory = { suppliers: PublicSupplier[]; services: string[] };
-
-export function categoryDirectory(category: CategoryLabel, categories?: CategoryLabel[], includeAll?: false): Promise<CategoryDirectory>;
-export function categoryDirectory(category: CategoryLabel, categories: CategoryLabel[], includeAll: true): Promise<CategoryDirectory & { allSuppliers: PublicDirectorySupplier[] }>;
 export async function categoryDirectory(category: CategoryLabel, categories: CategoryLabel[] = [category], includeAll = false) {
   const listings = await publicListings('sellers');
-  // Use one spelling for a service across the filter and every listing in its category.
-  const labelsByCategory = new Map<string, Map<string, string>>();
-  const allSuppliers = listings.flatMap(row => {
+  const suppliers: PublicDirectorySupplier[] = [];
+  const labels = new Map<string, string>();
+  let hasListings = false;
+  for (const row of listings) {
     const sellerCat = sellerCategory(row, categories);
-    if (!sellerCat) return [];
-    const labels = labelsByCategory.get(sellerCat.id) ?? new Map<string, string>();
-    labelsByCategory.set(sellerCat.id, labels);
+    if (!sellerCat) continue;
+    // Keep the category picker available without sending unrelated listings to the page.
+    hasListings = true;
+    if (!includeAll && sellerCat.id !== category.id) continue;
+
     const services = sellerServiceLabels(row, sellerCat).map(service => {
       const key = serviceKey(service);
       const label = labels.get(key) ?? service;
@@ -68,7 +64,7 @@ export async function categoryDirectory(category: CategoryLabel, categories: Cat
     });
     // Pending accounts only expose basic company details.
     const active = row.status === 'Active';
-    return [{
+    suppliers.push({
       id: row.id, name: row.name, type: publicField(row.businessType),
       city: active ? publicField(row.city) : '', country: publicField(row.country),
       services: [...new Set(services)],
@@ -76,17 +72,7 @@ export async function categoryDirectory(category: CategoryLabel, categories: Cat
       verified: active && row.verified === 'Yes', quickReply: active && row.quickReply === 'Yes',
       email: active ? publicField(row.publicEmail) : '', phone: active ? publicField(row.publicPhone) : '',
       categoryId: sellerCat.id, categoryName: sellerCat.name,
-    }];
-  });
-
-  const suppliers = allSuppliers.filter(supplier => supplier.categoryId === category.id);
-  const services = Array.from(labelsByCategory.get(category.id)?.values() ?? []);
-  const publicSuppliers = suppliers.map(supplier => ({
-    id: supplier.id, name: supplier.name, type: supplier.type, city: supplier.city, country: supplier.country,
-    services: supplier.services, established: supplier.established, verified: supplier.verified,
-    quickReply: supplier.quickReply, email: supplier.email, phone: supplier.phone,
-  }));
-  return includeAll
-    ? { suppliers: publicSuppliers, services, allSuppliers }
-    : { suppliers: publicSuppliers, services };
+    });
+  }
+  return { suppliers, services: [...labels.values()], hasListings };
 }

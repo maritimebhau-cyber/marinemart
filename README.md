@@ -47,8 +47,11 @@ The form needs no external API to search the directory.
 Open [Admin → Maritime Categories](http://localhost:3000/admin/maritime-categories).
 Choose a category to edit its name, page description, services, related
 categories and media. The homepage shows the searchable directory, its
-section heading, cards and service links. Category pages show the sellers
-listed in that category. Products remain in the buyer catalog. The quote form opens from
+section heading, cards and service links. Category pages show only the public
+sellers assigned to that category. An empty category still accepts quotes.
+Choosing a different category opens its page. **All categories** shows the
+full public directory only when selected.
+Products remain in the buyer catalog. The quote form opens from
 **Request a quote** or **Get Best Price**.
 Each category keeps its original address when renamed, for example
 [Ship Broking](http://localhost:3000/categories/ship-broking). The first three

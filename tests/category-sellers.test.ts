@@ -140,7 +140,7 @@ test('both shipbuilding URLs show current public seller data independent of home
   assert.equal((await edit({ listedServices: 'Hull repairs' })).status, 200);
   assert.deepEqual((await categoryDirectory(engineering)).services, ['Hull repairs']);
   assert.equal((await change(['unpublished'], 'No')).status, 200);
-  assert.deepEqual(await categoryDirectory(engineering), { suppliers: [], services: [] });
+  assert.deepEqual(await categoryDirectory(engineering), { suppliers: [], services: [], hasListings: false });
 
   // Exercise the same import operation as Manage Seller with category-wide listings.
   const current = await readStore();
@@ -167,6 +167,31 @@ test('both shipbuilding URLs show current public seller data independent of home
   assert.equal(shipyards.suppliers[0].phone, '');
   assert.deepEqual((await categoryDirectory(engineering)).suppliers.map(row => row.name), ['Repair Shop']);
   assert.deepEqual((await categoryDirectory(engineering)).services, ['Afloat repairs']);
+
+  await t.test('Dry Docking stays empty until assigned a public seller and follows subadmin review', async () => {
+    const { categories } = await readContent();
+    const docking = categories.find(item => item.id === 'dry-docking')!;
+    const directory = () => categoryDirectory(docking, categories);
+    const empty = { suppliers: [], services: [], hasListings: true };
+    assert.deepEqual(await directory(), empty);
+    const all = await categoryDirectory(docking, categories, true);
+    assert.deepEqual(all.suppliers.map(row => row.categoryId), [category.id, engineering.id]);
+
+    const workspace = await readStore();
+    workspace.rolePermissions = { 'configured-subadmin': 'verification' };
+    await writeStore(workspace, 'subadmins', 'Assign seller verification');
+    assert.equal((await change([shop.id], 'Yes', 'configured-admin', 'sellerListing', {
+      category: docking.name, listedServices: 'Tank cleaning',
+    })).status, 200);
+    const listed = await directory();
+    assert.deepEqual(listed.suppliers.map(row => row.id), [shop.id]);
+    assert.deepEqual(listed.services, ['Tank cleaning']);
+    assert.deepEqual((await categoryDirectory(engineering, categories)).suppliers, []);
+
+    assert.equal((await change([shop.id], 'Blocked', 'configured-subadmin', 'status')).status, 200);
+    assert.deepEqual(await directory(), empty);
+    assert.deepEqual((await categoryDirectory(category, categories)).suppliers.map(row => row.id), [yard.id]);
+  });
 });
 
 test('seller filters and directory resolve imported labels and preserve explicit category IDs', () => {

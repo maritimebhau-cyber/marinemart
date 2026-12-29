@@ -39,34 +39,14 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from 'next/navigation';
-import 'flag-icons/css/flag-icons.min.css';
+import { BuyerSignInForm } from '../RegistrationFields';
 import MarineMartlogo from '../../../public/images/marinemart.png';
 import {
   clearMarketplaceRole,
   getMarketplaceRole,
   marketplaceRoleChangeEvent,
-  setMarketplaceRole,
   type MarketplaceRole,
 } from '../../lib/marketplaceRole';
-
-// Define country data type
-interface CountryData {
-  code: string;
-  name: string;
-  dial_code: string;
-  flag: string;
-}
-
-// Flag component using flag-icons
-const FlagIcon = ({ countryCode }: { countryCode: string }) => {
-  const flagClass = `fi fi-${countryCode.toLowerCase()}`;
-  
-  return (
-    <div className="flex items-center justify-center w-8 h-6 rounded overflow-hidden flex-shrink-0">
-      <span className={flagClass} style={{ width: '32px', height: '24px' }} />
-    </div>
-  );
-};
 
 // Customer Support Menu Component
 const CustomerSupportMenu: React.FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -146,7 +126,6 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [locationDropdownOpen, setLocationDropdownOpen] = useState(false);
-  const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
   
   const cities = [
     ...(isCategoryPage ? [""] : []),
@@ -155,7 +134,6 @@ export default function Navbar() {
   ];
   
   const [signInDialogOpen, setSignInDialogOpen] = useState(false);
-  const [mobileNumber, setMobileNumber] = useState("");
   const [accountRole, setAccountRole] = useState<MarketplaceRole | null>(null);
   const [isSignedIn, setIsSignedIn] = useState(false);
   const isSellerPage = accountRole === 'seller' && (
@@ -163,34 +141,19 @@ export default function Navbar() {
     pathname === '/seller' ||
     pathname?.startsWith('/sellerdashboard')
   );
-  const [userInfo, setUserInfo] = useState({
-    name: "Ritik",
-    phone: "8518900153",
-    verified: true
-  });
-  
-  const countries: CountryData[] = [
-    { code: "IN", name: "India", dial_code: "+91", flag: "in" },
-    { code: "US", name: "United States", dial_code: "+1", flag: "us" },
-    { code: "GB", name: "United Kingdom", dial_code: "+44", flag: "gb" },
-    { code: "AE", name: "United Arab Emirates", dial_code: "+971", flag: "ae" },
-    { code: "SA", name: "Saudi Arabia", dial_code: "+966", flag: "sa" },
-    { code: "CA", name: "Canada", dial_code: "+1", flag: "ca" },
-    { code: "AU", name: "Australia", dial_code: "+61", flag: "au" },
-    { code: "DE", name: "Germany", dial_code: "+49", flag: "de" },
-    { code: "FR", name: "France", dial_code: "+33", flag: "fr" },
-    { code: "JP", name: "Japan", dial_code: "+81", flag: "jp" },
-    { code: "SG", name: "Singapore", dial_code: "+65", flag: "sg" },
-    { code: "MY", name: "Malaysia", dial_code: "+60", flag: "my" },
-  ];
-  
-  const [selectedCountry, setSelectedCountry] = useState<CountryData>({
-    code: "IN",
-    name: "India",
-    dial_code: "+91",
-    flag: "in"
-  });
-  
+  const [buyerContact, setBuyerContact] = useState("");
+  const userInfo = accountRole === 'buyer'
+    ? { name: "Buyer", contact: buyerContact, verified: false }
+    : { name: "Ritik", contact: "8518900153", verified: true };
+
+  const signInDialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = signInDialogRef.current;
+    if (!signInDialogOpen || !dialog) return;
+    dialog.showModal();
+    dialog.querySelector<HTMLInputElement>('input[name="mobile"]')?.focus();
+  }, [signInDialogOpen]);
+
   const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const signInRef = useRef<HTMLDivElement>(null);
@@ -223,6 +186,7 @@ export default function Navbar() {
       const role = getMarketplaceRole();
       setAccountRole(role);
       setIsSignedIn(role !== null);
+      if (role !== 'buyer') setBuyerContact("");
     };
 
     syncAccountRole();
@@ -300,62 +264,11 @@ export default function Navbar() {
   const handleHelpClick = () => setHelpOpen(!helpOpen);
   const handleUserMenuClick = () => setUserMenuOpen(!userMenuOpen);
 
-  const handleCloseSignInDialog = () => {
-    setSignInDialogOpen(false);
-    setMobileNumber("");
-  };
+  const handleCloseSignInDialog = () => setSignInDialogOpen(false);
 
-  const handleMobileNumberChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const value = event.target.value.replace(/\D/g, '');
-    
-    let maxLength = 15;
-    switch(selectedCountry.code) {
-      case 'IN': maxLength = 10; break;
-      case 'US': maxLength = 10; break;
-      case 'GB': maxLength = 11; break;
-      case 'AU': maxLength = 9; break;
-      case 'DE': maxLength = 10; break;
-      case 'FR': maxLength = 9; break;
-      case 'JP': maxLength = 10; break;
-      default: maxLength = 15;
-    }
-    
-    setMobileNumber(value.slice(0, maxLength));
-  };
-
-  const handleCountryChange = (countryCode: string) => {
-    const country = countries.find(c => c.code === countryCode);
-    if (country) {
-      setSelectedCountry(country);
-      setMobileNumber("");
-      setCountryDropdownOpen(false);
-    }
-  };
-
-  const handleSubmitMobileNumber = (e: React.FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    setMarketplaceRole('buyer');
-    setAccountRole('buyer');
-    setIsSignedIn(true);
-    setUserInfo({
-      ...userInfo,
-      phone: mobileNumber
-    });
-    
+  const handleBuyerSignIn = (contact: string) => {
+    setBuyerContact(contact);
     handleCloseSignInDialog();
-    router.push("/dashboard/buyer");
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      e.stopPropagation();
-      if (mobileNumber.length >= 5) {
-        handleSubmitMobileNumber(e);
-      }
-    }
   };
 
   const handleSignOut = () => {
@@ -363,7 +276,6 @@ export default function Navbar() {
     setAccountRole(null);
     setIsSignedIn(false);
     setUserMenuOpen(false);
-    setMobileNumber("");
     router.push("/");
   };
 
@@ -490,7 +402,7 @@ export default function Navbar() {
         <div className="p-4 border-b border-gray-100">
           <h3 className="text-base font-semibold text-gray-900 mb-1">{userInfo.name}</h3>
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className="text-xs text-gray-600">{userInfo.phone}</span>
+            <span className="break-all text-xs text-gray-600">{userInfo.contact}</span>
             {userInfo.verified && (
               <span className="flex items-center gap-1 text-green-600 text-xs font-medium">
                 <BadgeCheck className="w-3 h-3 fill-green-600 text-white" />
@@ -590,7 +502,7 @@ export default function Navbar() {
               <p className="font-semibold text-sm mb-1 truncate">{userInfo.name}</p>
               <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span className="text-xs text-gray-500">
-                  {userInfo.phone || "+91 ••••• •••••"}
+                  {userInfo.contact || "+91 ••••• •••••"}
                 </span>
                 {userInfo.verified && (
                   <span className="flex items-center bg-green-100 px-2 py-0.5 rounded gap-1">
@@ -1273,102 +1185,41 @@ export default function Navbar() {
       <MobileMenuDrawer />
 
       {signInDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="relative bg-white rounded-2xl overflow-hidden w-full max-w-[420px] shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="bg-indigo-900 p-6 text-center relative">
-              <button
-                onClick={handleCloseSignInDialog}
-                className="absolute right-4 top-4 text-white/80 hover:text-white hover:bg-white/10 rounded-full p-1.5 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <h2 className="text-white text-xl font-bold">Welcome Back</h2>
-              <p className="text-white/70 text-sm mt-1">Sign in to continue</p>
-            </div>
-
-            <div className="p-6">
-              <form onSubmit={handleSubmitMobileNumber} className="space-y-5">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Mobile Number
-                  </label>
-                  <div className="flex items-stretch gap-3">
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setCountryDropdownOpen(!countryDropdownOpen)}
-                        className="h-[52px] border border-gray-300 rounded-xl flex items-center gap-2 px-3 hover:border-gray-400 focus:border-indigo-900 focus:outline-none transition-colors bg-white min-w-[130px]"
-                      >
-                        <FlagIcon countryCode={selectedCountry.code} />
-                        <div className="text-left flex-1">
-                          <p className="font-semibold text-sm">{selectedCountry.dial_code}</p>
-                        </div>
-                        <ChevronDown className="w-4 h-4 text-gray-500" />
-                      </button>
-                      
-                      {countryDropdownOpen && (
-                        <div className="absolute top-full left-0 mt-2 w-[280px] bg-white rounded-xl shadow-xl border border-gray-200 max-h-[320px] overflow-y-auto z-50">
-                          <div className="py-2">
-                            {countries.map((country) => (
-                              <button
-                                key={country.code}
-                                type="button"
-                                onClick={() => handleCountryChange(country.code)}
-                                className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 text-left transition-colors"
-                              >
-                                <FlagIcon countryCode={country.code} />
-                                <div className="flex-1 min-w-0">
-                                  <p className="font-medium text-sm text-gray-900">{country.name}</p>
-                                  <p className="text-xs text-gray-500">{country.dial_code}</p>
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    
-                    <input
-                      type="tel"
-                      placeholder="Enter mobile number"
-                      value={mobileNumber}
-                      onChange={handleMobileNumberChange}
-                      onKeyDown={handleKeyDown}
-                      className="flex-1 h-[52px] border border-gray-300 rounded-xl px-4 text-base focus:border-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-900/10 transition-all"
-                      autoFocus
-                    />
-                  </div>
-                </div>
-                
-                <button
-                  type="submit"
-                  disabled={mobileNumber.length < 10}
-                  className={`w-full h-[52px] rounded-xl font-semibold text-base transition-all ${
-                    mobileNumber.length >= 10
-                      ? 'bg-teal-600 hover:bg-teal-700 text-white shadow-lg hover:shadow-xl transform hover:-translate-y-0.5'
-                      : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                  }`}
-                >
-                  Continue
-                </button>
-
-                <p className="text-xs text-gray-500 text-center">
-                  By continuing, you agree to our Terms of Service and Privacy Policy
-                </p>
-                <p className="text-center text-sm text-gray-600">
-                  Registering to sell?{' '}
-                  <Link
-                    href="/component/seller"
-                    onClick={handleCloseSignInDialog}
-                    className="font-semibold text-teal-700 hover:underline"
-                  >
-                    Continue to seller registration
-                  </Link>
-                </p>
-              </form>
-            </div>
+        <dialog
+          ref={signInDialogRef}
+          aria-labelledby="sign-in-title"
+          onClose={handleCloseSignInDialog}
+          className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[420px] overflow-y-auto rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+        >
+          <div className="relative bg-indigo-900 p-6 text-center">
+            <button
+              type="button"
+              aria-label="Close sign in"
+              onClick={handleCloseSignInDialog}
+              className="absolute right-4 top-4 rounded-full p-1.5 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <X className="size-5" />
+            </button>
+            <h2 id="sign-in-title" className="text-xl font-bold text-white">Welcome Back</h2>
+            <p className="mt-1 text-sm text-white/80">Sign in to continue</p>
           </div>
-        </div>
+          <div className="space-y-5 p-4 sm:p-6">
+            <BuyerSignInForm onSignIn={handleBuyerSignIn} />
+            <p className="text-center text-xs text-gray-500">
+              By continuing, you agree to our Terms of Service and Privacy Policy
+            </p>
+            <p className="text-center text-sm text-gray-600">
+              Registering to sell?{' '}
+              <Link
+                href="/component/seller"
+                onClick={handleCloseSignInDialog}
+                className="font-semibold text-teal-700 hover:underline"
+              >
+                Continue to seller registration
+              </Link>
+            </p>
+          </div>
+        </dialog>
       )}
 
       {userMenuOpen && isMobile && (
@@ -1385,7 +1236,7 @@ export default function Navbar() {
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900">{userInfo.name}</h3>
-                  <p className="text-sm text-gray-500">{userInfo.phone}</p>
+                  <p className="break-all text-sm text-gray-500">{userInfo.contact}</p>
                 </div>
               </div>
               <button 

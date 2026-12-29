@@ -1,0 +1,250 @@
+.page {
+  container-type: inline-size;
+  color: #0a101d;
+  background: #f7f9fc;
+}
+
+.comparison {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: min(100svh - 3.5rem, 920px);
+  padding: clamp(48px, 6.5cqw, 104px) clamp(12px, 3.1cqw, 56px) 18px;
+  background: white;
+}
+
+.comparison h1 {
+  font-size: clamp(24px, 2.65cqw, 42px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -.022em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1.12cqw, 20px);
+  width: 100%;
+  max-width: 1580px;
+  margin: clamp(44px, 3.6cqw, 64px) 0 22px;
+}
+
+.card {
+  --accent: #596576;
+  --row-gap: clamp(10px, 1.1cqw, 18px);
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 0 clamp(12px, 1.05cqw, 19px) 15px;
+  border: 1.5px solid #d5dbe4;
+  border-radius: 15px;
+  background: white;
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.card[data-plan="Growth"] { --accent: #087338; }
+.card[data-plan="Pro"] { --accent: #1454c6; }
+.card[data-plan="Enterprise"] { --accent: #2938a4; }
+
+.card:hover { border-color: #8faee5; }
+.card:has(input:checked) {
+  border-color: #195fda;
+  box-shadow: 0 0 0 .5px #195fda;
+}
+
+.card:has(input:focus-visible) {
+  outline: 3px solid #85b4fa;
+  outline-offset: 4px;
+}
+
+.selection,
+.included,
+.excluded {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.selection {
+  position: absolute;
+  top: 13px;
+  left: 12px;
+  border: 2px solid #cdd5df;
+  color: white;
+}
+
+.card:has(input:checked) .selection {
+  background: #1454c6;
+  border-color: #1454c6;
+}
+
+.badge,
+.recommended {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transform: translate(-50%, -50%);
+  min-height: 36px;
+  padding: 6px 20px;
+  border-radius: 50px;
+  background: var(--accent);
+  color: white;
+  font-size: clamp(14px, 1.25cqw, 19px);
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.recommended {
+  padding-inline: 16px;
+  font-size: clamp(13px, 1.15cqw, 17px);
+}
+
+.recommended svg { color: #ffda52; }
+.recommended + .badge { top: 38px; }
+
+.details { display: block; }
+
+.priceArea {
+  display: flex;
+  height: clamp(142px, 11.6cqw, 182px);
+  flex-direction: column;
+  align-items: center;
+  padding-top: clamp(58px, 4.7cqw, 78px);
+  gap: 6px;
+  text-align: center;
+  font-size: clamp(14px, 1.32cqw, 20px);
+  line-height: 1.2;
+}
+
+.price,
+.amount {
+  color: #050914;
+  font-size: clamp(24px, 2.18cqw, 34px);
+  line-height: 1.08;
+  letter-spacing: -.035em;
+}
+
+.amount { font-size: clamp(40px, 3.75cqw, 60px); }
+.card[data-plan="Enterprise"] .priceArea { border-bottom: 1px solid #e2e6ec; }
+.card[data-plan="Enterprise"] .price { margin-bottom: 9px; }
+
+.leads {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: clamp(59px, 4.9cqw, 78px);
+  padding: 8px clamp(7px, .85cqw, 16px);
+  border: 1px solid #eff2f6;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: clamp(11px, 1cqw, 15px);
+  line-height: 1.35;
+}
+
+.card:has(input:checked) .leads {
+  background: #f0f6ff;
+  border-color: #e6f0ff;
+}
+
+.leads > span { display: grid; }
+.leads > span:last-child { text-align: right; }
+.leads strong { font-size: 1.2em; }
+
+.benefits {
+  display: grid;
+  gap: var(--row-gap);
+  margin-top: clamp(15px, 1.3cqw, 22px);
+  font-size: clamp(14px, 1.37cqw, 21px);
+  line-height: 1.32;
+  letter-spacing: -.02em;
+}
+
+.card[data-plan="Enterprise"] .benefits { margin-top: clamp(39px, 3.6cqw, 60px); }
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.35cqw, 23px);
+  padding-left: 6px;
+}
+
+.included { background: #dcf6e5; color: #10512b; }
+.excluded { background: #ffe5e2; color: #cc3026; }
+strong.item { font-size: .88em; gap: clamp(8px, 1cqw, 18px); }
+strong.item svg { flex: none; }
+
+.caption {
+  display: block;
+  max-width: 39ch;
+  margin: 4px auto 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(11px, .9cqw, 14px);
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+
+.help {
+  align-self: flex-end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-top: auto;
+  margin-right: -1.7cqw;
+  font-size: 11px;
+}
+
+.help span {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: #087e73;
+  color: white;
+  box-shadow: 0 3px 9px #08594f30;
+}
+
+.help strong { margin-top: 4px; font-size: 13px; }
+.help:hover span { background: #075e57; }
+.help:hover { text-decoration: underline; }
+
+@container (max-width: 1079px) {
+  .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 780px; gap: 44px 16px; }
+  .comparison { padding-top: 40px; }
+  .card { --row-gap: 13px; }
+  .benefits { font-size: 16px; }
+  .leads { font-size: 13px; padding-inline: 12px; }
+  .caption { font-size: 12px; }
+  .help { margin-right: 0; }
+}
+
+@container (max-width: 620px) {
+  .plans { grid-template-columns: minmax(0, 1fr); max-width: 380px; }
+  .comparison h1 { max-width: 21ch; font-size: 22px; }
+  .priceArea { height: auto; padding: 40px 0 18px; }
+  .card[data-plan="Pro"] .priceArea { padding-top: 62px; }
+  .card[data-plan="Enterprise"] .benefits { margin-top: 18px; }
+  .card { padding-bottom: 20px; }
+  .item { padding-left: 0; }
+  .help { align-self: center; align-items: center; }
+}
+
+@container (max-width: 319px) {
+  .benefits { font-size: 14px; }
+  .leads { font-size: 11px; padding-inline: 6px; }
+  .item { gap: 7px; }
+  .recommended { font-size: 12px; padding-inline: 10px; }
+  .selection { left: 8px; top: 21px; width: 20px; height: 20px; }
+}

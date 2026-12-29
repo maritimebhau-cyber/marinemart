@@ -102,6 +102,7 @@ export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
   const isCategoryPage = pathname.startsWith('/categories/');
+  const isPricingPage = pathname === '/sellerdashboard/paidservices';
   const quotesHref = isCategoryPage ? '#get-quotes' : '/#get-quotes';
 
   // Responsive breakpoints
@@ -934,7 +935,7 @@ export default function Navbar() {
   );
 
   const CTAButton = () => {
-    if (isSellerPage) {
+    if (isSellerPage && !isPricingPage) {
       return (
         <button className="hidden xl:block bg-white hover:bg-gray-50 text-indigo-900 font-semibold text-xs px-6 py-2.5 rounded-lg transition-colors whitespace-nowrap shadow-sm hover:shadow-md min-w-[160px]">
           Buy With MarineMart
@@ -958,7 +959,7 @@ export default function Navbar() {
 
     return (
       <div className="hidden lg:flex items-center gap-1">
-        {isSellerPage ? (
+        {isSellerPage && !isPricingPage ? (
           <>
             <Link href="/seller/lead-manager" className="flex flex-col items-center px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors min-w-[80px] group">
               <FolderOpen className="w-6 h-6 text-white group-hover:scale-105 transition-transform" />
@@ -1062,7 +1063,7 @@ export default function Navbar() {
                     <ChevronDown className="w-3 h-3 text-white" />
                   </div>
                 </button>
-                <BuyerUserMenuComponent />
+                {isSellerPage ? <SellerUserMenuComponent /> : <BuyerUserMenuComponent />}
               </div>
             ) : (
               <div className="relative" ref={signInRef}>

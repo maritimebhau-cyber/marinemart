@@ -21,7 +21,7 @@ type Props = {
   categories: { id: string; name: string }[];
 };
 
-const container = 'mx-auto w-full max-w-[1240px] px-4 sm:px-7 lg:px-10';
+const container = 'mx-auto w-full max-w-[1120px] px-4 sm:px-7 lg:px-8';
 const primary = 'inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800';
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
 
@@ -33,17 +33,17 @@ function SupplierRow({ supplier, requestQuote, showCategory }: {
   const location = [...new Set([supplier.city, supplier.country].filter(Boolean))].join(', ');
   const initials = supplier.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('');
   return (
-    <article className="flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:gap-6">
+    <article className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-5">
       <div className="flex min-w-0 flex-1 items-start gap-4">
-        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-indigo-50 text-base font-bold uppercase text-indigo-900">
+        <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-xl bg-slate-100 text-sm font-bold uppercase text-indigo-900">
           {initials}
         </span>
         <div className="min-w-0">
-          <h3 className="text-lg font-bold text-slate-900">
+          <h3 className="text-base font-bold text-slate-900 sm:text-[17px]">
             {supplier.name}
             {supplier.verified && <BadgeCheck aria-label="Verified seller" className="ml-2 inline-block text-teal-700" size={20} />}
           </h3>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 sm:text-sm">
             {location && <span><MapPin size={14} className="mr-1 inline text-rose-600" />{location}</span>}
             {supplier.type && <span>{supplier.type}</span>}
             {supplier.established && <span>Est. {supplier.established}</span>}
@@ -53,16 +53,16 @@ function SupplierRow({ supplier, requestQuote, showCategory }: {
           )}
           <ul className="mt-3 flex flex-wrap gap-2 empty:hidden">
             {supplier.services.map(service => (
-              <li key={service} className="rounded-md bg-teal-50 px-2 py-1 text-xs font-medium text-teal-900">{service}</li>
+              <li key={service} className="rounded-md bg-teal-50 px-2 py-1 text-[11px] font-medium text-teal-900">{service}</li>
             ))}
           </ul>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2 sm:w-44 sm:flex-col">
-        <button onClick={requestQuote} className={primary}>Get Best Price</button>
+      <div className="flex flex-wrap gap-2 sm:w-32 sm:flex-col">
+        <button onClick={requestQuote} className={`${primary} w-full px-3 py-2 text-xs sm:text-sm`}>Get Best Price</button>
         {(supplier.phone || supplier.email) && (
-          <details className="min-w-0 text-center text-sm">
-            <summary className="cursor-pointer list-none rounded-lg border border-slate-300 px-5 py-2.5 font-semibold hover:bg-slate-50">View Contact</summary>
+          <details className="min-w-0 text-center text-xs sm:text-sm">
+            <summary className="cursor-pointer list-none rounded-lg border border-slate-300 px-3 py-2 font-semibold hover:bg-slate-50">View Contact</summary>
             <div className="mt-2 space-y-2 break-all text-teal-800 underline">
               {supplier.phone && <a className="block" href={`tel:${supplier.phone.replace(/[^+\d]/g, '')}`}>{supplier.phone}</a>}
               {supplier.email && <a className="block" href={`mailto:${supplier.email}`}>{supplier.email}</a>}
@@ -202,24 +202,24 @@ export default function CategoryPage({ category, related, suppliers, allSupplier
     <div className="bg-white text-slate-900 [overflow-wrap:anywhere]">
       <header className="bg-gradient-to-r from-[#121c54] via-[#1d3479] to-[#075e62] text-white">
         <div className={container}>
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 pt-5 text-xs text-blue-100 sm:text-sm">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 pt-4 text-xs text-blue-100 sm:text-sm">
             <Link href="/" className="hover:underline">Home</Link>
             <ChevronRight size={14} />
             <Link href="/#maritime-categories" className="hover:underline">Categories</Link>
             <ChevronRight size={14} />
             <span className="font-medium text-white" aria-current="page">{category.name}</span>
           </nav>
-          <div className="grid gap-7 pb-8 pt-5 sm:pb-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,430px)] lg:items-center lg:gap-12 lg:pb-12 lg:pt-8">
+          <div className="grid gap-6 pb-7 pt-5 sm:pb-9 lg:grid-cols-[minmax(0,1fr)_370px] lg:items-center lg:gap-10 lg:pb-9 lg:pt-6">
             <div className="max-w-3xl">
-              <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">{category.name}</h1>
-              {category.description && <p className="mt-4 max-w-2xl text-base leading-7 text-blue-100 sm:text-lg">{category.description}</p>}
-              <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-white sm:text-base">
+              <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">{category.name}</h1>
+              {category.description && <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base sm:leading-7">{category.description}</p>}
+              <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2.5 text-xs font-medium text-white sm:text-sm">
                 {['Free quotes', 'Direct supplier contact', 'Worldwide suppliers'].map(item => (
                   <li key={item} className="inline-flex items-center gap-2"><Check aria-hidden="true" size={17} className="text-teal-200" />{item}</li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-2xl bg-white p-1 text-slate-900 shadow-2xl ring-1 ring-black/10 sm:p-2">
+            <div className="w-full rounded-2xl bg-white p-1 text-slate-900 shadow-xl ring-1 ring-black/10 sm:p-2">
               <RequirementForm fixedCategory={category} categories={[category]} service={selected[0] ?? ''} />
             </div>
           </div>
@@ -234,14 +234,14 @@ export default function CategoryPage({ category, related, suppliers, allSupplier
 
       <div className={container}>
         {services.length > 0 && (
-          <section className="border-b border-slate-200 py-6">
-            <h2 className="mb-3 text-lg font-bold">Browse by service</h2>
-            <div className="flex flex-wrap gap-2.5">
+          <section className="border-b border-slate-200 py-5">
+            <h2 className="mb-3 text-base font-bold">Browse by service</h2>
+            <div className="flex flex-wrap gap-2">
               {services.map(service => {
                 const active = selected.includes(service);
                 return (
                   <button key={service} aria-pressed={active} onClick={() => changeFilter('service', active ? '' : service)}
-                    className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-4 py-2 text-left text-sm font-medium transition hover:border-teal-700 hover:text-teal-800 aria-pressed:border-teal-700 aria-pressed:bg-teal-700 aria-pressed:text-white">
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-left text-xs font-medium transition hover:border-teal-700 hover:text-teal-800 aria-pressed:border-teal-700 aria-pressed:bg-teal-700 aria-pressed:text-white sm:text-sm">
                     {service}{active && <X size={14} className="shrink-0" />}
                   </button>
                 );
@@ -250,7 +250,7 @@ export default function CategoryPage({ category, related, suppliers, allSupplier
           </section>
         )}
 
-        <div className={allSuppliers.length ? 'grid gap-6 py-7 lg:grid-cols-[240px_1fr] lg:gap-10' : 'py-7'}>
+        <div className={allSuppliers.length ? 'grid gap-5 py-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-8' : 'py-6'}>
           {allSuppliers.length > 0 && (
             <aside className="min-w-0 self-start rounded-lg border border-slate-200 px-4 lg:rounded-none lg:border-0 lg:px-0">
               <div className="flex items-center justify-between lg:border-b lg:border-slate-200 lg:pb-4">
@@ -266,7 +266,7 @@ export default function CategoryPage({ category, related, suppliers, allSupplier
           )}
           <section className="min-w-0" aria-labelledby="supplier-title">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-              <h2 id="supplier-title" className="text-xl font-bold">
+              <h2 id="supplier-title" className="text-lg font-bold">
                 Suppliers for {selectedCategoryName} <span className="text-sm font-normal text-slate-500" role="status">(showing {results.length})</span>
               </h2>
               <label className="flex items-center gap-2 text-sm font-medium text-slate-600">

@@ -9,7 +9,7 @@ import {
 import RequirementForm from '../../component/Home/RequirementForm';
 import { categoryHref } from '../../component/Home/marineCategories';
 import type { LeadCategory } from '../../lib/leadTypes';
-import type { PublicSupplier } from '../../lib/categoryDirectory';
+import type { PublicDirectorySupplier, PublicSupplier } from '../../lib/categoryDirectory';
 import { matchSupplierServices, resolveService } from '../../lib/sellerServices';
 
 type Props = {
@@ -17,13 +17,19 @@ type Props = {
   linkedService: string;
   related: { id: string; name: string }[];
   suppliers: PublicSupplier[];
+  allSuppliers: PublicDirectorySupplier[];
+  categories: { id: string; name: string }[];
 };
 
 const container = 'mx-auto w-full max-w-[1240px] px-4 sm:px-7 lg:px-10';
 const primary = 'inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800';
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
 
-function SupplierRow({ supplier, requestQuote }: { supplier: PublicSupplier; requestQuote: () => void }) {
+function SupplierRow({ supplier, requestQuote, showCategory }: {
+  supplier: PublicSupplier | PublicDirectorySupplier;
+  requestQuote: () => void;
+  showCategory: boolean;
+}) {
   const location = [...new Set([supplier.city, supplier.country].filter(Boolean))].join(', ');
   const initials = supplier.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('');
   return (
@@ -42,6 +48,9 @@ function SupplierRow({ supplier, requestQuote }: { supplier: PublicSupplier; req
             {supplier.type && <span>{supplier.type}</span>}
             {supplier.established && <span>Est. {supplier.established}</span>}
           </div>
+          {showCategory && 'categoryName' in supplier && (
+            <p className="mt-2 text-xs font-semibold text-indigo-800">Category: {supplier.categoryName}</p>
+          )}
           <ul className="mt-3 flex flex-wrap gap-2 empty:hidden">
             {supplier.services.map(service => (
               <li key={service} className="rounded-md bg-teal-50 px-2 py-1 text-xs font-medium text-teal-900">{service}</li>
@@ -65,27 +74,42 @@ function SupplierRow({ supplier, requestQuote }: { supplier: PublicSupplier; req
   );
 }
 
-export default function CategoryPage({ category, related, suppliers, linkedService }: Props) {
+export default function CategoryPage({ category, related, suppliers, allSuppliers, categories, linkedService }: Props) {
   const router = useRouter();
   const quoteDialog = useRef<HTMLDialogElement>(null);
-  const requestQuote = () => quoteDialog.current?.showModal();
+  const [quoteCategory, setQuoteCategory] = useState(category);
+  const [quoteService, setQuoteService] = useState('');
+  const requestQuote = (requestedCategory: LeadCategory = category, service = '') => {
+    setQuoteCategory(requestedCategory);
+    setQuoteService(service);
+    quoteDialog.current?.showModal();
+  };
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
   const params = useSearchParams();
-  const services = category.services;
+  const categoryParam = params.get('sellerCategory');
+  const selectedCategoryId = categoryParam ?? (suppliers.length ? category.id : 'all');
+  const showingAllCategories = selectedCategoryId === 'all';
+  const selectedCategory = categories.find(item => item.id === selectedCategoryId);
+  const selectedCategoryName = showingAllCategories ? 'All categories' : selectedCategory?.name ?? category.name;
+  const visibleSuppliers = showingAllCategories
+    ? allSuppliers
+    : allSuppliers.filter(supplier => supplier.categoryId === selectedCategoryId);
+  const services = unique(visibleSuppliers.flatMap(supplier => supplier.services));
   // A live edit can remove the last match. Keep the buyer's filters until they clear them.
   const country = params.getAll('country').filter(Boolean);
   const type = params.getAll('type').filter(Boolean);
-  const countries = unique([...suppliers.map(s => s.country), ...country]);
-  const types = unique([...suppliers.map(s => s.type), ...type]);
+  const countries = unique([...visibleSuppliers.map(s => s.country), ...country]);
+  const types = unique([...visibleSuppliers.map(s => s.type), ...type]);
   const serviceLabels = linkedService ? [...services, linkedService] : services;
   const selected = [...new Set(params.getAll('service').map(value => resolveService(value, serviceLabels)).filter(Boolean))];
   const verified = params.has('verified');
   const quick = params.has('quick');
-  const filtered = Boolean(query || selected.length || country.length || type.length || verified || quick);
+  const defaultCategoryId = suppliers.length ? category.id : 'all';
+  const filtered = Boolean(query || selected.length || country.length || type.length || verified || quick || selectedCategoryId !== defaultCategoryId);
   const sort = params.get('sort') || 'relevance';
-  const results = matchSupplierServices(suppliers, selected).filter(s =>
+  const results = matchSupplierServices(visibleSuppliers, selected).filter(s =>
     (!query || [s.name, s.city, s.country, s.type, ...s.services].some(value => value?.toLowerCase().includes(query))) &&
     (!country.length || country.includes(s.country)) &&
     (!type.length || type.includes(s.type)) &&
@@ -146,12 +170,19 @@ export default function CategoryPage({ category, related, suppliers, linkedServi
     setSearch('');
     window.history.replaceState(null, '', window.location.pathname);
   }
+  function changeSellerCategory(value: string) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('sellerCategory', value);
+    for (const key of ['country', 'type', 'service', 'verified', 'quick', 'sort']) url.searchParams.delete(key);
+    setSearch('');
+    window.history.replaceState(null, '', url);
+  }
   const filters = (
     <div className="[&>fieldset:not(:last-child)]:border-b [&>fieldset]:border-slate-200">
       {filterList('Country', 'country', countries, country)}
       {filterList('Service', 'service', services, selected)}
       {filterList('Supplier type', 'type', types, type)}
-      {(verified || quick || suppliers.some(s => s.verified || s.quickReply)) && (
+      {(verified || quick || visibleSuppliers.some(s => s.verified || s.quickReply)) && (
         <fieldset className="min-w-0 space-y-2.5 pb-4">
           <legend className="pt-4 font-semibold text-slate-900">Profile</legend>
           <label className="flex items-center gap-2 text-sm text-slate-700">
@@ -183,7 +214,7 @@ export default function CategoryPage({ category, related, suppliers, linkedServi
               <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">{category.name}</h1>
               {category.description && <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">{category.description}</p>}
             </div>
-            <button onClick={requestQuote} className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-50">
+            <button onClick={() => requestQuote(category, selected[0] ?? '')} className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-50">
               Request a quote <ArrowRight size={16} />
             </button>
           </div>
@@ -193,7 +224,7 @@ export default function CategoryPage({ category, related, suppliers, linkedServi
       <dialog ref={quoteDialog} aria-label="Request a quote" className="fixed inset-0 m-auto w-[min(94vw,486px)] rounded-xl bg-white pt-7 shadow-xl backdrop:bg-slate-950/60">
         <button aria-label="Close quote form" onClick={() => quoteDialog.current?.close()}
           className="absolute right-2 top-2 rounded-md p-1.5 text-slate-600 hover:bg-slate-100"><X size={20} /></button>
-        <RequirementForm fixedCategory={category} categories={[category]} service={selected[0]} />
+        <RequirementForm fixedCategory={quoteCategory} categories={[quoteCategory]} service={quoteService} />
       </dialog>
 
       <div className={container}>
@@ -214,8 +245,8 @@ export default function CategoryPage({ category, related, suppliers, linkedServi
           </section>
         )}
 
-        <div className={suppliers.length ? 'grid gap-6 py-7 lg:grid-cols-[240px_1fr] lg:gap-10' : 'py-7'}>
-          {suppliers.length > 0 && (
+        <div className={allSuppliers.length ? 'grid gap-6 py-7 lg:grid-cols-[240px_1fr] lg:gap-10' : 'py-7'}>
+          {allSuppliers.length > 0 && (
             <aside className="min-w-0 self-start rounded-lg border border-slate-200 px-4 lg:rounded-none lg:border-0 lg:px-0">
               <div className="flex items-center justify-between lg:border-b lg:border-slate-200 lg:pb-4">
                 <h2 className="hidden items-center gap-2 text-lg font-bold lg:flex"><Filter size={18} />Filters</h2>
@@ -233,7 +264,15 @@ export default function CategoryPage({ category, related, suppliers, linkedServi
               <h2 id="supplier-title" className="text-xl font-bold">
                 Suppliers <span className="text-sm font-normal text-slate-500" role="status">({results.length})</span>
               </h2>
-              {suppliers.length > 0 && (
+              <label className="flex items-center gap-2 text-sm font-medium text-slate-600">
+                Category
+                <select aria-label="Filter sellers by category" value={selectedCategoryId} onChange={event => changeSellerCategory(event.target.value)}
+                  className="max-w-[min(70vw,280px)] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900">
+                  <option value="all">All categories</option>
+                  {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+              </label>
+              {visibleSuppliers.length > 0 && (
                 <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
                   <input type="search" aria-label="Search suppliers" placeholder="Search suppliers"
                     value={search} onChange={event => setSearch(event.target.value)}
@@ -250,6 +289,9 @@ export default function CategoryPage({ category, related, suppliers, linkedServi
                 </div>
               )}
             </div>
+            {showingAllCategories && allSuppliers.length > 0 && (
+              <p className="mt-3 text-sm text-slate-600">Showing public sellers from all categories. Each seller’s category is shown in the listing.</p>
+            )}
             {selected.filter(service => !services.includes(service)).map(service => (
               <button key={service} onClick={() => changeFilter('service', service, true)}
                 className="mr-2 mt-4 inline-flex max-w-full items-center gap-2 rounded-full bg-teal-700 px-4 py-2 text-left text-sm font-medium text-white">
@@ -258,12 +300,23 @@ export default function CategoryPage({ category, related, suppliers, linkedServi
             ))}
             {results.length > 0 ? (
               <div className="divide-y divide-slate-200">
-                {results.map(supplier => <SupplierRow key={supplier.id} supplier={supplier} requestQuote={requestQuote} />)}
+                {results.map(supplier => {
+                  const supplierCategory: LeadCategory = {
+                    id: supplier.categoryId, name: supplier.categoryName, image: '', services: supplier.services,
+                  };
+                  return <SupplierRow key={supplier.id} supplier={supplier} showCategory={showingAllCategories}
+                    requestQuote={() => requestQuote(supplierCategory, supplier.services[0] ?? '')} />;
+                })}
               </div>
-            ) : suppliers.length ? (
+            ) : visibleSuppliers.length ? (
               <div className="py-8 text-center">
                 <h3 className="text-lg font-semibold">No suppliers match your filters.</h3>
                 <button onClick={clear} className="mt-2 text-sm font-semibold text-teal-700 hover:underline">Clear filters</button>
+              </div>
+            ) : allSuppliers.length ? (
+              <div className="py-8 text-center">
+                <h3 className="text-lg font-semibold">No public suppliers are listed for {selectedCategoryName}.</h3>
+                <button onClick={() => changeSellerCategory('all')} className="mt-2 text-sm font-semibold text-teal-700 hover:underline">Show all categories</button>
               </div>
             ) : (
               <div className="my-5 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-teal-50 px-5 py-8 text-center sm:px-10 sm:py-10">
@@ -275,7 +328,7 @@ export default function CategoryPage({ category, related, suppliers, linkedServi
                 <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-600">
                   There are currently no public supplier profiles in {category.name}. Browse the services above or share your project details to request a quote.
                 </p>
-                <button onClick={requestQuote} className={`${primary} mt-5`}>
+                <button onClick={() => requestQuote(category, selected[0] ?? '')} className={`${primary} mt-5`}>
                   Request a quote <ArrowRight size={16} />
                 </button>
                 {filtered && <button onClick={clear} className="mt-3 block w-full text-sm font-semibold text-teal-700 hover:underline">Clear filters</button>}
@@ -288,7 +341,7 @@ export default function CategoryPage({ category, related, suppliers, linkedServi
             <h2 className="text-lg font-bold text-teal-950">Can’t find what you need?</h2>
             <p className="mt-1 text-sm text-teal-900">Share your requirements so suppliers can contact you.</p>
           </div>
-          <button onClick={requestQuote} className={primary}>Post Your Requirement <ArrowRight size={16} /></button>
+          <button onClick={() => requestQuote(category, selected[0] ?? '')} className={primary}>Post Your Requirement <ArrowRight size={16} /></button>
         </section>
         {related.length > 0 && (
           <section className="pt-9">

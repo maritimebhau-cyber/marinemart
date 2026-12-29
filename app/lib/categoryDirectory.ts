@@ -28,28 +28,62 @@ export function relatedCategories(category: EditableCategory, categories: Editab
 
 type CategoryLabel = Pick<EditableCategory, 'id' | 'name'>;
 
-export async function categoryDirectory(category: CategoryLabel, categories: CategoryLabel[] = [category]) {
-  const serviceNames = new Map<string, string>();
+export type PublicSupplier = {
+  id: string;
+  name: string;
+  type: string;
+  city: string;
+  country: string;
+  services: string[];
+  established: string;
+  verified: boolean;
+  quickReply: boolean;
+  email: string;
+  phone: string;
+};
+
+export type PublicDirectorySupplier = PublicSupplier & {
+  categoryId: string;
+  categoryName: string;
+};
+
+type CategoryDirectory = { suppliers: PublicSupplier[]; services: string[] };
+
+export function categoryDirectory(category: CategoryLabel, categories?: CategoryLabel[], includeAll?: false): Promise<CategoryDirectory>;
+export function categoryDirectory(category: CategoryLabel, categories: CategoryLabel[], includeAll: true): Promise<CategoryDirectory & { allSuppliers: PublicDirectorySupplier[] }>;
+export async function categoryDirectory(category: CategoryLabel, categories: CategoryLabel[] = [category], includeAll = false) {
   const listings = await publicListings('sellers');
-  const suppliers = listings.filter(row => sellerCategory(row, categories)?.id === category.id).map(row => {
-    const services = sellerServiceLabels(row, category).map(service => {
-      const key = serviceKey(service);
-      if (!serviceNames.has(key)) serviceNames.set(key, service);
-      return serviceNames.get(key)!;
-    });
+  const allSuppliers = listings.flatMap(row => {
+    const sellerCat = sellerCategory(row, categories);
+    if (!sellerCat) return [];
+    const services = sellerServiceLabels(row, sellerCat);
     // Pending accounts only expose basic company details.
     const active = row.status === 'Active';
-    return {
+    return [{
       id: row.id, name: row.name, type: publicField(row.businessType),
       city: active ? publicField(row.city) : '', country: publicField(row.country),
       services: [...new Set(services)],
       established: active ? publicField(row.yearEstablished) : '',
       verified: active && row.verified === 'Yes', quickReply: active && row.quickReply === 'Yes',
       email: active ? publicField(row.publicEmail) : '', phone: active ? publicField(row.publicPhone) : '',
-    };
+      categoryId: sellerCat.id, categoryName: sellerCat.name,
+    }];
   });
 
-  return { suppliers, services: [...serviceNames.values()] };
+  const suppliers = allSuppliers.filter(supplier => supplier.categoryId === category.id);
+  const serviceNames = new Map<string, string>();
+  for (const supplier of suppliers) {
+    for (const service of supplier.services) {
+      const key = serviceKey(service);
+      if (!serviceNames.has(key)) serviceNames.set(key, service);
+    }
+  }
+  const publicSuppliers = suppliers.map(supplier => ({
+    id: supplier.id, name: supplier.name, type: supplier.type, city: supplier.city, country: supplier.country,
+    services: supplier.services, established: supplier.established, verified: supplier.verified,
+    quickReply: supplier.quickReply, email: supplier.email, phone: supplier.phone,
+  }));
+  return includeAll
+    ? { suppliers: publicSuppliers, services: [...serviceNames.values()], allSuppliers }
+    : { suppliers: publicSuppliers, services: [...serviceNames.values()] };
 }
-
-export type PublicSupplier = Awaited<ReturnType<typeof categoryDirectory>>['suppliers'][number];

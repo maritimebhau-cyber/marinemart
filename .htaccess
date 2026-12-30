@@ -1,0 +1,10 @@
+# Hostinger's PHP/HTML Git deployment publishes the repository root.
+# Only expose the directory, its assets and domain verification files.
+DirectoryIndex index.php
+RewriteEngine On
+RewriteRule ^\.well-known/ - [L]
+RewriteRule ^(?:index\.php|hostinger/(?:site\.css|search\.js))$ - [L]
+RewriteRule ^public/images/(?:categories/cat-[0-9]+-0\.jpg|marinemart\.png|backgroundimage\.jpg)$ - [L]
+RewriteRule ^images/(categories/cat-[0-9]+-0\.jpg|marinemart\.png|backgroundimage\.jpg)$ public/images/$1 [L]
+RewriteRule ^(?:services/?|categories/[a-z0-9-]+/?)?$ index.php [L]
+RewriteRule ^ - [R=404,L]

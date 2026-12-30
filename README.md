@@ -1,5 +1,24 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Hostinger PHP/HTML deployment
+
+For the Git deployment of `marine-mart.com`, publish the repository root
+from `main`. The PHP/HTML site uses `index.php` and `.htaccess`. It needs
+PHP 8 and rewrite support. It has no build step or Composer dependencies.
+The root rules serve the directory and its assets and block direct access
+to the application sources. Keep credentials and private data outside
+the published folder.
+
+The PHP site includes category search, category pages and the
+[service index](https://marine-mart.com/services). It uses the same
+`app/component/Home/categoryDefaults.json` and category photos as Next.js.
+Check the homepage, `/services` and `/categories/ship-broking` after a deploy.
+
+Live seller data, category edits, sign-in, quotes, APIs and dashboards require
+the Next.js server. To run the full app on Hostinger, deploy the repository
+as a Node.js Web App with the Next.js preset and configure production
+storage and secrets. The Node build ignores the PHP entry point.
+
 ## Getting Started
 
 First, run the development server:

@@ -1,10 +1,10 @@
-# Hostinger's PHP/HTML Git deployment publishes the repository root.
-# Only expose the directory, its assets and domain verification files.
+# Only public media are served from the Git checkout. Route all other
+# requests through the application, even when a source file exists.
 DirectoryIndex index.php
 RewriteEngine On
 RewriteRule ^\.well-known/ - [L]
-RewriteRule ^(?:index\.php|hostinger/(?:site\.css|search\.js))$ - [L]
-RewriteRule ^public/images/(?:categories/cat-[0-9]+-0\.jpg|marinemart\.png|backgroundimage\.jpg)$ - [L]
-RewriteRule ^images/(categories/cat-[0-9]+-0\.jpg|marinemart\.png|backgroundimage\.jpg)$ public/images/$1 [L]
-RewriteRule ^(?:services/?|categories/[a-z0-9-]+/?)?$ index.php [L]
-RewriteRule ^ - [R=404,L]
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^public/(?:images|icon)/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|gif|webp|mp4)$ - [L]
+RewriteRule ^((?:images|icon)/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|gif|webp|mp4))$ public/$1 [L]
+RewriteRule ^(?:\.|(?:app|db|scripts|tests|node_modules|public)(?:/|$)|[^/]+\.(?:json|ts|mjs|js|md)$) - [R=404,L]
+RewriteRule ^.*$ index.php [L]

@@ -1,23 +1,23 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Hostinger PHP/HTML deployment
+## Publishing marine-mart.com
 
-For the Git deployment of `marine-mart.com`, publish the repository root
-from `main`. The PHP/HTML site uses `index.php` and `.htaccess`. It needs
-PHP 8 and rewrite support. It has no build step or Composer dependencies.
-The root rules serve the directory and its assets and block direct access
-to the application sources. Keep credentials and private data outside
-the published folder.
+The Hostinger PHP/HTML site deploys this repository from `main`.
+`.htaccess` serves the checked-in images and video. `index.php` forwards
+page, Next.js and API requests to the production app at
+`https://marinemart.vercel.app`. It requires PHP 8 with cURL, HTTPS and
+rewrite support. Keep the upstream URL on the Vercel project hostname to
+avoid sending requests back to Hostinger in a loop. The Next.js deployment
+owns the application data, sessions and server secrets.
 
-The PHP site includes category search, category pages and the
-[service index](https://marine-mart.com/services). It uses the same
-`app/component/Home/categoryDefaults.json` and category photos as Next.js.
-Check the homepage, `/services` and `/categories/ship-broking` after a deploy.
+After deploying, check that the homepage video plays and that selecting a
+category from the search results opens its page. Check sign-in and file
+uploads with a test account before relying on them. Hostinger and Vercel
+both apply request limits while traffic passes through both services.
 
-Live seller data, category edits, sign-in, quotes, APIs and dashboards require
-the Next.js server. To run the full app on Hostinger, deploy the repository
-as a Node.js Web App with the Next.js preset and configure production
-storage and secrets. The Node build ignores the PHP entry point.
+To serve the app directly from Vercel, use the project's recommended DNS
+records for the root domain and `www` in Hostinger. Preserve email and
+unrelated DNS records. Verify HTTPS and both hostnames after the change.
 
 ## Getting Started
 

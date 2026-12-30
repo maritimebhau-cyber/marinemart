@@ -1,190 +1,149 @@
 <?php
-// Entry point for Hostinger's PHP/HTML plan. Next.js uses app/page.tsx.
 declare(strict_types=1);
 
-function escapeHtml(string $text): string
+// The Hostinger Git integration runs PHP. The existing Next.js deployment
+// renders every page and handles the API, including React Server Components.
+const APP_ORIGIN = 'https://marinemart.vercel.app';
+const APP_COOKIES = ['marinemart_admin', 'mm_seller', 'mm_dealhub'];
+
+function failRequest(int $status, string $message): void
 {
-    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    http_response_code($status);
+    header('Cache-Control: private, no-store');
+    header('Content-Type: text/plain; charset=utf-8');
+    echo $message;
+    exit;
 }
 
-function categoryLink(array $category): string
-{
-    return '/categories/' . $category['slug'];
+$host = strtolower($_SERVER['HTTP_HOST'] ?? '');
+if (!in_array($host, ['marine-mart.com', 'www.marine-mart.com'], true)) {
+    failRequest(421, 'Unknown site.');
+}
+$uri = $_SERVER['REQUEST_URI'] ?? '/';
+if (!preg_match('~^/(?!/)[^\x00-\x20\x7f\\\\]*$~D', $uri)) {
+    failRequest(400, 'Invalid URL.');
+}
+$path = explode('?', $uri, 2)[0];
+$method = $_SERVER['REQUEST_METHOD'];
+$write = !in_array($method, ['GET', 'HEAD'], true);
+$asset = str_starts_with($path, '/_next/static/') || $path === '/_next/image';
+
+if (!extension_loaded('curl')) {
+    failRequest(503, 'MarineMart requires the PHP cURL extension.');
 }
 
-function renderCard(array $category): void
-{
-    $services = $category['services'];
-    ?>
-    <a class="card" href="<?= categoryLink($category) ?>"
-       data-search="<?= escapeHtml($category['name'] . ' ' . implode(' ', $services)) ?>">
-        <div class="cover">
-            <img loading="lazy" src="<?= escapeHtml($category['image']) ?>" alt="">
-        </div>
-        <div class="body">
-            <h3><?= escapeHtml($category['name']) ?> <span class="arrow" aria-hidden="true">&rarr;</span></h3>
-            <p><?= escapeHtml(implode(' · ', array_slice($services, 0, 3))) ?></p>
-            <span class="more"><?= count($services) ?> services</span>
-        </div>
-    </a>
-    <?php
-}
-
-$defaults = json_decode(
-    file_get_contents(__DIR__ . '/app/component/Home/categoryDefaults.json'),
-    true, 512, JSON_THROW_ON_ERROR
-);
-$categories = [];
-foreach ($defaults as $item) {
-    // Match toCategorySlug in app/component/Home/marineCategories.ts.
-    $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($item['name'])), '-');
-    $categories[$slug] = $item + ['slug' => $slug];
-}
-
-$path = rtrim(explode('?', $_SERVER['REQUEST_URI'], 2)[0], '/');
-$isHome = $path === '' || $path === '/index.php';
-$isIndex = $path === '/services';
-$category = null;
-if (preg_match('~^/categories/([a-z0-9-]+)$~', $path, $match)) {
-    $id = $match[1];
-    if ($id === 'shipbuilding' || $id === 'shipbuilding-shipyard') {
-        $id = 'shipbuilding-ship-yard';
+// Forward only the headers used by Next.js and the MarineMart API. In
+// particular, never take the upstream host or forwarding headers from a client.
+$headers = ['Expect:'];
+foreach ([
+    'Accept', 'Accept-Language', 'Range', 'If-Range', 'If-None-Match',
+    'If-Modified-Since', 'RSC', 'Next-Router-State-Tree', 'Next-Router-Prefetch',
+    'Next-Router-Segment-Prefetch', 'Next-Url', 'X-Deployment-Id',
+] as $name) {
+    $value = $_SERVER['HTTP_' . strtoupper(str_replace('-', '_', $name))] ?? '';
+    if ($value !== '' && !preg_match('/[\r\n]/', $value)) {
+        $headers[] = $name . ': ' . $value;
     }
-    $category = $categories[$id] ?? null;
 }
 
-if ($isHome) {
-    $title = 'Maritime categories and services';
-    $description = 'Search maritime services from shipbuilding and engineering to port operations.';
-    $count = count($categories);
-} elseif ($isIndex) {
-    $title = 'Services A–Z';
-    $description = 'Browse marine services in alphabetical order and open their categories.';
-    $services = [];
-    foreach ($categories as $item) {
-        foreach ($item['services'] as $position => $name) {
-            $services[] = [
-                'name' => $name,
-                'category' => $item['name'],
-                'url' => categoryLink($item) . '#service-' . ($position + 1),
-            ];
+if (!$asset) {
+    $cookies = [];
+    foreach (APP_COOKIES as $name) {
+        if (isset($_COOKIE[$name]) && is_string($_COOKIE[$name])) {
+            $cookies[] = $name . '=' . rawurlencode($_COOKIE[$name]);
         }
     }
-    usort($services, static fn($a, $b) => strcasecmp($a['name'], $b['name']));
-    $count = count($services);
-} elseif ($category) {
-    $title = $category['name'];
-    $description = $category['description'] ?? '';
-    $all = array_values($categories);
-    $current = array_search($category['slug'], array_keys($categories), true);
-    $more = array_slice(array_merge($all, $all), $current + 1, min(3, count($all) - 1));
-} else {
-    http_response_code(404);
-    $title = 'Category not found';
-    $description = 'Browse the MarineMart directory to find a service.';
+    if ($cookies) {
+        $headers[] = 'Cookie: ' . implode('; ', $cookies);
+    }
 }
-?>
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= escapeHtml($title) ?> | MarineMart</title>
-    <meta name="description" content="<?= escapeHtml($description) ?>">
-    <link rel="icon" href="/images/marinemart.png">
-    <link rel="stylesheet" href="/hostinger/site.css">
-    <script defer src="/hostinger/search.js"></script>
-</head>
-<body id="top">
-<a class="skip" href="#content">Skip to content</a>
-<header>
-    <div class="wrap bar">
-        <a class="brand" href="/" aria-label="MarineMart home">
-            <span class="ship"><img src="/images/marinemart.png" alt=""></span>Marine<span>Mart</span>
-        </a>
-        <nav aria-label="Main">
-            <a href="/#directory" <?= $isHome ? 'aria-current="page"' : '' ?>>Categories</a>
-            <a href="/services" <?= $isIndex ? 'aria-current="page"' : '' ?>>Services A–Z</a>
-        </nav>
-    </div>
-</header>
-<main id="content">
-<?php if ($isHome || $isIndex): ?>
-    <section class="hero<?= $isIndex ? ' compact' : '' ?>">
-        <div class="wrap">
-            <h1><?= $isIndex ? 'Services A–Z' : 'Find maritime services' ?></h1>
-            <form role="search" class="search" hidden>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
-                <input name="q" type="search" aria-label="Search categories or services"
-                       placeholder="<?= $isIndex ? 'Search for a service' : 'Search categories or services' ?>">
-                <button type="submit">Search</button>
-            </form>
-            <?php if ($isHome): ?>
-                <div class="quick">Explore
-                    <?php foreach (['dry-docking', 'ship-broking', 'marine-supply'] as $slug): ?>
-                        <?php if (isset($categories[$slug])): ?>
-                            <a href="<?= categoryLink($categories[$slug]) ?>"><?= escapeHtml($categories[$slug]['name']) ?></a>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-        </div>
-    </section>
-    <div class="wrap listing">
-        <div class="row" id="directory">
-            <h2><?= $isIndex ? 'All services' : 'Maritime categories' ?></h2>
-            <div class="count">
-                <span role="status" data-count><?= $count ?> <?= $isIndex ? 'entries' : 'categories' ?></span>
-                <button type="button" class="reset" hidden>Clear search</button>
-            </div>
-        </div>
-        <p hidden class="empty">No matches. Try another service or category.</p>
-        <?php if ($isIndex): ?>
-            <ul class="index">
-                <?php foreach ($services as $service): ?>
-                    <li data-search="<?= escapeHtml($service['name'] . ' ' . $service['category']) ?>">
-                        <a href="<?= escapeHtml($service['url']) ?>">
-                            <strong><?= escapeHtml($service['name']) ?></strong>
-                            <span><?= escapeHtml($service['category']) ?></span>
-                        </a>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-        <?php else: ?>
-            <div class="grid">
-                <?php foreach ($categories as $item) renderCard($item); ?>
-            </div>
-        <?php endif; ?>
-    </div>
-<?php elseif ($category): ?>
-    <div class="wrap inner">
-        <a class="back" href="/#directory"><span aria-hidden="true">&larr;</span> All categories</a>
-        <div class="detail">
-            <div><h1><?= escapeHtml($title) ?></h1><p><?= escapeHtml($description) ?></p></div>
-            <img src="<?= escapeHtml($category['image']) ?>" alt="">
-        </div>
-        <section>
-            <h2>Services</h2>
-            <ul class="items">
-                <?php foreach ($category['services'] as $position => $service): ?>
-                    <li id="service-<?= $position + 1 ?>"><?= escapeHtml($service) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </section>
-        <section>
-            <h2>Explore more categories</h2>
-            <div class="grid">
-                <?php foreach ($more as $item) renderCard($item); ?>
-            </div>
-        </section>
-    </div>
-<?php else: ?>
-    <div class="wrap inner">
-        <h1>Category not found</h1>
-        <a class="back" href="/#directory">Browse all categories</a>
-    </div>
-<?php endif; ?>
-</main>
-<footer><div class="wrap bar"><b>MarineMart</b><a href="#top">Back to top &uarr;</a></div></footer>
-</body>
-</html>
+
+$body = null;
+if ($write) {
+    if (!str_starts_with($path, '/api/') || !in_array($method, ['POST', 'PATCH', 'DELETE'], true)) {
+        failRequest(405, 'Method not allowed.');
+    }
+    // Enforce the same-origin rule here before translating the origin for
+    // Next.js. A missing or cross-site origin must never be promoted to trusted.
+    if (($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://' . $host) {
+        failRequest(403, 'Please use the form on MarineMart.');
+    }
+    $headers[] = 'Origin: ' . APP_ORIGIN;
+    $type = $_SERVER['CONTENT_TYPE'] ?? '';
+    $limit = 17 * 1024 * 1024;
+    if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $limit) {
+        failRequest(413, 'Upload too large.');
+    }
+    if (str_starts_with(strtolower($type), 'multipart/form-data')) {
+        // PHP has already parsed the admin forms. Let cURL create the boundary.
+        $body = $_POST;
+        foreach ($body as $value) {
+            if (!is_string($value)) {
+                failRequest(400, 'Invalid form field.');
+            }
+        }
+        foreach ($_FILES as $field => $file) {
+            if ($file['error'] === UPLOAD_ERR_NO_FILE) continue;
+            if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+                failRequest(400, 'Incomplete file upload.');
+            }
+            $body[$field] = new CURLFile($file['tmp_name'], $file['type'], basename($file['name']));
+        }
+    } else {
+        $body = file_get_contents('php://input', false, null, 0, $limit + 1);
+        if ($body === false || strlen($body) > $limit) {
+            failRequest(413, 'Request too large.');
+        }
+        if ($type !== '') $headers[] = 'Content-Type: ' . $type;
+    }
+}
+
+header_remove('X-Powered-By');
+header('Cache-Control: private, no-store');
+$upstream = curl_init(APP_ORIGIN . $uri);
+curl_setopt_array($upstream, [
+    CURLOPT_CONNECTTIMEOUT => 8,
+    CURLOPT_TIMEOUT => 60,
+    CURLOPT_FOLLOWLOCATION => false,
+    CURLOPT_ENCODING => '',
+    CURLOPT_HTTPHEADER => $headers,
+    CURLOPT_CUSTOMREQUEST => $method,
+    CURLOPT_NOBODY => $method === 'HEAD',
+    CURLOPT_HEADERFUNCTION => static function ($curl, string $line) use ($asset): int {
+        if (preg_match('~^HTTP/\S+ (\d{3})~', $line, $status)) {
+            if ((int) $status[1] >= 200) http_response_code((int) $status[1]);
+            return strlen($line);
+        }
+        if (!str_contains($line, ':')) return strlen($line);
+        [$name, $value] = explode(':', trim($line), 2);
+        $key = strtolower($name);
+        $value = trim($value);
+        if ($key === 'location') {
+            if (str_starts_with($value, APP_ORIGIN . '/')) {
+                $value = substr($value, strlen(APP_ORIGIN));
+            }
+            if (preg_match('~^/(?!/)[^\\\\]*$~D', $value)) {
+                header('Location: ' . $value, true, http_response_code());
+            }
+        } elseif ($key === 'set-cookie' && !$asset) {
+            if (in_array(explode('=', $value, 2)[0], APP_COOKIES, true)) {
+                header('Set-Cookie: ' . $value, false);
+            }
+        } elseif ($key === 'cache-control' && $asset && http_response_code() === 200) {
+            header('Cache-Control: ' . $value);
+        } elseif (in_array($key, [
+            'content-type', 'content-range', 'content-disposition', 'accept-ranges',
+            'vary', 'etag', 'last-modified', 'retry-after', 'x-content-type-options',
+            'content-security-policy', 'x-frame-options', 'referrer-policy',
+            'x-nextjs-stale-time', 'x-nextjs-postponed', 'x-nextjs-prerender',
+        ], true)) {
+            header($name . ': ' . $value, $key !== 'vary');
+        }
+        return strlen($line);
+    },
+]);
+if ($body !== null) curl_setopt($upstream, CURLOPT_POSTFIELDS, $body);
+if (curl_exec($upstream) === false) {
+    error_log('MarineMart application connection failed, cURL code ' . curl_errno($upstream));
+    if (!headers_sent()) failRequest(502, 'MarineMart is temporarily unavailable. Please try again.');
+}

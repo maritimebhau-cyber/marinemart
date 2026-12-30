@@ -3,7 +3,7 @@
 DirectoryIndex index.php
 RewriteEngine On
 RewriteRule ^\.well-known/ - [L]
-RewriteRule ^index\.php$ - [L]
+RewriteRule ^(?:index\.php|favicon\.ico)$ - [L]
 RewriteRule ^public/(?:images|icon)/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|gif|webp|mp4)$ - [L]
 RewriteRule ^((?:images|icon)/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|gif|webp|mp4))$ public/$1 [L]
 RewriteRule ^(?:\.|(?:app|db|scripts|tests|node_modules|public)(?:/|$)|[^/]+\.(?:json|ts|mjs|js|md)$) - [R=404,L]

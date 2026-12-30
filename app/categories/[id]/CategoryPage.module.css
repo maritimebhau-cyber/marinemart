@@ -209,7 +209,7 @@ dialog.quote {
   line-height: 1.4;
 }
 
-.filters input {
+.filters input[type='checkbox'] {
   flex-shrink: 0;
   width: .9375rem;
   height: .9375rem;

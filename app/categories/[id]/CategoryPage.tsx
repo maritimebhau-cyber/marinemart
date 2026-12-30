@@ -28,6 +28,10 @@ const container = 'mx-auto w-full max-w-[1240px] px-4 sm:px-7 lg:px-8';
 const pageSize = 6;
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
 
+function countrySearchKey(value: string) {
+  return value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
 function SupplierRow({ supplier, requestQuote, showCategory }: {
   supplier: PublicDirectorySupplier;
   requestQuote: () => void;
@@ -91,6 +95,7 @@ export default function CategoryPage({ category, related, suppliers, hasListings
   const [page, setPage] = useState(1);
   const resultsRef = useRef<HTMLElement>(null);
   const [search, setSearch] = useState('');
+  const [countrySearch, setCountrySearch] = useState('');
   const query = search.trim().toLowerCase();
   const params = useSearchParams();
   const selectedCategoryId = showingAllCategories ? 'all' : category.id;
@@ -162,10 +167,21 @@ export default function CategoryPage({ category, related, suppliers, hasListings
   function filterList(title: string, key: string, options: string[], checked: string[]) {
     if (!options.length) return null;
     const open = expanded.includes(key);
-    const shown = open ? options : options.filter((option, index) => index < 5 || checked.includes(option));
+    const countryQuery = key === 'country' ? countrySearchKey(countrySearch) : '';
+    const matches = countryQuery ? options.filter(option => countrySearchKey(option).includes(countryQuery)) : options;
+    const shown = open || countryQuery ? matches : options.filter((option, index) => index < 5 || checked.includes(option));
     return (
       <fieldset>
         <legend>{title}</legend>
+        {key === 'country' && (
+          <div className="relative mb-2 mt-1">
+            <Search aria-hidden="true" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+            <input type="search" aria-label="Search countries" placeholder="Search countries"
+              value={countrySearch} onChange={event => setCountrySearch(event.target.value)}
+              className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-2 text-sm placeholder:text-slate-500" />
+          </div>
+        )}
+        {!shown.length && <p role="status" className="text-slate-600">No countries found.</p>}
         {shown.map(option => (
           <label key={option}>
             <input type="checkbox" checked={checked.includes(option)}
@@ -173,7 +189,7 @@ export default function CategoryPage({ category, related, suppliers, hasListings
             {option}
           </label>
         ))}
-        {(open || shown.length < options.length) && (
+        {!countryQuery && (open || shown.length < options.length) && (
           <button className={styles.textButton} aria-expanded={open}
             onClick={() => setExpanded(open ? expanded.filter(item => item !== key) : [...expanded, key])}>
             {open ? 'Show less' : `Show ${options.length - shown.length} more`}
@@ -186,6 +202,7 @@ export default function CategoryPage({ category, related, suppliers, hasListings
   function clear() {
     setPage(1);
     setSearch('');
+    setCountrySearch('');
     if (showingAllCategories) router.replace(categoryHref(category.id), { scroll: false });
     else window.history.replaceState(null, '', window.location.pathname);
   }
@@ -266,7 +283,7 @@ export default function CategoryPage({ category, related, suppliers, hasListings
                   className="flex flex-1 items-center gap-2 font-semibold lg:hidden">
                   <SlidersHorizontal size={16} />Filters <ChevronDown className={filtersOpen ? 'rotate-180' : ''} size={16} />
                 </button>
-                {filtered && <button onClick={clear} className={styles.textButton}>Clear all</button>}
+                {(filtered || countrySearch) && <button onClick={clear} className={styles.textButton}>Clear all</button>}
               </div>
               <div id="category-filters" className={filtersOpen ? '' : 'hidden lg:block'}>
                 <label className="block pb-4 pt-3 text-sm font-bold">

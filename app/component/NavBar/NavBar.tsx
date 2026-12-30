@@ -283,16 +283,14 @@ export default function Navbar() {
   const toggleMobileMenu = () => setMobileMenuOpen(!mobileMenuOpen);
   const toggleMobileSearch = () => setMobileSearchOpen(!mobileSearchOpen);
 
-  const BrandLogo = ({ className = "" }: { className?: string }) => isCategoryPage ? (
-    <Link href="/" className="text-xl font-extrabold tracking-tight text-white lg:text-2xl">MarineMart</Link>
-  ) : (
-    <Link href="/" className={`flex items-center gap-2 ${className}`}>
+  const BrandLogo = () => (
+    <Link href="/" className="flex shrink-0 items-center gap-2">
       <div className="relative flex items-center justify-center flex-shrink-0">
         <div className="absolute w-7 h-7 sm:w-8 sm:h-8 bg-white rounded-lg"></div>
         <Image
           src={MarineMartlogo}
           unoptimized
-          alt="MarineMart"
+          alt=""
           className="relative h-9 w-9 sm:h-10 sm:w-10 lg:h-11 lg:w-11 object-contain drop-shadow-lg transform hover:scale-105 transition-transform"
           style={{ 
             filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))',
@@ -300,9 +298,13 @@ export default function Navbar() {
           }}
         />
       </div>
-      <h1 className="font-bold text-white text-lg sm:text-xl lg:text-2xl tracking-tight whitespace-nowrap hover:opacity-90 transition-opacity drop-shadow-md">
-        MarineMart
-      </h1>
+      {isCategoryPage ? (
+        <span className="text-base font-extrabold tracking-tight text-white min-[360px]:text-xl xl:text-2xl">MarineMart</span>
+      ) : (
+        <h1 className="font-bold text-white text-lg sm:text-xl lg:text-2xl tracking-tight whitespace-nowrap hover:opacity-90 transition-opacity drop-shadow-md">
+          MarineMart
+        </h1>
+      )}
     </Link>
   );
 
@@ -879,7 +881,7 @@ export default function Navbar() {
   };
 
   const DesktopSearchBar = () => (
-    <div className="hidden lg:flex items-center bg-white rounded-lg flex-1 max-w-[450px] xl:max-w-[600px] h-[40px] shadow-sm">
+    <div className="hidden lg:flex min-w-0 items-center bg-white rounded-lg flex-1 max-w-[450px] xl:max-w-[600px] h-[40px] shadow-sm">
       <div className="flex items-center min-w-[120px] xl:min-w-[140px] relative border-r border-gray-200" ref={locationRef}>
         {!isCategoryPage && <MapPin className="text-teal-600 w-4 h-4 ml-3 mr-1 flex-shrink-0" />}
         <button

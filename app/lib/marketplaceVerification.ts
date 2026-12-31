@@ -6,25 +6,28 @@ import { cookieOptions, seal, unseal, verificationCookie } from './marketplaceSe
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 const phone = z.string().regex(/^\+[1-9]\d{7,14}$/).refine(value => !value.startsWith('+91') || /^\+91\d{10}$/.test(value));
-export const contact = z.union([email, phone]);
+// Existing members can still sign in with a previously linked number and password.
+export const loginContact = z.union([email, phone]);
 export const signup = z.object({
   action: z.literal('register'), name: z.string().trim().min(2).max(80),
-  role: z.enum(['buyer', 'seller']), email, phone, next: z.string().max(512).nullish(),
+  role: z.enum(['buyer', 'seller']), email, next: z.string().max(512).nullish(),
 });
-export const recovery = z.object({ action: z.literal('reset'), contact });
+export const recovery = z.object({ action: z.literal('reset'), contact: email });
 type Flow = (z.infer<typeof signup> | (z.infer<typeof recovery> & { version: string })) & {
   state: string;
-  step: 'email' | 'phone' | 'password';
+  step: 'email' | 'password';
   exp: number;
 };
 
-export function pendingVerification(value?: string) {
-  return unseal<Flow>(verificationCookie, value);
+export async function pendingVerification(value?: string) {
+  const flow = await unseal<Flow>(verificationCookie, value);
+  // Expire in-flight SMS challenges and phone resets from the previous flow.
+  if (!flow || (flow.step !== 'email' && flow.step !== 'password') || !email.safeParse(flowEmail(flow)).success) return null;
+  return flow;
 }
 
-export function flowContact(flow: Flow) {
-  if (flow.action === 'reset') return flow.contact;
-  return flow.step === 'email' ? flow.email : flow.phone;
+export function flowEmail(flow: Flow) {
+  return flow.action === 'reset' ? flow.contact : flow.email;
 }
 
 export function reply(body: object, status = 200) {
@@ -73,23 +76,10 @@ function emulatorOrigin() {
   if (address && /^127\.0\.0\.1:\d{1,5}$/.test(address)) return 'http://' + address;
 }
 
-export function firebaseConfig() {
+async function firebase(method: 'sendOobCode' | 'signInWithEmailLink', body: object) {
   const emulator = emulatorOrigin();
   const apiKey = emulator ? 'demo-key' : process.env.FIREBASE_API_KEY;
-  if (!apiKey) throw new VerificationError('Email and SMS verification are not set up yet. Please try again later.', 503);
-  return { apiKey, emulator, projectId: emulator ? 'demo-marinemart' : process.env.FIREBASE_PROJECT_ID };
-}
-
-function requireSms(number: string) {
-  const { projectId, emulator } = firebaseConfig();
-  if (!emulator && (!projectId || (process.env.FIREBASE_SMS_MODE !== 'live' &&
-      !(process.env.NODE_ENV === 'development' && number === process.env.FIREBASE_TEST_PHONE)))) {
-    throw new VerificationError('SMS verification is unavailable. Please try again later.', 503);
-  }
-}
-
-async function firebase(method: string, body: object) {
-  const { apiKey, emulator } = firebaseConfig();
+  if (!apiKey) throw new VerificationError('Email verification is not set up yet. Please try again later.', 503);
   const host = emulator ? emulator + '/identitytoolkit.googleapis.com' : 'https://identitytoolkit.googleapis.com';
   const response = await fetch(host + '/v1/accounts:' + method + '?key=' + encodeURIComponent(apiKey), {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -101,13 +91,13 @@ async function firebase(method: string, body: object) {
       throw new VerificationError('Too many verification requests. Please try again later.', 429);
     }
     if (method === 'sendOobCode') throw new VerificationError('We couldn’t send the verification email. Please try again later.', 503);
-    throw new VerificationError('This code is incorrect or expired. Try again or request a new one.');
+    throw new VerificationError('This email link is invalid or expired. Request a new link.');
   }
   return data;
 }
 
 export async function sendLink(request: NextRequest, flow: Flow) {
-  const address = flowContact(flow);
+  const address = flowEmail(flow);
   throttle('link:' + accountPath(address), 1);
   // Hostinger translates the request origin to Vercel. Return to the host that owns the cookie.
   const host = request.headers.get('x-marinemart-host');
@@ -122,29 +112,17 @@ export async function sendLink(request: NextRequest, flow: Flow) {
 export async function startFlow(request: NextRequest, input: z.infer<typeof signup> | z.infer<typeof recovery>) {
   const state = randomUUID();
   const exp = Math.floor(Date.now() / 1000) + 15 * 60;
-  const phoneOnly = input.action === 'reset' && input.contact.startsWith('+');
-  if (input.action === 'register') requireSms(input.phone);
-  else if (phoneOnly) requireSms(input.contact);
   const flow: Flow = input.action === 'register'
     ? { ...input, step: 'email', state, exp }
-    : { ...input, step: phoneOnly ? 'phone' : 'email', state, exp,
+    : { ...input, step: 'email', state, exp,
         version: (await lookupMember(accountPath(input.contact)))?.version ?? randomUUID() };
-  if (flow.step === 'email') await sendLink(request, flow);
+  await sendLink(request, flow);
   return saveFlow(flow);
 }
 
 export async function verifyEmail(flow: Flow, code: string) {
-  const email = flowContact(flow);
+  const email = flowEmail(flow);
   const result = await firebase('signInWithEmailLink', { email, oobCode: code });
   if (!result.idToken || result.email?.toLowerCase() !== email) throw new VerificationError('Invalid email link.');
-  flow.step = flow.action === 'register' ? 'phone' : 'password';
-}
-
-export async function verifyPhone(flow: Flow, sessionInfo: string, code: string) {
-  const number = flowContact(flow);
-  requireSms(number);
-  throttle('sms:' + accountPath(number), 6);
-  const result = await firebase('signInWithPhoneNumber', { sessionInfo, code });
-  if (!result.idToken || result.phoneNumber !== number) throw new VerificationError('The verified phone number does not match.');
   flow.step = 'password';
 }

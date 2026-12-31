@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { currentSeller, failed, json, payload, throttle } from '../../../lib/sellerSession';
 import { db, LeadError } from '../../../lib/leadStorage';
+import { marketCookie, marketplaceSession } from '../../../lib/marketplaceSession';
 import { getBlobLeadContact, listBlobLeads, setBlobLeadSaved, usesBuyLeadsBlob } from '../../../lib/buyLeadsBlob';
 
 const filters = z.object({
@@ -13,9 +14,17 @@ const filters = z.object({
   page: z.coerce.number().int().min(1).max(100000).default(1),
 });
 
+// A separate Buy Leads cookie must never grant a buyer access to the seller feed.
+async function leadSeller(request: NextRequest) {
+  const account = await marketplaceSession(request.cookies.get(marketCookie)?.value);
+  if (!account) throw new LeadError('Sign in to continue.', 401);
+  if (account.role !== 'seller') throw new LeadError('A seller account is required.', 403);
+  return currentSeller(request);
+}
+
 export async function GET(request: NextRequest) {
   try {
-    const seller = await currentSeller(request);
+    const seller = await leadSeller(request);
     const { tab, category, location, q, order, page } = filters.parse(Object.fromEntries(request.nextUrl.searchParams));
     if (usesBuyLeadsBlob()) {
       return json(await listBlobLeads({ sellerId: seller.id, categories: seller.categories, tab, category, location, q, order, page }));
@@ -54,7 +63,7 @@ export async function POST(request: NextRequest) {
   try {
     throttle(request, 'lead-action', 60);
     const { id, action } = operation.parse(await payload(request));
-    const seller = await currentSeller(request);
+    const seller = await leadSeller(request);
     if (usesBuyLeadsBlob()) {
       if (action === 'contact') return json(await getBlobLeadContact({ id, categories: seller.categories }));
       await setBlobLeadSaved({ sellerId: seller.id, enquiryId: id, saved: action === 'save' });

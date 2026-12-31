@@ -1,0 +1,296 @@
+.scene {
+  --horizon: 40%;
+  --sun-x: 78%;
+  --crossing: 14s;
+  position: relative;
+  isolation: isolate;
+  container-type: size;
+  height: calc(100svh - 3.5rem);
+  min-height: 290px;
+  overflow: hidden;
+  background: #064779;
+  color: #083660;
+}
+
+:global([data-seller-dashboard]) .scene {
+  height: calc(100svh - 7.5rem);
+}
+
+.sky,
+.sea {
+  position: absolute;
+  inset: 0;
+}
+
+.sky {
+  height: var(--horizon);
+  background: linear-gradient(#7bcdf5, #bcf0fc 48%, #fff2cb 90%, #ffd49c);
+}
+
+.sun {
+  position: absolute;
+  left: var(--sun-x);
+  bottom: 3%;
+  transform: translateX(-50%);
+  width: min(14cqw, 19svh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(#fffdeb, #ffdd86);
+  box-shadow: 0 0 4rem 2rem #ffefadab, 0 0 10rem 5rem #ffe9bb85;
+}
+
+.coast {
+  position: absolute;
+  inset: 0;
+  background: url('./coast.svg') center bottom / 100% 100% no-repeat;
+}
+
+.lighthouse {
+  position: absolute;
+  bottom: -4%;
+  left: -1px;
+  height: 58%;
+  width: 29%;
+  background: url('./lighthouse.svg') left bottom / contain no-repeat;
+  z-index: 1;
+}
+
+.title {
+  position: absolute;
+  top: 16%;
+  transform: translateY(-50%);
+  width: 100%;
+  text-align: center;
+  font-weight: 750;
+  font-size: clamp(1.5rem, min(3.5cqw, 6svh), 3.75rem);
+  letter-spacing: -.045em;
+  line-height: 1.15;
+}
+
+.title span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: .35em;
+  color: #126184;
+}
+
+.title span::before,
+.title span::after {
+  content: '';
+  width: 1.25em;
+  height: 1px;
+  background: currentColor;
+}
+
+.sea {
+  top: var(--horizon);
+  background: linear-gradient(#44c8cf, #0f99b5 16%, #066b97 39%, #064478 74%, #062c57);
+}
+
+.sunlight {
+  position: absolute;
+  top: 0;
+  left: var(--sun-x);
+  transform: translateX(-50%);
+  width: 38%;
+  height: 62%;
+  background: radial-gradient(ellipse at top, #ffeba8, #ffd28c52 35%, transparent 70%);
+  mask: url('./ripples.svg') center top / 100% 30% repeat-y;
+}
+
+.ripples {
+  position: absolute;
+  inset: 0 -600px 0 0;
+  background: url('./ripples.svg') repeat;
+  background-size: 600px 160px;
+  opacity: .24;
+  animation: current 15s linear infinite;
+}
+
+@keyframes current {
+  to { transform: translateX(-600px); }
+}
+
+/* The stern travels with the clipping edge. The equal and opposite
+   translation inside it keeps the letters fixed on the water. */
+.voyage,
+.waterline {
+  --step: 1%;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  animation: sail var(--crossing) linear var(--start) infinite;
+}
+
+.voyage {
+  --ship-width: min(33%, 70cqh);
+  --entry: -34;
+  --start: -2s;
+  --glide: 62;
+  z-index: 2;
+  top: 65%;
+  height: 25cqw;
+  margin-top: -12.5cqw;
+}
+
+.reveal {
+  position: absolute;
+  z-index: 1;
+  right: 100%;
+  inset-block: -3cqw;
+  width: 100%;
+  overflow: hidden;
+}
+
+.waterline {
+  --step: -1%;
+  left: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 37%;
+}
+
+@keyframes sail {
+  0% {
+    transform: translateX(calc(var(--entry) * var(--step)));
+    animation-timing-function: cubic-bezier(.34, .44, .73, .98);
+  }
+  45% { transform: translateX(calc(var(--glide) * var(--step))); }
+  76% {
+    transform: translateX(calc((var(--glide) + 4) * var(--step)));
+    animation-timing-function: cubic-bezier(.4, .03, .66, .45);
+  }
+  100% { transform: translateX(calc(101 * var(--step))); }
+}
+
+.message {
+  font-size: min(7.65cqw, 17svh);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.04em;
+  word-spacing: .06em;
+  white-space: nowrap;
+  color: white;
+  transform: skewX(-10deg);
+  text-shadow: 0 .035em #84edfa, 0 .08em .15em #00386585;
+  animation: surface var(--crossing) linear var(--start) infinite;
+}
+
+@keyframes surface {
+  0%, 14%, 100% { opacity: 0; }
+  22%, 85% { opacity: 1; }
+}
+
+.ship {
+  position: absolute;
+  width: var(--ship-width);
+  bottom: 48%;
+  aspect-ratio: 440 / 220;
+  background: url('./ship.svg') center bottom / contain no-repeat;
+  transform-origin: 50% 95%;
+  animation: pitch 3s ease-in-out infinite alternate;
+}
+
+@keyframes pitch {
+  from { transform: translateY(-1%) rotate(-1deg); }
+  to { transform: translateY(1%) rotate(.8deg); }
+}
+
+.wake {
+  position: absolute;
+  right: 96%;
+  top: 50%;
+  width: 80%;
+  height: 85%;
+  background: url('./wake.svg') right center / 100% 100% no-repeat;
+  animation: swell 2.4s ease-in-out alternate infinite,
+    dissipate var(--crossing) linear var(--start) infinite;
+}
+
+@keyframes dissipate {
+  0%, 92% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes swell {
+  from { transform: translateY(-50%) scaleY(.96); }
+  to { transform: translateY(-50%) scaleY(1.06); }
+}
+
+.spray {
+  position: absolute;
+  width: calc(var(--ship-width) + 6%);
+  left: -5%;
+  top: 42%;
+  height: 21%;
+  background: url('./spray.svg') center / 100% 100% no-repeat;
+  animation: splash .9s ease-in-out alternate infinite;
+}
+
+@keyframes splash {
+  from { transform: scaleY(.8); }
+  to { transform: scaleY(1.12) translateX(-1%); }
+}
+
+.control {
+  position: absolute;
+  z-index: 3;
+  right: clamp(16px, 3cqw, 40px);
+  bottom: clamp(16px, 3cqw, 40px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #02284d5e;
+  border: 1px solid #ffffff80;
+  color: white;
+}
+
+.control:hover,
+.control:focus-visible {
+  background: #01274e;
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+.scene[data-paused='true'] * {
+  animation-play-state: paused;
+}
+
+@container (max-width: 679px) and (max-aspect-ratio: 3 / 2) {
+  .title { font-size: min(6.6cqw, 6.5svh); }
+  .lighthouse { width: 39%; }
+  .sun { width: 21cqw; }
+  .coast { top: 35%; }
+  .voyage {
+    --entry: -43;
+    --start: -2.45s;
+    --glide: 53;
+    --ship-width: min(42%, 70cqh);
+    top: 61%;
+  }
+  .waterline { padding-right: 48%; }
+  .message {
+    white-space: normal;
+    text-align: center;
+    font-size: 11.5cqw;
+    line-height: .96;
+  }
+  .wake { height: 150%; }
+  .ripples { background-size: 300px 110px; animation-duration: 24s; }
+}
+
+@container (height < 360px) {
+  .title span { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene * { animation: none; }
+  .voyage, .waterline { transform: translateX(calc(var(--glide) * var(--step))); }
+  .wake { transform: translateY(-50%); }
+  .control { display: none; }
+}

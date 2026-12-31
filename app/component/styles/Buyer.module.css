@@ -185,25 +185,6 @@
   margin-bottom: 16px;
 }
 
-/* ===== TOP BRANDS ===== */
-.brandStrip {
-  background: #ffffff;
-  border-radius: 14px;
-  padding: 20px;
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  width: 100%;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-
-.brandLogo {
-  height: 42px;
-  object-fit: contain;
-  max-width: 120px;
-}
-
 /* ===== MORE FOR YOU ===== */
 .moreForYouGrid {
   display: grid;
@@ -368,49 +349,6 @@
   background: #f97316;
 }
 
-/* ===== BRAND CAROUSEL ===== */
-.brandCarousel {
-  width: 100%;
-  overflow: hidden;
-  background: #ffffff;
-  border-radius: 14px;
-  padding: 24px 0;
-  position: relative;
-}
-
-.brandTrack {
-  display: flex;
-  align-items: center;
-  gap: 60px;
-  width: max-content;
-  animation: scrollBrands 22s linear infinite;
-}
-
-.brandItem {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 140px;
-}
-
-.brandLogo {
-  object-fit: contain;
-  opacity: 0.95;
-  max-width: 100%;
-  height: 40px;
-}
-
-/* ===== AUTO SCROLL ANIMATION ===== */
-@keyframes scrollBrands {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
 /* ===== TESTIMONIALS ===== */
 .testimonialGrid {
   display: grid;
@@ -531,14 +469,6 @@
   .moreForYouGrid {
     grid-template-columns: 1fr;
   }
-  
-  .brandItem {
-    width: 120px;
-  }
-  
-  .brandTrack {
-    gap: 40px;
-  }
 }
 
 @media (max-width: 480px) {
@@ -558,13 +488,5 @@
   
   .categoryBox {
     flex: 0 0 180px;
-  }
-  
-  .brandItem {
-    width: 100px;
-  }
-  
-  .brandTrack {
-    gap: 30px;
   }
 }

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 220">
+  <defs>
+    <linearGradient id="hull" x2="0.9" y2="0.3">
+      <stop stop-color="#08244d"/>
+      <stop offset=".74" stop-color="#133d65"/>
+      <stop offset="1" stop-color="#1a5779"/>
+    </linearGradient>
+    <pattern id="ribs" width="5" height="24" patternUnits="userSpaceOnUse">
+      <path d="M1 0v24" stroke="#011a3a" stroke-opacity=".19" stroke-width="2"/>
+      <path d="M3 0v24" stroke="#fff" stroke-opacity=".17"/>
+    </pattern>
+    <g id="container">
+      <rect width="57" height="24" rx="1" fill="currentColor"/>
+      <path fill="url(#ribs)" d="M2 2h53v20H2z"/>
+      <path d="M0 1h57" stroke="#fff" stroke-width="2" opacity=".35"/>
+      <path d="M0 23h57V1" stroke="#072442" stroke-width="2" fill="none" opacity=".4"/>
+    </g>
+    <g id="windows" fill="#093754">
+      <path d="M0 0h7v6H0zm12 0h7v6h-7zm12 0h7v6h-7zm12 0h7v6h-7zm12 0h7v6h-7z"/>
+    </g>
+  </defs>
+
+  <!-- Funnel, mast and bridge -->
+  <path d="M14 141V70h25v71" fill="#f55532"/>
+  <path d="M14 70h25v12H14z" fill="#0b2b4d"/>
+  <path d="M14 86h25v6H14z" fill="#ffbb52"/>
+  <path d="M17 73v58" stroke="#082342" stroke-width="6" opacity=".24"/>
+  <g stroke="#0e395a" stroke-width="2.5" fill="none">
+    <path d="M69 54V6m-15 25h30M59 20h20m-29 34V39m40 15V36M69 14 43 54m26-40 30 40"/>
+    <path d="M390 141V87m-7 10h14m-7 5 28 38"/>
+  </g>
+  <path d="M68 7C54 0 48 13 30 5l8 8-8 6c20 6 25-7 38 0" fill="#ff5e36"/>
+  <path d="M32 60h72v87H32z" fill="#fff9e7"/>
+  <path d="M32 60h17v87H32z" fill="#b1d7dd"/>
+  <path d="M22 53h94l-7 22H28z" fill="#fff"/>
+  <path d="M21 51h96" stroke="#12395d" stroke-width="5"/>
+  <path fill="#127193" d="M29 57h80l-4 12H33z"/>
+  <path d="M43 57v12m13-12v12m13-12v12m13-12v12m13-12v12" stroke="#fff" stroke-width="3"/>
+  <path d="M26 76h85M29 95h78M29 114h78" stroke="#76a9bc" stroke-width="3"/>
+  <use href="#windows" x="40" y="82"/>
+  <use href="#windows" x="40" y="101"/>
+  <rect x="54" y="121" width="15" height="22" rx="2" fill="#317291"/>
+  <circle cx="88" cy="128" r="7" fill="none" stroke="#f55b36" stroke-width="4"/>
+  <path d="M4 141V127h25v14m-17 0v-14m9 14v-14" stroke="#e0f6ec" stroke-width="2" fill="none"/>
+
+  <!-- Stacked containers -->
+  <use href="#container" x="116" y="120" color="#119fa2"/>
+  <use href="#container" x="116" y="95" color="#ffc151"/>
+  <use href="#container" x="174" y="120" color="#ffb53f"/>
+  <use href="#container" x="174" y="95" color="#f35632"/>
+  <use href="#container" x="174" y="70" color="#128899"/>
+  <use href="#container" x="232" y="120" color="#ef5234"/>
+  <use href="#container" x="232" y="95" color="#10abb0"/>
+  <use href="#container" x="232" y="70" color="#ffb440"/>
+  <use href="#container" x="290" y="120" color="#27849c"/>
+  <use href="#container" x="290" y="95" color="#ff673c"/>
+  <path d="M352 145v-17h28v17m-20 0v-17m10 17v-17" stroke="#e0f6ec" stroke-width="2" fill="none"/>
+
+  <!-- Bow and waterline -->
+  <path d="M0 140h316l38-12h82q-25 27-31 48t-31 38H37Q8 195 0 140" fill="url(#hull)"/>
+  <path d="M0 140h316l38-12h82l-6 7h-75l-38 12H1z" fill="#ffc24e"/>
+  <path d="M7 167q229 41 408-11l-17 37H20z" fill="#081e42" opacity=".46"/>
+  <path d="M18 189h261q66 0 128-19-8 30-33 44H37z" fill="#f35632"/>
+  <path d="M22 196h260q65 0 122-17-14 30-31 36H36z" fill="#c42d2c"/>
+  <text x="185" y="177" fill="#fff" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="bold" letter-spacing="-.5">MarineMart</text>
+  <g fill="#061d3e" stroke="#87baca" stroke-width="1.2">
+    <circle cx="35" cy="158" r="4"/><circle cx="51" cy="158" r="4"/><circle cx="67" cy="158" r="4"/>
+    <circle cx="395" cy="147" r="4"/><circle cx="411" cy="147" r="4"/>
+  </g>
+  <g stroke="#f2faed" stroke-width="2.5" fill="none" stroke-linecap="round">
+    <circle cx="365" cy="145" r="3"/>
+    <path d="M365 148v17m-6-12h12m-16 5q10 14 20 0m-20 4v-4h4m12 0h4v4"/>
+  </g>
+</svg>

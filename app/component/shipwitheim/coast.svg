@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 340" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#fffef5"/><stop offset="1" stop-color="#fffdf4" stop-opacity=".25"/>
+    </linearGradient>
+    <linearGradient id="far" x2="0" y2="1">
+      <stop stop-color="#64adc3"/><stop offset="1" stop-color="#afd9d3"/>
+    </linearGradient>
+    <path id="gull" d="M0 4Q14-1 22 9 29-4 47 1 31 1 23 15 13 5 0 4"/>
+  </defs>
+  <g fill="url(#cloud)">
+    <path d="M-10 46q69-13 94 44 43-22 65 13 47-8 65 18 39 0 62 8H-10Z"/>
+    <path d="M1441 15q-40 4-56 34-31-12-51 22-49-20-70 27-51-9-68 17-50-2-83 7h328z"/>
+    <path d="M1440 160q-58-15-86 20-25-12-42 5-28-5-42 15l-84 8h254Z"/>
+    <path d="M154 183q18-13 59-10 22-31 51-13 30-61 89-19 50-10 60 27 33-5 56 11Z"/>
+    <path d="M791 226q30-8 75-9 9-14 30-10 27-35 56-6 30-4 50 13l71 8Z"/>
+  </g>
+  <g fill="#1b5069">
+    <use href="#gull" transform="translate(1010 124) rotate(12) scale(.68)"/>
+    <use href="#gull" transform="translate(1051 103) rotate(-8) scale(.94)"/>
+    <use href="#gull" transform="translate(1108 132) rotate(-8) scale(.49)"/>
+    <use href="#gull" transform="translate(340 211) rotate(-2) scale(.5)"/>
+    <use href="#gull" transform="translate(377 202) rotate(-12) scale(.33)"/>
+  </g>
+  <path fill="url(#far)" d="M0 212 97 187l91 46 47-11 69 39 48-20 73 34 42-6 53 31 59-8 73 30 95-16 57 5 47-14 73 13 50 23 51 7H0z"/>
+  <path fill="#5cabb5" d="m0 216 104 24 42 18 47-17 73 45 38-13 28 16 13-3 94 36 75 8 92 10H0z"/>
+  <path fill="#348da2" d="m0 282 125-5 92 30 51-6 76 27 48 3 32 9H0z"/>
+  <path fill="url(#far)" d="m1440 196-103 54-34-5-78 42-23-3-95 42-95 14h428z"/>
+  <path fill="#4ba0ac" d="m1440 228-40 3-45 30-26-4-46 34-40 6-42 31-40 12h279z"/>
+  <path fill="#247895" d="m1440 259-33 11-22 29-32 4-38 22-68 15h193z"/>
+  <path fill="#125376" d="m1440 296-64 18-12 12-26 2-24 12h126z"/>
+</svg>

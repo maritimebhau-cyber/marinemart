@@ -28,6 +28,16 @@ CREATE TABLE IF NOT EXISTS mm_enquiries (
 );
 CREATE INDEX IF NOT EXISTS mm_enquiry_matching ON mm_enquiries (category_id, created_at DESC, id);
 
+-- Only a trusted payment process may write these records.
+CREATE TABLE IF NOT EXISTS mm_requirement_payments (
+  payment_id text PRIMARY KEY CHECK (payment_id <> ''),
+  buyer_id text NOT NULL,
+  enquiry_id uuid NOT NULL REFERENCES mm_enquiries ON DELETE CASCADE,
+  status text NOT NULL
+);
+CREATE INDEX IF NOT EXISTS mm_requirement_paid ON mm_requirement_payments (buyer_id, enquiry_id)
+  WHERE status = 'succeeded';
+
 CREATE TABLE IF NOT EXISTS mm_saved_leads (
   seller_id uuid NOT NULL REFERENCES mm_sellers ON DELETE CASCADE,
   enquiry_id uuid NOT NULL REFERENCES mm_enquiries ON DELETE CASCADE,

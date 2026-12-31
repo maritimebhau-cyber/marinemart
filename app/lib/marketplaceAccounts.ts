@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { compare, hash } from 'bcryptjs';
-import { blobConflict, cleanupBlobs, publishJson, readPrivateBlob, usesBlobStorage } from './privateBlob';
+import { blobConflict, publishJson, readPrivateBlob, usesBlobStorage } from './privateBlob';
 import type { MarketplaceRole } from './marketplaceRole';
 
 type Account = {
@@ -11,6 +11,8 @@ type Account = {
   passwordHash: string;
   // Accounts created before contact verification only have the three fields above.
   name?: string;
+  emailVerified?: boolean;
+  // Older registrations verified both contacts and created a separate phone index.
   phoneKey?: string;
   version?: string;
 };
@@ -43,7 +45,7 @@ async function read(key: string): Promise<Stored | undefined> {
   }
 }
 
-async function create(key: string, data: Stored['data']) {
+async function create(key: string, data: Account) {
   const body = JSON.stringify(data);
   try {
     if (usesBlobStorage()) {
@@ -62,7 +64,7 @@ async function create(key: string, data: Stored['data']) {
 
 function member(key: string, account: Account): Member {
   const { id, role, name, version = id } = account;
-  return { key, version, id, role, name, verified: Boolean(account.phoneKey) };
+  return { key, version, id, role, name, verified: account.emailVerified ?? Boolean(account.phoneKey) };
 }
 
 async function resolveAccount(key: string) {
@@ -82,29 +84,13 @@ export async function lookupMember(key: string) {
   if (record) return member(record.key, record.account);
 }
 
-export async function register(details: { email: string; phone: string; name: string; role: MarketplaceRole }, password: string) {
+export async function register(details: { email: string; name: string; role: MarketplaceRole }, password: string) {
   const key = accountPath(details.email);
-  const phoneKey = accountPath(details.phone);
   if (await read(key)) return;
   const account: Account = {
-    id: randomUUID(), name: details.name, role: details.role, phoneKey, passwordHash: await hash(password, 12),
+    id: randomUUID(), name: details.name, role: details.role, emailVerified: true, passwordHash: await hash(password, 12),
   };
-  // Reserve the phone first. Publishing the primary record activates both logins together.
-  const reserved = await create(phoneKey, { primary: key, id: account.id });
-  if (!reserved) {
-    // A previous attempt may have stopped between the two writes. Only the
-    // same verified pair can resume it, without replacing an existing account.
-    const index = (await read(phoneKey))?.data;
-    if (!index || !('primary' in index) || index.primary !== key) return;
-    account.id = index.id;
-  }
   if (await create(key, account)) return member(key, account);
-  // An overlapping attempt for the same pair may have won. Keep its index.
-  const winner = await read(key);
-  if (reserved && winner && winner.data.id !== account.id) {
-    if (usesBlobStorage()) await cleanupBlobs([phoneKey]);
-    else await unlink(localPath(phoneKey));
-  }
 }
 
 export async function authenticate(key: string, password: string) {
@@ -115,7 +101,7 @@ export async function authenticate(key: string, password: string) {
 export async function resetPassword(key: string, version: string, password: string) {
   const record = await resolveAccount(key);
   if (!record || member(record.key, record.account).version !== version) return false;
-  const body = JSON.stringify({ ...record.account, passwordHash: await hash(password, 12), version: randomUUID() });
+  const body = JSON.stringify({ ...record.account, emailVerified: true, passwordHash: await hash(password, 12), version: randomUUID() });
   if (usesBlobStorage()) {
     if (!record.etag) throw new Error('Missing account revision');
     try { await publishJson(record.key, body, record.etag); }

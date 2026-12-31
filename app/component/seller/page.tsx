@@ -21,7 +21,7 @@ const benefits = [
 ];
 
 const steps = [
-  { title: 'Create Account', description: 'Add your name and verify your email and mobile number.' },
+  { title: 'Create Account', description: 'Verify your email and create a password.' },
   { title: 'Add Business', description: 'Add name, address and email of your company or business.' },
   { title: 'Add Products / Services', description: 'Minimum 3 listings needed. Vessel supplies, repair, crewing, legal and more.' },
 ];

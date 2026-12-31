@@ -101,7 +101,7 @@ const carouselItems = [
     type: 'video',
     url: '/images/boatimage.mp4',
     title: 'FIND VERIFIED MARINE SUPPLIERS AND SERVICES WORLDWIDE',
-    subtitle: "MarineMart is the world's largest online marketplace, connecting buyers with suppliers.",
+    subtitle: "MarineMart is the world's Largest Online Marine Marketplace, connecting buyers with suppliers.",
   },
   {
     type: 'image',

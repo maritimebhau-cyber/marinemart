@@ -4,11 +4,11 @@ import { accountPath, authenticate, register, resetPassword } from '../../../lib
 import {
   cookieOptions, issueMarketplaceSession, marketCookie, sessionSeconds, verificationCookie,
 } from '../../../lib/marketplaceSession';
-import { contact, failure, pendingVerification, readInput, reply, throttle } from '../../../lib/marketplaceVerification';
+import { failure, loginContact, pendingVerification, readInput, reply, throttle } from '../../../lib/marketplaceVerification';
 
 const password = z.string().min(10).max(72).refine(value => Buffer.byteLength(value) <= 72);
 const credentials = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('login'), contact, password }),
+  z.object({ action: z.literal('login'), contact: loginContact, password }),
   z.object({ action: z.enum(['register', 'reset']), state: z.uuid(), password }),
 ]);
 
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
         return response;
       }
       account = await register(flow, data.password);
-      if (!account) return reply({ error: 'This email or mobile number is already registered. Sign in or reset your password.' }, 409);
+      if (!account) return reply({ error: 'This email is already registered. Sign in or reset your password.' }, 409);
     }
     const response = reply({ role: account.role });
     response.cookies.set(marketCookie, await issueMarketplaceSession(account), {

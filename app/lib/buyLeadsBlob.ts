@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { BlobError } from '@vercel/blob';
 import { blobConflict, publishJson, readPrivateBlob, usesBlobStorage } from './privateBlob';
 import { LeadError } from './leadStorage';
+import type { BuyerRequirement } from './leadTypes';
 
 const storePath = 'buy-leads/records.json';
 
@@ -28,6 +29,7 @@ type StoredLeadStore = {
   sessions: StoredSession[];
   enquiries: StoredEnquiry[];
   saved: Array<{ seller_id: string; enquiry_id: string }>;
+  payments?: Array<{ payment_id: string; buyer_id: string; enquiry_id: string; status: string }>;
 };
 
 const emptyStore = (): StoredLeadStore => ({ sellers: [], sessions: [], enquiries: [], saved: [] });
@@ -119,6 +121,20 @@ export async function findBlobSellerBySession(tokenHash: string) {
   if (!seller) return undefined;
   const { id, company, email, categories } = seller;
   return { id, company, email, categories };
+}
+
+export async function buyerBlobRequirements(buyerId: string, offset: number, limit: number): Promise<BuyerRequirement[]> {
+  const { data } = await readStore();
+  const paid = new Set(data.payments?.filter(payment =>
+    payment.buyer_id === buyerId && payment.payment_id && payment.status === 'succeeded'
+  ).map(payment => payment.enquiry_id));
+  return data.enquiries.slice(offset, offset + limit).map(row => {
+    const title = { id: row.id, product: row.product };
+    if (!paid.has(row.id)) return title;
+    return { ...title, details: {
+      categoryId: row.category_id, location: row.location, created: row.created_at, email: row.email, phone: row.phone,
+    } };
+  });
 }
 
 export async function listBlobLeads(input: {

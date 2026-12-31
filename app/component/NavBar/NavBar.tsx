@@ -361,10 +361,10 @@ export default function Navbar({ accountRole, name, verified }: {
             </ul>
           </nav>
 
-          <div className="border-t border-gray-200 px-4 py-3">
+          <Link href="/component/shipwitheim" onClick={() => setSignInOpen(false)} className="block border-t border-gray-200 px-4 py-3 hover:bg-gray-50">
             <h3 className="text-gray-900 font-medium text-sm">Ship with MarineMart</h3>
-            <p className="text-xs text-gray-500 mt-1">Easy booking of transport</p>
-          </div>
+            <p className="text-xs text-gray-500 mt-1">Coming Soon</p>
+          </Link>
 
           <div className="border-t border-gray-200">
             <Link href="/download" className="flex items-center px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
@@ -446,11 +446,11 @@ export default function Navbar({ accountRole, name, verified }: {
           </div>
 
           <div className="border-t border-gray-100">
-            <Link href="/component/shipwitheim" className="flex flex-col px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition-colors">
+            <Link href="/component/shipwitheim" onClick={() => setUserMenuOpen(false)} className="flex flex-col px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition-colors">
               <div className="flex items-center">
                 <span className="text-sm font-medium">Ship with MarineMart</span>
               </div>
-              <span className="text-xs text-gray-500 mt-0.5">Easy booking of transport</span>
+              <span className="text-xs text-gray-500 mt-0.5">Coming Soon</span>
             </Link>
           </div>
 

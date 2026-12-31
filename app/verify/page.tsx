@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowLeft, Check } from 'lucide-react';
 import logo from '../../public/images/marinemart.png';
 import { verificationCookie } from '../lib/marketplaceSession';
-import { firebaseConfig, flowContact, pendingVerification } from '../lib/marketplaceVerification';
+import { flowEmail, pendingVerification } from '../lib/marketplaceVerification';
 import VerificationForm from './VerificationForm';
 
 export const metadata = { title: 'Account verification | MarineMart', robots: { index: false } };
@@ -13,8 +13,8 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   const flow = await pendingVerification((await cookies()).get(verificationCookie)?.value);
   const invalidLink = (await searchParams).error === 'link';
   const registration = flow?.action === 'register';
-  const steps = registration ? ['Email', 'Mobile', 'Password'] : ['Verify', 'Password'];
-  const active = flow?.step === 'password' ? steps.length - 1 : registration && flow.step === 'phone' ? 1 : 0;
+  const steps = ['Email', 'Password'];
+  const active = flow?.step === 'password' ? 1 : 0;
   return (
     <div className="grid min-h-svh place-items-center bg-slate-100 px-3 py-6 text-slate-900">
       <section className="w-full max-w-[440px] overflow-hidden rounded-xl bg-white shadow-lg">
@@ -39,8 +39,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
                 This link is invalid or expired. Open the latest email in this browser or request a new link.
               </p>}
               <VerificationForm key={flow.state} step={flow.step} state={flow.state} action={flow.action}
-                contact={flowContact(flow)} next={registration ? flow.next ?? null : null}
-                sms={flow.step === 'phone' ? firebaseConfig() : undefined} />
+                email={flowEmail(flow)} next={registration ? flow.next ?? null : null} />
             </>
           ) : (
             <>

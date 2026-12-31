@@ -206,65 +206,6 @@ export default async function BuyerPage() {
         </div>
       </section>
 
-      {/* ===== TOP BRANDS (AUTO CAROUSEL) ===== */}
-      <section className={styles.sectionCard}>
-        <h2 className={styles.sectionTitle}>
-          Top Brands on MarineMart
-        </h2>
-
-        <div className={styles.brandCarousel}>
-          <div className={styles.brandTrack}>
-            {[
-              {
-                name: 'Cummins',
-                src: 'https://upload.wikimedia.org/wikipedia/commons/6/6a/Cummins_logo.svg',
-              },
-              {
-                name: 'Stanley Black & Decker',
-                src: 'https://upload.wikimedia.org/wikipedia/commons/7/73/Stanley_Black_%26_Decker_logo.svg',
-              },
-              {
-                name: 'Hyundai',
-                src: 'https://upload.wikimedia.org/wikipedia/commons/4/44/Hyundai_Construction_Equipment_logo.svg',
-              },
-              {
-                name: 'SANY',
-                src: 'https://upload.wikimedia.org/wikipedia/commons/3/3b/SANY_logo.svg',
-              },
-
-              /* DUPLICATE for seamless loop */
-              {
-                name: 'Cummins-2',
-                src: 'https://upload.wikimedia.org/wikipedia/commons/6/6a/Cummins_logo.svg',
-              },
-              {
-                name: 'Stanley-2',
-                src: 'https://upload.wikimedia.org/wikipedia/commons/7/73/Stanley_Black_%26_Decker_logo.svg',
-              },
-              {
-                name: 'Hyundai-2',
-                src: 'https://upload.wikimedia.org/wikipedia/commons/4/44/Hyundai_Construction_Equipment_logo.svg',
-              },
-              {
-                name: 'SANY-2',
-                src: 'https://upload.wikimedia.org/wikipedia/commons/3/3b/SANY_logo.svg',
-              },
-            ].map((brand) => (
-              <div key={brand.name} className={styles.brandItem}>
-                <Image
-                  src={brand.src}
-                  alt={brand.name}
-                  width={160}
-                  height={60}
-                  className={styles.brandLogo}
-                  unoptimized
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ===== MORE FOR YOU ===== */}
       <section className={styles.sectionCard}>
         <h2 className={styles.sectionTitle}>More For You</h2>

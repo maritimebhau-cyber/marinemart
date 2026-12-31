@@ -85,7 +85,7 @@ export function MarketplaceSignInForm({ initialRole, initialMode, next, password
   const ready = useFormReady();
   const [mode, setMode] = useState(initialMode);
   const [role, setRole] = useState(initialRole);
-  const [mobile, setMobile] = useState(true);
+  const [mobile, setMobile] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const register = mode === 'register';
@@ -93,6 +93,7 @@ export function MarketplaceSignInForm({ initialRole, initialMode, next, password
 
   function switchMode(nextMode: Mode) {
     setMessage('');
+    setMobile(false);
     setMode(nextMode);
   }
 
@@ -100,20 +101,19 @@ export function MarketplaceSignInForm({ initialRole, initialMode, next, password
     event.preventDefault();
     if (busy) return;
     const form = new FormData(event.currentTarget);
-    const phone = String(form.get('dialCode') || '') + String(form.get('mobile') || '');
     const email = String(form.get('email') || '').trim();
-    const contact = mobile ? phone : email;
     setBusy(true);
     setMessage('');
     try {
       if (mode === 'login') {
+        const contact = mobile ? String(form.get('dialCode')) + String(form.get('mobile')) : email;
         const result = await accountRequest('session', { action: mode, contact, password: form.get('password') });
         sessionChanged();
         window.location.replace(afterSignIn(next, result.role));
       } else {
         await accountRequest('verification', register
-          ? { action: mode, name: form.get('name'), role, email, phone, next }
-          : { action: mode, contact });
+          ? { action: mode, name: form.get('name'), role, email, next }
+          : { action: mode, contact: email });
         window.location.assign('/verify');
       }
     } catch (error) {
@@ -131,7 +131,7 @@ export function MarketplaceSignInForm({ initialRole, initialMode, next, password
               <ArrowLeft size={16} /> Back to sign in
             </button>
             <h3 className="text-xl font-bold">Forgot password?</h3>
-            <p className="mt-1 text-sm text-gray-600">Verify your registered mobile number or email to set a new password.</p>
+            <p className="mt-1 text-sm text-gray-600">We’ll send a reset link to your registered email address.</p>
           </div>
         ) : (
           <div className="mb-5 flex border-b border-gray-200">
@@ -168,13 +168,12 @@ export function MarketplaceSignInForm({ initialRole, initialMode, next, password
           {passwordChanged && mode === 'login' && (
             <p role="status" className="rounded-md bg-teal-50 p-3 text-sm text-teal-900">Password updated. Sign in with your new password.</p>
           )}
-          {(mobile || register) && (
+          {mode === 'login' && mobile ? (
             <div>
               <label htmlFor={id + '-mobile'} className={label}>Mobile number</label>
               <PhoneField id={id + '-mobile'} />
             </div>
-          )}
-          {(!mobile || register) && (
+          ) : (
             <div>
               <label htmlFor={id + '-email'} className={label}>Email address</label>
               <input id={id + '-email'} type="email" name="email" required maxLength={254}
@@ -182,22 +181,23 @@ export function MarketplaceSignInForm({ initialRole, initialMode, next, password
             </div>
           )}
           {mode === 'login' && <PasswordField login prefix={id} title="Password" />}
-          {register ? (
-            <p className="text-sm leading-5 text-gray-600">Verify your email and mobile number, then create your password.</p>
-          ) : (
+          {register && (
+            <p className="text-sm leading-5 text-gray-600">We’ll email you a link to verify your address and create your password.</p>
+          )}
+          {mode === 'login' && (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button type="button" onClick={() => { setMobile(!mobile); setMessage(''); }}
                 className={link + ' flex items-center gap-1.5'}>
-                {mobile ? <Mail size={16} /> : <Smartphone size={16} />} {mobile ? 'Use email instead' : 'Use mobile instead'}
+                {mobile ? <Mail size={16} /> : <Smartphone size={16} />} {mobile ? 'Use email instead' : 'Use linked mobile number'}
               </button>
-              {!reset && <button type="button" className={link} onClick={() => switchMode('reset')}>Forgot password?</button>}
+              <button type="button" className={link} onClick={() => switchMode('reset')}>Forgot password?</button>
             </div>
           )}
         </div>
 
         {message && <p className="mt-4 text-sm text-red-700" role="alert">{message}</p>}
         <button type="submit" className={primaryButton + ' mt-5'}>
-          {busy ? 'Please wait…' : register ? 'Verify email' : reset ? (mobile ? 'Continue to SMS' : 'Send reset link') : 'Sign in'}
+          {busy ? 'Please wait…' : register ? 'Send verification link' : reset ? 'Send reset link' : 'Sign in'}
           {!busy && <ArrowRight size={18} />}
         </button>
       </fieldset>

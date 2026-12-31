@@ -3,10 +3,11 @@ import React, { useState } from 'react';
 
 import { 
   Grid, 
+  ClipboardList,
   MessageSquare, 
   Shield, 
   User, 
-  Truck, 
+  Ship,
   Ticket, 
   Edit3, 
   ChevronRight,
@@ -90,6 +91,15 @@ const Sidebar = () => {
             <ChevronRight size={18} className="text-gray-400" />
           </Link>
 
+          <Link
+            href="/dashboard/requirements"
+            className="flex items-center gap-3 px-4 py-3.5 rounded-lg text-gray-600 hover:bg-gray-50 cursor-pointer group"
+          >
+            <ClipboardList size={20} strokeWidth={2} />
+            <span className="flex-1 text-[15px]">Requirements</span>
+            <ChevronRight size={18} className="text-gray-400" />
+          </Link>
+
           {/* Messages */}
           <Link
             href="/component/messages"
@@ -126,7 +136,7 @@ const Sidebar = () => {
           {/* Ship with MarineMart */}
           <Link href="/component/shipwitheim" className="block">
             <div className="flex items-center gap-3 px-4 py-3.5 rounded-lg text-gray-600 hover:bg-gray-50 cursor-pointer group">
-              <Truck size={20} strokeWidth={2} />
+              <Ship size={20} strokeWidth={2} />
               <span className="flex-1 text-[15px]">Ship with MarineMart</span>
               <ChevronRight size={18} className="text-gray-400" />
             </div>

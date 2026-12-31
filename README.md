@@ -38,36 +38,32 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 ## Buyer and seller accounts
 
 Open [Sign up](http://localhost:3000/join) or [Sign in](http://localhost:3000/?signin=login).
-New members verify an email link in the same browser, confirm a six-digit SMS
-code and choose a password. Either contact and the password then work for sign-in.
-**Forgot password?** verifies one registered contact and invalidates previous
-marketplace sessions. Older single-contact accounts keep their original login.
-The new session cookie requires existing members to sign in once after upgrading.
-Staff and separate Buy Leads credentials are unchanged.
+New members open a Firebase email link in the same browser within 15 minutes,
+then choose a password. They sign in with their email address and password.
+**Forgot password?** sends a link to the registered email address. Changing
+the password invalidates previous marketplace sessions. Existing members can
+still sign in with a previously linked mobile number and password. Registration
+and recovery do not collect or verify phone numbers. Staff and separate Buy
+Leads credentials are unchanged.
 
-Firebase provides contact verification. MarineMart stores password hashes and
+Firebase verifies email addresses. MarineMart stores password hashes and
 hashed contact lookups in private Blob or the local data directory. Use a strong
 `MARINEMART_SESSION_KEY` or the existing `MARINEMART_ADMIN_KEY` on the server.
 Keep development, preview and production storage and signing keys separate.
 
-### Firebase setup for real messages
+### Firebase setup for email links
 
-1. In Firebase Authentication, enable **Email/Password**, **Email link
-   (passwordless sign-in)** and **Phone**. Add each site hostname, including
+1. In [Firebase Authentication](https://firebase.google.com/docs/auth/web/email-link-auth),
+   enable **Email/Password** and **Email link (passwordless sign-in)**.
+   Add each site hostname, including
    `marine-mart.com`, `www.marine-mart.com` and `marinemart.vercel.app`, to
    Authorized domains. Keep the default Firebase email action handler.
-2. Set `FIREBASE_PROJECT_ID` and `FIREBASE_API_KEY` from the Firebase web app
-   configuration. The browser uses this web API key for phone verification.
-   Never use a service account key here. The key must allow Firebase Auth
-   requests from both the browser and the server.
-3. Limit the Firebase SMS region policy to your markets, review quotas and
-   billing, and set `FIREBASE_SMS_MODE=live` only when ready to send real SMS.
-   Add these settings to Vercel and redeploy, or to `.env.local` and restart.
-   The app does not enable billing or enforce a daily spending cap.
-   [Firebase limits](https://firebase.google.com/docs/auth/limits) require
-   Blaze for real SMS and limit Spark to five email sign-in links per day.
-   [Google Identity Platform pricing](https://cloud.google.com/identity-platform/pricing)
-   lists the first ten SMS per day as unbilled. Additional messages can cost money.
+2. Set `FIREBASE_API_KEY` to the Firebase web app's API key in Vercel and
+   redeploy, or set it in `.env.local` and restart the development server.
+   The key must allow Firebase Auth requests from the server. Never use a
+   service account key here.
+3. Check the project's [email sign-in link quota](https://firebase.google.com/docs/auth/limits)
+   before launch. Both registration and password reset use this quota.
 
 ### Test without sending messages
 
@@ -80,11 +76,9 @@ npx firebase-tools emulators:start --only auth --project demo-marinemart --confi
 
 For the Next.js development server, set `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9198`
 and `MARINEMART_DATA_DIR=.marinemart/auth-demo` locally. Use a local signing key,
-unset private Blob credentials and run `npm run dev`. Use the link and code printed
-in the emulator terminal. The emulator is ignored on Vercel and in production.
-For Firebase console test numbers, use a separate development project and set
-`FIREBASE_TEST_PHONE` to the exact fictional number including country code.
-Leave live mode off. Never configure fictional numbers on a production project.
+unset private Blob credentials and run `npm run dev`. Open the link printed
+in the emulator terminal in the same browser that requested it. The emulator
+is ignored on Vercel and in production.
 
 Run `npx tsx --test tests/marketplace-auth.test.ts` for isolated API tests.
 

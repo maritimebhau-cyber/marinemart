@@ -3,6 +3,11 @@ export type SellerProfile = { company: string; email: string; categories: string
 export type Lead = { id: string; product: string; categoryId: string; location: string; created: string; saved: boolean };
 export type LeadPage = { leads: Lead[]; locations: string[]; total: number; savedCount: number; matched: number };
 export type Contact = { email: string; phone: string };
+export type BuyerRequirement = {
+  id: string;
+  product: string;
+  details?: Contact & { categoryId: string; location: string; created: string };
+};
 
 // Suggestions only. A buyer's explicit category choice always takes precedence.
 const words = (text: string) => text.toLowerCase().match(/[a-z0-9]+/g)

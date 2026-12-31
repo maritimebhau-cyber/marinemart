@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef } from "react";
 import type { StaticImageData } from "next/image";
-import { ExternalLink, MessageSquare, ChevronUp, Search, ChevronDown, ShoppingCart, MapPin, Phone, User, Star, CheckCircle, XCircle, ArrowLeftRight } from "lucide-react";
+import { ExternalLink, MessageSquare, ChevronUp, Search, ChevronDown, ShoppingCart, MapPin, Phone, User, Star, XCircle } from "lucide-react";
 import Image from "next/image";
+import ShippingNotice from "../../component/shipwitheim/ShippingNotice";
 import buyertoolsbgimage from "../../../public/images/buyertoolsbgimage.jpeg";
 
 // --- INTERFACES ---
@@ -95,18 +96,6 @@ interface PastSearch {
 interface PastSearchGroup {
   date: string;
   searches: PastSearch[];
-}
-
-interface TransportService {
-  id: string;
-  label: string;
-  icon: string;
-  desc: string;
-}
-
-interface WeightOption {
-  id: string;
-  label: string;
 }
 
 // --- DATA ---
@@ -339,16 +328,6 @@ const productCategorySections: ProductCategorySection[] = [
   },
 ];
 
-// --- SHIP WITH MARINEMART DATA ---
-const transportServices: TransportService[] = [
-  { id: 'full-truck', label: 'Full Truck', icon: '🚚', desc: 'More than 2.5 Tons' },
-  { id: 'part-truck', label: 'Part Truck', icon: '🚐', desc: '30 Kg to 2500 Kg' },
-  { id: 'courier', label: 'Courier', icon: '📦', desc: 'Less than 30 Kg' },
-];
-
-const pickupPopularCities: string[] = ['Delhi', 'Mumbai', 'Pune', 'Kolkata'];
-const dropPopularCities: string[] = ['Mumbai', 'Delhi', 'Ahmedabad', 'Pune'];
-
 // --- MAIN COMPONENT ---
 
 export default function MarineKmartDashboard() {
@@ -428,281 +407,9 @@ export default function MarineKmartDashboard() {
     setSearchQuery(term);
   };
 
-  // --- SHIP WITH MARINEMART COMPONENT ---
-  const ShipWithMarineMartPage = () => {
-    const [selectedTransportService, setSelectedTransportService] = useState<string>('full-truck');
-    const [pickupCity, setPickupCity] = useState<string>('');
-    const [dropCity, setDropCity] = useState<string>('');
-    const [selectedWeight, setSelectedWeight] = useState<string>('');
-    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  // --- TAB CONTENT ---
 
-    const getWeightOptions = useCallback((): WeightOption[] => {
-      if (selectedTransportService === 'courier') {
-        return [
-          { id: 'upto5', label: 'Upto 5 Kg' },
-          { id: '5to10', label: '5 to 10 Kg' },
-          { id: '11to20', label: '11 to 20 Kg' },
-          { id: 'morethan20', label: 'More than 20 Kg' }
-        ];
-      }
-      return [
-        { id: 'morethan18', label: 'More than 18 Ton' },
-        { id: '9to18', label: '9 to 18 Ton' },
-        { id: '3to9', label: '3 to 9 Ton' },
-        { id: 'upto3', label: 'Upto 3 Ton' }
-      ];
-    }, [selectedTransportService]);
-
-    const handleTransportSubmit = useCallback(async (): Promise<void> => {
-      if (!pickupCity.trim() || !dropCity.trim() || !selectedWeight) {
-        alert('Please fill in all required fields');
-        return;
-      }
-      setIsSubmitting(true);
-      try {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        alert('Finding services...');
-      } catch (error) {
-        console.error('Submission error:', error);
-        alert('An error occurred. Please try again.');
-      } finally {
-        setIsSubmitting(false);
-      }
-    }, [pickupCity, dropCity, selectedWeight]);
-
-    const clearPickup = useCallback((): void => setPickupCity(''), []);
-    const clearDrop = useCallback((): void => setDropCity(''), []);
-
-    const handleServiceChange = useCallback((serviceId: string): void => {
-      setSelectedTransportService(serviceId);
-      setSelectedWeight('');
-    }, []);
-
-    const handleSwapCities = useCallback((): void => {
-      setPickupCity(dropCity);
-      setDropCity(pickupCity);
-    }, [pickupCity, dropCity]);
-
-    return (
-      <div className="min-h-screen bg-gray-100 font-sans w-full">
-        {/* Hero Section */}
-        <div className="relative h-[50vh] min-h-[400px] w-full">
-          <div className="absolute inset-0 z-0">
-            <Image
-              src={buyertoolsbgimage}
-              alt="Transportation background"
-              fill
-              className="object-cover"
-              priority
-              sizes="100vw"
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-[rgba(50,60,100,0.6)] to-[rgba(50,60,100,0.6)]" />
-          </div>
-          
-          <div className="relative z-10 w-full px-4 h-full flex flex-col justify-center items-center">
-            <h1 className="text-white text-2xl md:text-3xl font-bold text-center mb-6 md:mb-8 font-sans">
-              Book Transportation Service
-            </h1>
-            
-            <div className="flex justify-center gap-3 md:gap-4 flex-wrap">
-              {transportServices.map((service) => (
-                <button
-                  key={service.id}
-                  type="button"
-                  onClick={() => handleServiceChange(service.id)}
-                  className={`bg-white rounded-lg p-3 md:p-4 w-32 md:w-48 flex flex-col items-center hover:shadow-xl transition-all relative ${
-                    selectedTransportService === service.id ? 'ring-2 ring-teal-600 shadow-xl' : ''
-                  }`}
-                  aria-pressed={selectedTransportService === service.id}
-                  aria-label={`Select ${service.label} service`}
-                >
-                  <span className="text-3xl md:text-4xl mb-1 md:mb-2" role="img" aria-label={service.label}>
-                    {service.icon}
-                  </span>
-                  <span className="font-bold text-gray-800 text-sm md:text-base mb-1 font-sans">
-                    {service.label}
-                  </span>
-                  <span className="text-xs md:text-sm text-gray-600 text-center leading-tight font-sans">
-                    {service.desc}
-                  </span>
-                  
-                  {selectedTransportService === service.id && (
-                    <span className="absolute bottom-0 left-0 right-0 h-1.5 bg-teal-600 rounded-b-lg" />
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Booking Form Card */}
-        <div className="w-full px-4 -mt-16 md:-mt-20 relative z-10 pb-8">
-          <div className="bg-white rounded-lg shadow-xl p-4 md:p-8 w-full">
-            <h2 className="text-base md:text-lg font-bold mb-4 md:mb-5 text-gray-800 font-sans">
-              Enter Your Shipment Details
-            </h2>
-            
-            <div className="flex flex-col md:flex-row md:items-start gap-4 md:gap-6 w-full">
-              {/* Pickup City */}
-              <div className="flex-1">
-                <label htmlFor="pickup-city" className="block text-sm font-bold mb-2 text-gray-700 font-sans">
-                  Pickup City <span className="text-red-500" aria-label="required">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    id="pickup-city"
-                    type="text"
-                    placeholder="Enter pickup city"
-                    value={pickupCity}
-                    onChange={(e) => setPickupCity(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500 pr-8 text-sm font-sans"
-                    aria-required="true"
-                  />
-                  {pickupCity && (
-                    <button
-                      type="button"
-                      onClick={clearPickup}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm p-1"
-                      aria-label="Clear pickup city"
-                      title="Clear"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-                <div className="mt-2 flex items-center gap-2 flex-wrap">
-                  <span className="text-xs text-blue-600 font-bold font-sans">Popular:</span>
-                  {pickupPopularCities.map((city) => (
-                    <button
-                      key={`pickup-${city}`}
-                      type="button"
-                      onClick={() => setPickupCity(city)}
-                      className="text-xs px-2 py-0.5 border border-gray-300 rounded-full hover:bg-gray-50 text-gray-700 transition-colors font-sans"
-                    >
-                      {city}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Swap Icon */}
-              <div className="flex md:items-start justify-center md:pt-8 order-3 md:order-2">
-                <button
-                  type="button"
-                  onClick={handleSwapCities}
-                  className="w-9 h-9 rounded-full border-2 border-gray-300 flex items-center justify-center bg-white flex-shrink-0 rotate-90 md:rotate-0 hover:border-teal-500 hover:text-teal-600 transition-colors"
-                  aria-label="Swap pickup and drop cities"
-                  title="Swap cities"
-                >
-                  <ArrowLeftRight className="w-4 h-4 text-gray-400" />
-                </button>
-              </div>
-
-              {/* Drop City */}
-              <div className="flex-1 order-2 md:order-3">
-                <label htmlFor="drop-city" className="block text-sm font-bold mb-2 text-gray-700 font-sans">
-                  Drop City <span className="text-red-500" aria-label="required">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    id="drop-city"
-                    type="text"
-                    placeholder="Enter drop city"
-                    value={dropCity}
-                    onChange={(e) => setDropCity(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500 pr-8 text-sm font-sans"
-                    aria-required="true"
-                  />
-                  {dropCity && (
-                    <button
-                      type="button"
-                      onClick={clearDrop}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm p-1"
-                      aria-label="Clear drop city"
-                      title="Clear"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-                <div className="mt-2 flex items-center gap-2 flex-wrap">
-                  <span className="text-xs text-blue-600 font-bold font-sans">Popular:</span>
-                  {dropPopularCities.map((city) => (
-                    <button
-                      key={`drop-${city}`}
-                      type="button"
-                      onClick={() => setDropCity(city)}
-                      className="text-xs px-2 py-0.5 border border-gray-300 rounded-full hover:bg-gray-50 text-gray-700 transition-colors font-sans"
-                    >
-                      {city}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Material Weight */}
-              <div className="flex-1 order-4">
-                <fieldset>
-                  <legend className="block text-sm font-bold mb-2 text-gray-700 font-sans">
-                    Material Weight <span className="text-red-500" aria-label="required">*</span>
-                    <span 
-                      className="ml-1 inline-flex items-center justify-center w-4 h-4 text-xs border border-gray-400 rounded-full text-gray-500 cursor-help"
-                      title="Select the approximate weight of your shipment"
-                      aria-label="Weight information"
-                    >
-                      ⓘ
-                    </span>
-                  </legend>
-                  <div className="grid grid-cols-2 gap-2">
-                    {getWeightOptions().map((option) => (
-                      <label
-                        key={option.id}
-                        htmlFor={`weight-${option.id}`}
-                        className="flex items-center space-x-2 cursor-pointer hover:bg-gray-50 p-1 rounded"
-                      >
-                        <input
-                          id={`weight-${option.id}`}
-                          type="radio"
-                          name="weight"
-                          value={option.id}
-                          checked={selectedWeight === option.id}
-                          onChange={(e) => setSelectedWeight(e.target.value)}
-                          className="w-3.5 h-3.5 text-teal-600 focus:ring-teal-500 cursor-pointer"
-                        />
-                        <span className="text-xs text-gray-700 font-sans">{option.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-              </div>
-            </div>
-
-            {/* Progress Dots */}
-            <div className="flex justify-center gap-2 mt-6 mb-5" role="progressbar" aria-valuenow={1} aria-valuemax={2} aria-label="Form progress">
-              <span className="w-2 h-2 rounded-full bg-teal-600" />
-              <span className="w-2 h-2 rounded-full bg-gray-300" />
-            </div>
-
-            {/* Submit Button */}
-            <div className="text-center">
-              <button
-                type="button"
-                onClick={handleTransportSubmit}
-                disabled={isSubmitting}
-                className="bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 disabled:cursor-not-allowed text-white font-bold px-12 md:px-16 py-2.5 rounded-md transition-colors shadow-md text-sm w-full md:w-auto font-sans"
-              >
-                {isSubmitting ? 'Submitting...' : 'Submit'}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  // --- OTHER PAGE COMPONENTS ---
-
-  const MyOrdersPage = () => (
+  const renderMyOrders = () => (
     <div className="w-full px-4 py-6 bg-gray-50 min-h-screen font-sans">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -840,7 +547,7 @@ export default function MarineKmartDashboard() {
     </div>
   );
 
-  const ProductsOfInterestPage = () => (
+  const renderProductsOfInterest = () => (
     <div className="w-full px-4 py-6 bg-white min-h-screen font-sans">
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         {productsOfInterest.map((product) => (
@@ -870,7 +577,7 @@ export default function MarineKmartDashboard() {
     </div>
   );
 
-  const RecommendedCategoriesPage = () => (
+  const renderRecommendedCategories = () => (
     <div className="w-full px-4 py-6 bg-white min-h-screen font-sans">
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
         {categories.map((category) => (
@@ -896,7 +603,7 @@ export default function MarineKmartDashboard() {
     </div>
   );
 
-  const PastSearchesPage = () => (
+  const renderPastSearches = () => (
     <div className="w-full bg-white min-h-screen font-sans">
       <div className="border border-gray-200 rounded-lg overflow-hidden">
         {pastSearches.map((group, groupIndex) => (
@@ -929,7 +636,7 @@ export default function MarineKmartDashboard() {
     </div>
   );
 
-  const ServicesForBusinessGrowthPage = () => (
+  const renderServicesForBusinessGrowth = () => (
     <div className="w-full px-4 py-6 bg-white font-sans">
       <div className="mb-4">
         <h1 className="text-2xl font-bold text-gray-900 mb-3 font-sans">Services for Business Growth</h1>
@@ -1227,19 +934,19 @@ export default function MarineKmartDashboard() {
       </nav>
 
       {/* MAIN CONTENT */}
-      <main className="w-full">
+      <main key={activeTab} className="w-full">
         {activeTab === "My Orders" ? (
-          <MyOrdersPage />
+          renderMyOrders()
         ) : activeTab === "Services For Business Growth" ? (
-          <ServicesForBusinessGrowthPage />
+          renderServicesForBusinessGrowth()
         ) : activeTab === "Products Of Interest" ? (
-          <ProductsOfInterestPage />
+          renderProductsOfInterest()
         ) : activeTab === "Recommended Categories" ? (
-          <RecommendedCategoriesPage />
+          renderRecommendedCategories()
         ) : activeTab === "Past Searches" ? (
-          <PastSearchesPage />
+          renderPastSearches()
         ) : activeTab === "Ship with MarineMart" ? (
-          <ShipWithMarineMartPage />
+          <ShippingNotice />
         ) : activeTab === "Post Buy Requirement" ? (
           <>
             {/* Hero Section */}
@@ -1459,16 +1166,17 @@ export default function MarineKmartDashboard() {
         )}
       </main>
 
-      {/* Back to Top */}
-      <div className="fixed bottom-4 right-4 flex flex-col items-center z-40">
-        <button 
-          onClick={scrollToTop}
-          className="bg-white border border-gray-300 rounded-full p-2 shadow-md hover:shadow-lg transition-shadow"
-        >
-          <ChevronUp className="w-5 h-5 text-gray-600" />
-        </button>
-        <span className="text-xs text-gray-600 mt-1 font-bold font-sans">Back to Top</span>
-      </div>
+      {activeTab !== "Ship with MarineMart" && (
+        <div className="fixed bottom-4 right-4 flex flex-col items-center z-40">
+          <button
+            onClick={scrollToTop}
+            className="bg-white border border-gray-300 rounded-full p-2 shadow-md hover:shadow-lg transition-shadow"
+          >
+            <ChevronUp className="w-5 h-5 text-gray-600" />
+          </button>
+          <span className="text-xs text-gray-600 mt-1 font-bold font-sans">Back to Top</span>
+        </div>
+      )}
     </div>
   );
 }

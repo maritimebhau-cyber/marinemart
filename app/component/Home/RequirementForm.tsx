@@ -35,10 +35,6 @@ export default function RequirementForm({ categories, fixedCategory, service = '
     if (busy) return;
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
-    if (!values.email && !values.mobile) {
-      setError('Enter an email or mobile number.');
-      return;
-    }
     const dialCode = defaultCountries.find(country => country[1] === values.dialCode)?.[2];
     setBusy(true);
     setError('');
@@ -48,6 +44,12 @@ export default function RequirementForm({ categories, fixedCategory, service = '
         body: JSON.stringify({ ...values, categoryId: values.categoryId || categoryId, dialCode }),
       });
       const result = await response.json();
+      if (response.status === 401) {
+        setBusy(false);
+        setError('Sign in to send your request.');
+        window.dispatchEvent(new Event('marinemart:signin'));
+        return;
+      }
       if (!response.ok) { setBusy(false); setError(result.error || 'Please try again.'); return; }
       if (fixedCategory) {
         setSubmitted(true);
@@ -81,6 +83,7 @@ export default function RequirementForm({ categories, fixedCategory, service = '
         aria-labelledby={`${id}-title`}
         onSubmit={handleSubmit}
         method="post"
+        noValidate
         className={`rounded-xl bg-white px-4 py-[22px] text-[13px] leading-[18px] sm:px-[26px] ${fixedCategory ? '[&>div]:h-10' : ''}`}
       >
         <h3 id={`${id}-title`} className="mb-4 text-xl font-bold text-teal-700">
@@ -109,11 +112,8 @@ export default function RequirementForm({ categories, fixedCategory, service = '
             placeholder={fixedCategory ? 'Service needed' : 'Product / Service'}
             value={product}
             onChange={event => setDraft({ service, value: event.target.value })}
-            minLength={2}
             maxLength={160}
             required
-            pattern=".*\S.*"
-            title="Enter a product or service name."
             className={inputClass}
           />
         </div>
@@ -158,8 +158,6 @@ export default function RequirementForm({ categories, fixedCategory, service = '
             type="tel"
             autoComplete="tel-national"
             placeholder={fixedCategory ? 'Mobile number' : 'Enter your mobile number'}
-            pattern="(?:\d[ \-]?){6,15}"
-            title="Enter 6 to 15 digits, with optional spaces or hyphens."
             className={inputClass}
           />
         </div>

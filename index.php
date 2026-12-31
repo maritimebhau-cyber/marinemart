@@ -4,7 +4,7 @@ declare(strict_types=1);
 // The Hostinger Git integration runs PHP. The existing Next.js deployment
 // renders every page and handles the API, including React Server Components.
 const APP_ORIGIN = 'https://marinemart.vercel.app';
-const APP_COOKIES = ['marinemart_admin', 'mm_seller', 'mm_dealhub'];
+const APP_COOKIES = ['mm_marketplace', 'mm_verification', 'marinemart_admin', 'mm_seller', 'mm_dealhub'];
 
 function failRequest(int $status, string $message): void
 {
@@ -69,6 +69,7 @@ if ($write) {
         failRequest(403, 'Please use the form on MarineMart.');
     }
     $headers[] = 'Origin: ' . APP_ORIGIN;
+    $headers[] = 'X-MarineMart-Host: ' . $host;
     $type = $_SERVER['CONTENT_TYPE'] ?? '';
     $limit = 17 * 1024 * 1024;
     if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $limit) {

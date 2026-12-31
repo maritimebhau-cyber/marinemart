@@ -3,10 +3,11 @@ import Form from 'next/form';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
-  Calculator, FileText, Handshake, Lock, MessageCircle, MessageSquare,
+  Calculator, FileText, Handshake, MessageCircle, MessageSquare,
   Package, Phone, ShieldCheck, Smartphone, Store, TrendingUp, Zap,
 } from 'lucide-react';
 import { readBuyerCatalog } from '../../lib/buyerCatalog';
+import { readContent } from '../../lib/maritimeContent';
 import styles from '../../component/styles/Buyer.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -66,7 +67,13 @@ function MoreCard({ icon, title, desc, btn, variant }: CardProps) {
 
 /* ================= MAIN PAGE ================= */
 export default async function BuyerPage() {
-  const { categories, products } = await readBuyerCatalog();
+  // A product database outage should not strand a signed-in buyer on an error page.
+  const catalog = await readBuyerCatalog().catch(error => {
+    console.error('Buyer catalog unavailable', (error as NodeJS.ErrnoException).code);
+    return null;
+  });
+  const categories = catalog?.categories ?? (await readContent()).categories;
+  const products = catalog?.products ?? [];
   return (
     <div className={styles.container}>
       {/* ===== SEARCH BAR ===== */}
@@ -103,25 +110,20 @@ export default async function BuyerPage() {
           </div>
         </div>
 
-        {/* ===== RIGHT: LOGIN CARD ===== */}
+        {/* Buyer access is already checked by the dashboard layout. */}
         <div className={styles.loginCard}>
           <h3>
-            <Lock /> Complete Your Login
+            <ShieldCheck /> Your buyer account
           </h3>
 
           <p className={styles.loginSub}>
-            Secure access to your account via OTP verification.
+            Keep your contact details up to date so suppliers can reach you.
           </p>
-
-          <button className={styles.otpBtn}>Send OTP</button>
-
-          <p className={styles.switchUser}>
-            Sign in as different user
-          </p>
+          <Link className={styles.profileBtn} href="/dashboard/profile">View my profile</Link>
 
           <hr />
 
-          <h4>Unlock Full Access & Features:</h4>
+          <h4>Buyer tools</h4>
 
           <ul>
             <li>
@@ -151,6 +153,11 @@ export default async function BuyerPage() {
         </div>
       </div>
 
+      {!catalog && (
+        <p role="status" className="my-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
+          Product listings are temporarily unavailable. You can still browse maritime categories.
+        </p>
+      )}
       {products.length > 0 && (
         <section className={styles.sectionCard}>
           <h2 className="font-semibold">Products</h2>

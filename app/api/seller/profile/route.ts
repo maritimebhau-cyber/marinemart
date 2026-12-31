@@ -3,6 +3,9 @@ import { compare, hash } from 'bcryptjs';
 import { z } from 'zod';
 import { db, LeadError } from '../../../lib/leadStorage';
 import {
+  createBlobSeller, findBlobSellerByEmail, updateBlobSeller, usesBuyLeadsBlob,
+} from '../../../lib/buyLeadsBlob';
+import {
   categoryId, currentSeller, failed, json, payload, signIn, signOut, throttle, type Seller,
 } from '../../../lib/sellerSession';
 
@@ -32,16 +35,21 @@ export async function POST(request: NextRequest) {
     const { email, password } = credentials.parse(body);
     if (body.action === 'register') {
       const { company, categories } = preferences.parse(body);
-      const result = await db().query<Seller>(
-        'INSERT INTO mm_sellers (email, company, categories, password_hash) VALUES ($1,$2,$3,$4) ON CONFLICT (email) DO NOTHING RETURNING id, email, company, categories',
-        [email, company, categories, await hash(password, 12)],
-      );
-      if (!result.rows[0]) throw new LeadError('This email already has a seller profile. Please sign in.', 409);
-      return await signIn(result.rows[0]);
+      const passwordHash = await hash(password, 12);
+      const seller = usesBuyLeadsBlob()
+        ? await createBlobSeller({ company, email, categories, password_hash: passwordHash })
+        : (await db().query<Seller>(
+          'INSERT INTO mm_sellers (email, company, categories, password_hash) VALUES ($1,$2,$3,$4) ON CONFLICT (email) DO NOTHING RETURNING id, email, company, categories',
+          [email, company, categories, passwordHash],
+        )).rows[0];
+      if (!seller) throw new LeadError('This email already has a seller profile. Please sign in.', 409);
+      return await signIn(seller);
     }
-    const { rows: [seller] } = await db().query<Seller & { password_hash: string }>(
-      'SELECT id, company, email, categories, password_hash FROM mm_sellers WHERE email = $1', [email],
-    );
+    const seller = usesBuyLeadsBlob()
+      ? await findBlobSellerByEmail(email)
+      : (await db().query<Seller & { password_hash: string }>(
+        'SELECT id, company, email, categories, password_hash FROM mm_sellers WHERE email = $1', [email],
+      )).rows[0];
     if (body.action !== 'login' || !seller || !await compare(password, seller.password_hash)) {
       throw new LeadError('Check your seller email and password.', 401);
     }
@@ -53,7 +61,8 @@ export async function PATCH(request: NextRequest) {
   try {
     const { company, categories } = preferences.parse(await payload(request));
     const seller = await currentSeller(request);
-    await db().query('UPDATE mm_sellers SET company = $1, categories = $2 WHERE id = $3', [company, categories, seller.id]);
+    if (usesBuyLeadsBlob()) await updateBlobSeller(seller.id, { company, categories });
+    else await db().query('UPDATE mm_sellers SET company = $1, categories = $2 WHERE id = $3', [company, categories, seller.id]);
     return json({ profile: { company, categories, email: seller.email } });
   } catch (error) { return failed(error); }
 }

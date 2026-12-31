@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { BuyerCatalog } from '../../lib/buyerCatalog';
 import type { Deal, DealAction } from '../../api/buyer/deals/route';
 import { useDeals } from './useDeals';
+import { signOutMarketplace } from '../../lib/marketplaceRole';
 import SearchProducts, { type QuoteItem } from './SearchProducts';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -450,8 +451,11 @@ const ProfilePage = () => (
                 key={idx}
                 className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors ${item.color} ${item.divider ? 'mt-4 border-t border-slate-100 pt-4' : ''}`}
               >
-                <item.icon size={18} />
-                <span>{item.label}</span>
+                  {item.label === 'Log Out' ? (
+                    <button type="button" className="flex w-full items-center gap-3" onClick={signOutMarketplace}>
+                      <item.icon size={18} /> {item.label}
+                    </button>
+                  ) : <><item.icon size={18} /><span>{item.label}</span></>}
               </li>
             ))}
           </ul>

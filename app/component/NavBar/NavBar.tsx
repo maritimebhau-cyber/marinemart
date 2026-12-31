@@ -38,13 +38,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter, usePathname } from 'next/navigation';
-import { BuyerSignInForm } from '../RegistrationFields';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import { MarketplaceSignInForm } from '../RegistrationFields';
 import MarineMartlogo from '../../../public/images/marinemart.png';
 import {
-  clearMarketplaceRole,
-  getMarketplaceRole,
-  marketplaceRoleChangeEvent,
+  signOutMarketplace,
   type MarketplaceRole,
 } from '../../lib/marketplaceRole';
 
@@ -98,7 +96,10 @@ const CustomerSupportMenu: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   );
 };
 
-export default function Navbar() {
+export default function Navbar({ accountRole, name, verified }: {
+  accountRole: MarketplaceRole | null; name?: string; verified?: boolean;
+}) {
+  const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const isCategoryPage = pathname.startsWith('/categories/');
@@ -134,25 +135,29 @@ export default function Navbar() {
     "Hyderabad", "Kolkata", "Pune", "Ahmedabad"
   ];
   
-  const [signInDialogOpen, setSignInDialogOpen] = useState(false);
-  const [accountRole, setAccountRole] = useState<MarketplaceRole | null>(null);
-  const [isSignedIn, setIsSignedIn] = useState(false);
+  const [manualSignIn, setSignInDialogOpen] = useState(false);
+  const isSignedIn = accountRole !== null;
+  const prompt = pathname === '/' && !isSignedIn ? searchParams.get('signin') : null;
+  const signInDialogOpen = manualSignIn || prompt === 'login' || prompt === 'register' || prompt === 'reset';
   const isSellerPage = accountRole === 'seller' && (
     pathname?.includes('/component/seller') ||
     pathname === '/seller' ||
     pathname?.startsWith('/sellerdashboard')
   );
-  const [buyerContact, setBuyerContact] = useState("");
-  const userInfo = accountRole === 'buyer'
-    ? { name: "Buyer", contact: buyerContact, verified: false }
-    : { name: "Ritik", contact: "8518900153", verified: true };
+  const userInfo = { name: name || (accountRole === 'seller' ? 'Seller' : 'Buyer'),
+    contact: accountRole === 'seller' ? 'Seller account' : 'Buyer account', verified };
 
   const signInDialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const open = () => setSignInDialogOpen(true);
+    window.addEventListener('marinemart:signin', open);
+    return () => window.removeEventListener('marinemart:signin', open);
+  }, []);
   useEffect(() => {
     const dialog = signInDialogRef.current;
     if (!signInDialogOpen || !dialog) return;
     dialog.showModal();
-    dialog.querySelector<HTMLInputElement>('input[name="mobile"]')?.focus();
+    dialog.querySelector<HTMLInputElement>('input:not([type="hidden"])')?.focus();
   }, [signInDialogOpen]);
 
   const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -182,22 +187,6 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    const syncAccountRole = () => {
-      const role = getMarketplaceRole();
-      setAccountRole(role);
-      setIsSignedIn(role !== null);
-      if (role !== 'buyer') setBuyerContact("");
-    };
-
-    syncAccountRole();
-    window.addEventListener(marketplaceRoleChangeEvent, syncAccountRole);
-    window.addEventListener('storage', syncAccountRole);
-    return () => {
-      window.removeEventListener(marketplaceRoleChangeEvent, syncAccountRole);
-      window.removeEventListener('storage', syncAccountRole);
-    };
-  }, []);
 
   const detectLocation = useCallback(() => {
     if (!navigator.geolocation) {
@@ -261,24 +250,19 @@ export default function Navbar() {
     }
   }, [isMobile, isTablet]);
 
-  const handleSignInClick = () => setSignInOpen(!signInOpen);
+  const handleSignInClick = () => {
+    setSignInOpen(false);
+    setSignInDialogOpen(true);
+  };
   const handleHelpClick = () => setHelpOpen(!helpOpen);
   const handleUserMenuClick = () => setUserMenuOpen(!userMenuOpen);
 
-  const handleCloseSignInDialog = () => setSignInDialogOpen(false);
-
-  const handleBuyerSignIn = (contact: string) => {
-    setBuyerContact(contact);
-    handleCloseSignInDialog();
+  const handleCloseSignInDialog = () => {
+    setSignInDialogOpen(false);
+    if (prompt) router.replace('/', { scroll: false });
   };
 
-  const handleSignOut = () => {
-    clearMarketplaceRole();
-    setAccountRole(null);
-    setIsSignedIn(false);
-    setUserMenuOpen(false);
-    router.push("/");
-  };
+  const handleSignOut = signOutMarketplace;
 
   const toggleMobileMenu = () => setMobileMenuOpen(!mobileMenuOpen);
   const toggleMobileSearch = () => setMobileSearchOpen(!mobileSearchOpen);
@@ -332,8 +316,8 @@ export default function Navbar() {
             </button>
             <p className="text-xs text-gray-600 mt-3 text-center">
               New to MarineMart?{' '}
-              <Link href="/join" className="text-blue-600 font-medium underline">
-                Join Now
+              <Link href="/join" onClick={() => setSignInOpen(false)} className="text-blue-600 font-medium underline">
+                Sign up
               </Link>
             </p>
           </div>
@@ -505,7 +489,7 @@ export default function Navbar() {
               <p className="font-semibold text-sm mb-1 truncate">{userInfo.name}</p>
               <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span className="text-xs text-gray-500">
-                  {userInfo.contact || "+91 ••••• •••••"}
+                  {userInfo.contact}
                 </span>
                 {userInfo.verified && (
                   <span className="flex items-center bg-green-100 px-2 py-0.5 rounded gap-1">
@@ -757,8 +741,8 @@ export default function Navbar() {
                 </button>
                 <p className="text-xs text-gray-600 mt-2 text-center">
                   New here?{' '}
-                  <Link href="/join" className="text-blue-600 font-medium">
-                    Join Now
+                  <Link href="/join" onClick={toggleMobileMenu} className="text-blue-600 font-medium">
+                    Sign up
                   </Link>
                 </p>
               </div>
@@ -1192,9 +1176,9 @@ export default function Navbar() {
           ref={signInDialogRef}
           aria-labelledby="sign-in-title"
           onClose={handleCloseSignInDialog}
-          className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[420px] overflow-y-auto rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+          className="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[440px] overflow-y-auto rounded-xl bg-white p-0 shadow-2xl backdrop:bg-slate-950/55"
         >
-          <div className="relative bg-indigo-900 p-6 text-center">
+          <div className="relative flex items-center justify-center gap-2 bg-indigo-900 px-12 py-4">
             <button
               type="button"
               aria-label="Close sign in"
@@ -1203,23 +1187,19 @@ export default function Navbar() {
             >
               <X className="size-5" />
             </button>
-            <h2 id="sign-in-title" className="text-xl font-bold text-white">Welcome Back</h2>
-            <p className="mt-1 text-sm text-white/80">Sign in to continue</p>
+            <Image src={MarineMartlogo} alt="" unoptimized className="size-8 rounded-lg bg-white object-contain" />
+            <h2 id="sign-in-title" className="text-xl font-bold text-white">MarineMart<span className="sr-only"> account</span></h2>
           </div>
-          <div className="space-y-5 p-4 sm:p-6">
-            <BuyerSignInForm onSignIn={handleBuyerSignIn} />
+          <div className="space-y-4 px-5 py-5 sm:px-7">
+            <MarketplaceSignInForm
+              key={prompt}
+              initialRole={searchParams.get('type') === 'seller' ? 'seller' : 'buyer'}
+              initialMode={prompt === 'register' || prompt === 'reset' ? prompt : 'login'}
+              passwordChanged={prompt === 'login' && searchParams.get('updated') === '1'}
+              next={prompt ? searchParams.get('next') : null}
+            />
             <p className="text-center text-xs text-gray-500">
               By continuing, you agree to our Terms of Service and Privacy Policy
-            </p>
-            <p className="text-center text-sm text-gray-600">
-              Registering to sell?{' '}
-              <Link
-                href="/component/seller"
-                onClick={handleCloseSignInDialog}
-                className="font-semibold text-teal-700 hover:underline"
-              >
-                Continue to seller registration
-              </Link>
             </p>
           </div>
         </dialog>

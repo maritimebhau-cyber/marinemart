@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { currentSeller, failed, json, payload, throttle } from '../../../lib/sellerSession';
 import { db, LeadError } from '../../../lib/leadStorage';
+import { getBlobLeadContact, listBlobLeads, setBlobLeadSaved, usesBuyLeadsBlob } from '../../../lib/buyLeadsBlob';
 
 const filters = z.object({
   tab: z.enum(['relevant', 'recent', 'saved']).default('relevant'),
@@ -16,6 +17,9 @@ export async function GET(request: NextRequest) {
   try {
     const seller = await currentSeller(request);
     const { tab, category, location, q, order, page } = filters.parse(Object.fromEntries(request.nextUrl.searchParams));
+    if (usesBuyLeadsBlob()) {
+      return json(await listBlobLeads({ sellerId: seller.id, categories: seller.categories, tab, category, location, q, order, page }));
+    }
     const direction = order === 'oldest' ? 'ASC' : 'DESC';
     // The same category restriction applies to every tab, filter, count and page.
     const result = await db().query(`
@@ -51,6 +55,11 @@ export async function POST(request: NextRequest) {
     throttle(request, 'lead-action', 60);
     const { id, action } = operation.parse(await payload(request));
     const seller = await currentSeller(request);
+    if (usesBuyLeadsBlob()) {
+      if (action === 'contact') return json(await getBlobLeadContact({ id, categories: seller.categories }));
+      await setBlobLeadSaved({ sellerId: seller.id, enquiryId: id, saved: action === 'save' });
+      return json({ saved: action === 'save' });
+    }
     const result = await db().query(
       'SELECT email, phone FROM mm_enquiries WHERE id = $1 AND category_id = ANY($2::text[])',
       [id, seller.categories],

@@ -8,7 +8,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AccountRoleGuard role="seller" allowSellerRegistration>
+    <AccountRoleGuard role="seller">
       <div data-seller-dashboard className="flex h-screen">
 
         {/* FIXED SIDEBAR */}

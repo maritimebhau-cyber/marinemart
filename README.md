@@ -35,6 +35,59 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Buyer and seller accounts
+
+Open [Sign up](http://localhost:3000/join) or [Sign in](http://localhost:3000/?signin=login).
+New members verify an email link in the same browser, confirm a six-digit SMS
+code and choose a password. Either contact and the password then work for sign-in.
+**Forgot password?** verifies one registered contact and invalidates previous
+marketplace sessions. Older single-contact accounts keep their original login.
+The new session cookie requires existing members to sign in once after upgrading.
+Staff and separate Buy Leads credentials are unchanged.
+
+Firebase provides contact verification. MarineMart stores password hashes and
+hashed contact lookups in private Blob or the local data directory. Use a strong
+`MARINEMART_SESSION_KEY` or the existing `MARINEMART_ADMIN_KEY` on the server.
+Keep development, preview and production storage and signing keys separate.
+
+### Firebase setup for real messages
+
+1. In Firebase Authentication, enable **Email/Password**, **Email link
+   (passwordless sign-in)** and **Phone**. Add each site hostname, including
+   `marine-mart.com`, `www.marine-mart.com` and `marinemart.vercel.app`, to
+   Authorized domains. Keep the default Firebase email action handler.
+2. Set `FIREBASE_PROJECT_ID` and `FIREBASE_API_KEY` from the Firebase web app
+   configuration. The browser uses this web API key for phone verification.
+   Never use a service account key here. The key must allow Firebase Auth
+   requests from both the browser and the server.
+3. Limit the Firebase SMS region policy to your markets, review quotas and
+   billing, and set `FIREBASE_SMS_MODE=live` only when ready to send real SMS.
+   Add these settings to Vercel and redeploy, or to `.env.local` and restart.
+   The app does not enable billing or enforce a daily spending cap.
+   [Firebase limits](https://firebase.google.com/docs/auth/limits) require
+   Blaze for real SMS and limit Spark to five email sign-in links per day.
+   [Google Identity Platform pricing](https://cloud.google.com/identity-platform/pricing)
+   lists the first ten SMS per day as unbilled. Additional messages can cost money.
+
+### Test without sending messages
+
+Use the [Firebase Auth emulator](https://firebase.google.com/docs/emulator-suite/connect_auth)
+with a separate local data directory. Run this in one terminal.
+
+```sh
+npx firebase-tools emulators:start --only auth --project demo-marinemart --config firebase.emulators.json
+```
+
+For the Next.js development server, set `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9198`
+and `MARINEMART_DATA_DIR=.marinemart/auth-demo` locally. Use a local signing key,
+unset private Blob credentials and run `npm run dev`. Use the link and code printed
+in the emulator terminal. The emulator is ignored on Vercel and in production.
+For Firebase console test numbers, use a separate development project and set
+`FIREBASE_TEST_PHONE` to the exact fictional number including country code.
+Leave live mode off. Never configure fictional numbers on a production project.
+
+Run `npx tsx --test tests/marketplace-auth.test.ts` for isolated API tests.
+
 ## DealHub negotiations
 
 Open the [buyer dashboard](http://localhost:3000/component/buyers) and select
@@ -101,7 +154,10 @@ show the same sellers. Open category pages refresh after local admin saves,
 on focus and every 30 seconds while visible.
 For active sellers, only the optional public business phone and email appear under **View Contact**.
 Quote requests use the existing category-wide enquiry form and require the
-PostgreSQL tables from `db/buy-leads.sql`.
+PostgreSQL tables from `db/buy-leads.sql` when PostgreSQL is configured. If
+PostgreSQL is not configured but private Vercel Blob is available, Buy Leads
+stores enquiries, seller profiles, sessions and saved leads in the private
+`buy-leads/records.json` document.
 
 The editor accepts JPEG, PNG, WebP, GIF, MP4 and WebM files up to 512 MB each.
 There is no duration limit. Use a video codec supported by the intended browsers.

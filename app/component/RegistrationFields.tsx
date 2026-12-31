@@ -1,195 +1,206 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
-import { ChevronDown } from 'lucide-react';
+import { useState, useSyncExternalStore, type FormEvent } from 'react';
+import { ArrowLeft, ArrowRight, ChevronDown, Eye, EyeOff, Mail, ShoppingBag, Smartphone, Store } from 'lucide-react';
+import { defaultCountries } from 'react-international-phone';
 import 'flag-icons/css/flag-icons.min.css';
-import { setMarketplaceRole } from '../lib/marketplaceRole';
+import { afterSignIn, sessionChanged, type MarketplaceRole } from '../lib/marketplaceRole';
 
-const countries = [
-  { code: 'IN', name: 'India', dialCode: '+91' },
-  { code: 'US', name: 'United States Of America', dialCode: '+1' },
-  { code: 'AE', name: 'United Arab Emirates', dialCode: '+971' },
-  { code: 'GB', name: 'United Kingdom', dialCode: '+44' },
-  { code: 'AU', name: 'Australia', dialCode: '+61' },
-  { code: 'CA', name: 'Canada', dialCode: '+1' },
-  { code: 'DE', name: 'Germany', dialCode: '+49' },
-  { code: 'FR', name: 'France', dialCode: '+33' },
-  { code: 'JP', name: 'Japan', dialCode: '+81' },
-  { code: 'CN', name: 'China', dialCode: '+86' },
-  { code: 'SG', name: 'Singapore', dialCode: '+65' },
-  { code: 'NZ', name: 'New Zealand', dialCode: '+64' },
-  { code: 'SA', name: 'Saudi Arabia', dialCode: '+966' },
-  { code: 'MY', name: 'Malaysia', dialCode: '+60' },
-];
+const field = 'h-12 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-base text-gray-900 outline-none placeholder:text-sm placeholder:text-gray-400 focus:border-indigo-800 focus:ring-1 focus:ring-indigo-800';
+const label = 'mb-1.5 block text-sm font-medium text-gray-800';
+const link = 'text-sm font-semibold text-indigo-800 hover:underline';
+export const primaryButton = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-teal-700 px-3 py-2 font-semibold text-white transition hover:bg-teal-800 disabled:opacity-60';
 
-const dialogInput = 'h-12 min-w-0 rounded-xl border border-gray-300 px-3 text-base outline-none placeholder:text-sm placeholder:text-slate-500 focus:border-indigo-900 focus:ring-2 focus:ring-indigo-900/10 max-[350px]:px-2 max-[350px]:placeholder:text-xs';
-const dialogLabel = 'mb-2 block text-sm font-medium text-gray-700';
+// Never allow a native form post with credentials while Next.js is hydrating.
+const subscribe = () => () => {};
+export function useFormReady() {
+  return useSyncExternalStore(subscribe, () => true, () => false);
+}
 
-export default function RegistrationFields({ account }: { account: 'buyer' | 'seller' | 'sign-in' }) {
-  const dialog = account === 'sign-in';
-  const [selectedCountry, setSelectedCountry] = useState(countries[0]);
-  const [mobile, setMobile] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
-  const [showAll, setShowAll] = useState(dialog);
-  const tenDigits = ['IN', 'US', 'CA'].includes(selectedCountry.code);
-  const dialDigits = selectedCountry.dialCode.slice(1);
-  const maxDigits = tenDigits ? 10 : 15 - dialDigits.length;
-  const displayedCountries = showAll ? countries : countries.slice(0, 5);
+export async function accountRequest(endpoint: 'session' | 'verification', body: object) {
+  const response = await fetch('/api/marketplace/' + endpoint, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }).catch(() => null);
+  const data = await response?.json().catch(() => null);
+  if (!response?.ok || !data) throw new Error(data?.error || 'Could not connect. Please try again.');
+  return data;
+}
 
-  function changeMobile(value: string) {
-    const compact = value.replace(/[\s().-]/g, '');
-    setMobile(compact.startsWith(selectedCountry.dialCode)
-      ? compact.slice(selectedCountry.dialCode.length)
-      : compact);
-  }
-
+export function PasswordField({ title, name = 'password', login = false, prefix = 'verify' }: {
+  title: string; name?: string; login?: boolean; prefix?: string;
+}) {
+  const id = prefix + '-' + name;
+  const [visible, setVisible] = useState(false);
   return (
-    <>
-      {dialog && <label htmlFor="sign-in-mobile" className={dialogLabel}>Mobile number</label>}
-      <div
-        className="relative"
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
-        }}
-        onKeyDown={(event) => {
-          if (isOpen && event.key === 'Escape') {
-            event.preventDefault();
-            setIsOpen(false);
-          }
-        }}
-      >
-        <div className={dialog ? 'flex gap-2 sm:gap-3' : 'flex h-[42px] overflow-hidden rounded-md border border-gray-300 focus-within:border-teal-700'}>
-          <button
-            type="button"
-            aria-expanded={isOpen}
-            aria-label={`Country code: ${selectedCountry.name} ${selectedCountry.dialCode}`}
-            onClick={() => setIsOpen(!isOpen)}
-            className={dialog
-              ? 'flex shrink-0 items-center gap-1.5 rounded-xl border border-gray-300 px-2 text-sm font-semibold hover:border-gray-400 sm:gap-2 sm:px-3'
-              : 'flex w-24 shrink-0 items-center justify-between border-r border-gray-300 bg-gray-100 pl-3 text-[13px] hover:bg-gray-200'}
-          >
-            {dialog
-              ? <span aria-hidden="true" className={`fi fi-${selectedCountry.code.toLowerCase()} rounded-sm text-lg sm:text-xl`} />
-              : selectedCountry.code}{' '}{selectedCountry.dialCode}
-            <ChevronDown aria-hidden="true" className="size-4" />
-          </button>
-          <input
-            id={`${account}-mobile`}
-            name="mobile"
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel-national"
-            aria-label="Mobile number"
-            placeholder="Enter mobile number"
-            className={dialog ? `${dialogInput} flex-1` : 'min-w-0 flex-1 px-3 text-base outline-none placeholder:text-[13px] placeholder:text-neutral-500 sm:text-[13px]'}
-            value={mobile}
-            onChange={event => changeMobile(event.target.value)}
-            pattern={tenDigits ? '[0-9]{10}' : `[0-9]{7,${maxDigits}}`}
-            title={tenDigits ? 'Enter a 10-digit mobile number.' : 'Enter a valid mobile number.'}
-          />
-        </div>
-
-        {isOpen && (
-          <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-md border border-gray-200 bg-white shadow-lg">
-            {displayedCountries.map((country) => (
-              <button
-                key={country.code}
-                type="button"
-                onClick={() => {
-                  setSelectedCountry(country);
-                  setIsOpen(false);
-                }}
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-gray-50"
-              >
-                <span aria-hidden="true" className={`fi fi-${country.code.toLowerCase()} shrink-0 rounded-sm`} />
-                <span className="text-gray-700">{country.name}</span>
-                <span className="ml-auto text-gray-500">{country.dialCode}</span>
-              </button>
-            ))}
-            {!showAll && countries.length > 5 && (
-              <button
-                type="button"
-                onClick={() => setShowAll(true)}
-                className="w-full border-t border-gray-100 px-4 py-2 text-right text-sm text-gray-500 hover:text-gray-700"
-              >
-                Show More
-              </button>
-            )}
-          </div>
-        )}
+    <div>
+      <label htmlFor={id} className={label}>{title}</label>
+      <div className="relative">
+        <input id={id} type={visible ? 'text' : 'password'} name={name} required minLength={10} maxLength={72}
+          autoComplete={login ? 'current-password' : 'new-password'} placeholder={login ? 'Enter your password' : 'At least 10 characters'}
+          className={field + ' pr-12'} />
+        <button type="button" className="absolute inset-y-0 right-0 grid w-12 place-items-center text-slate-500 hover:text-indigo-800"
+          onClick={() => setVisible(!visible)} aria-label={(visible ? 'Hide ' : 'Show ') + title.toLowerCase()}>
+          {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
       </div>
-
-      <p className="py-2 text-center text-[13px] font-bold leading-5 text-gray-600">OR</p>
-      {dialog && <label htmlFor="sign-in-email" className={dialogLabel}>Email address</label>}
-      <input
-        id={`${account}-email`}
-        name="email"
-        type="email"
-        pattern=".+@.+\..+"
-        autoComplete="email"
-        aria-label="Email address"
-        placeholder="Enter your email"
-        className={dialog ? `${dialogInput} w-full` : 'h-[42px] w-full rounded-md border border-gray-300 px-3 text-base outline-none placeholder:text-[13px] placeholder:text-neutral-500 focus:border-teal-700 sm:text-[13px]'}
-      />
-    </>
+    </div>
   );
 }
 
-type BuyerFormProps = { onSignIn?: (contact: string) => void };
+function PhoneField({ id }: { id: string }) {
+  const [country, setCountry] = useState('in');
+  const [mobile, setMobile] = useState('');
+  const dial = '+' + defaultCountries.find(item => item[1] === country)?.[2];
+  const tenDigits = ['in', 'us', 'ca'].includes(country);
+  return (
+    <div className="flex h-12 rounded-md border border-gray-300 bg-white focus-within:border-indigo-800 focus-within:ring-1 focus-within:ring-indigo-800">
+      <div className="relative flex shrink-0 items-center gap-1.5 rounded-l-md border-r bg-gray-50 px-2.5 text-sm font-semibold">
+        <span aria-hidden="true" className={'fi fi-' + country + ' rounded-sm text-lg'} />
+        {dial}
+        <ChevronDown size={14} />
+        <select aria-label="Country code" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={country}
+          onChange={event => setCountry(event.target.value)}>
+          {defaultCountries.map(([name, code, prefix]) => <option key={code} value={code}>{name} (+{prefix})</option>)}
+        </select>
+        <input type="hidden" name="dialCode" value={dial} />
+      </div>
+      <input id={id} type="tel" name="mobile" autoComplete="tel-national" inputMode="tel" required
+        value={mobile} onChange={event => {
+          const compact = event.target.value.replace(/[\s().-]/g, '');
+          setMobile(compact.startsWith(dial) ? compact.slice(dial.length) : compact);
+        }}
+        pattern={tenDigits ? '[0-9]{10}' : '[0-9]{7,' + (16 - dial.length) + '}'}
+        title={tenDigits ? 'Enter a 10-digit mobile number.' : 'Enter a valid mobile number.'}
+        className="min-w-0 flex-1 rounded-r-md px-3 text-base outline-none placeholder:text-sm placeholder:text-gray-400"
+        placeholder="Enter mobile number" />
+    </div>
+  );
+}
 
-export function BuyerSignInForm({ onSignIn }: BuyerFormProps) {
-  const router = useRouter();
-  const dialog = Boolean(onSignIn);
+type Mode = 'login' | 'register' | 'reset';
+
+export function MarketplaceSignInForm({ initialRole, initialMode, next, passwordChanged, id = 'signin' }: {
+  initialRole: MarketplaceRole; initialMode: Mode; next: string | null; passwordChanged?: boolean; id?: string;
+}) {
+  const ready = useFormReady();
+  const [mode, setMode] = useState(initialMode);
+  const [role, setRole] = useState(initialRole);
+  const [mobile, setMobile] = useState(true);
   const [message, setMessage] = useState('');
-  const [hasInput, setHasInput] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const register = mode === 'register';
+  const reset = mode === 'reset';
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function switchMode(nextMode: Mode) {
+    setMessage('');
+    setMode(nextMode);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const fields = event.currentTarget.elements;
-    const mobile = fields.namedItem('mobile') as HTMLInputElement;
-    const email = fields.namedItem('email') as HTMLInputElement;
-    const contact = [mobile, email].find(field => field.value && field.validity.valid);
-    if (!contact) {
-      if (email.value) {
-        setMessage('Enter a valid email address.');
-        email.focus();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    const phone = String(form.get('dialCode') || '') + String(form.get('mobile') || '');
+    const email = String(form.get('email') || '').trim();
+    const contact = mobile ? phone : email;
+    setBusy(true);
+    setMessage('');
+    try {
+      if (mode === 'login') {
+        const result = await accountRequest('session', { action: mode, contact, password: form.get('password') });
+        sessionChanged();
+        window.location.replace(afterSignIn(next, result.role));
       } else {
-        setMessage(mobile.value ? mobile.title : 'Enter a mobile number or email address to continue.');
-        mobile.focus();
+        await accountRequest('verification', register
+          ? { action: mode, name: form.get('name'), role, email, phone, next }
+          : { action: mode, contact });
+        window.location.assign('/verify');
       }
-      return;
+    } catch (error) {
+      setMessage((error as Error).message);
+      setBusy(false);
     }
-
-    setMarketplaceRole('buyer');
-    onSignIn?.(contact.value);
-    router.push('/dashboard/buyer');
   }
 
   return (
-    <form aria-labelledby={dialog ? 'sign-in-title' : 'buyer-registration'} method="post" noValidate
-      onSubmit={submit} className={dialog ? 'text-gray-900' : 'mt-5 text-[#191919]'}
-      onChange={event => {
-        setMessage('');
-        const data = new FormData(event.currentTarget);
-        setHasInput(Boolean(data.get('mobile') || data.get('email')));
-      }}>
-      {!dialog && <h3 id="buyer-registration" className="mb-[9px] text-[19px] font-bold leading-[26px]">Free Registration / Sign In</h3>}
-      <RegistrationFields account={dialog ? 'sign-in' : 'buyer'} />
-      {message && <p role="alert" className="mt-2 text-sm text-red-700">{message}</p>}
-      {dialog ? (
-        <button type="submit" disabled={!hasInput}
-          className="mt-5 h-12 w-full rounded-xl bg-teal-600 font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500">
-          Continue
+    <form method="post" onSubmit={submit} onChange={() => setMessage('')} className="text-left text-gray-900">
+      <fieldset disabled={!ready || busy} className="min-w-0">
+        {reset ? (
+          <div className="mb-5">
+            <button type="button" onClick={() => switchMode('login')} className={link + ' mb-4 flex items-center gap-1'}>
+              <ArrowLeft size={16} /> Back to sign in
+            </button>
+            <h3 className="text-xl font-bold">Forgot password?</h3>
+            <p className="mt-1 text-sm text-gray-600">Verify your registered mobile number or email to set a new password.</p>
+          </div>
+        ) : (
+          <div className="mb-5 flex border-b border-gray-200">
+            {(['login', 'register'] as const).map(value => (
+              <button type="button" key={value} aria-pressed={mode === value} onClick={() => switchMode(value)}
+                className="-mb-px flex-1 border-b-[3px] border-transparent pb-3 font-semibold text-gray-500 hover:text-indigo-900 aria-pressed:border-indigo-800 aria-pressed:text-indigo-900">
+                {value === 'login' ? 'Sign in' : 'Sign up'}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="space-y-4">
+          {register && (
+            <>
+              <fieldset>
+                <legend className={label}>Account type</legend>
+                <div className="flex gap-3">
+                  {(['buyer', 'seller'] as const).map(value => (
+                    <button key={value} type="button" aria-pressed={role === value} onClick={() => setRole(value)}
+                      className="flex flex-1 items-center justify-center gap-2 rounded-md border border-gray-300 py-2.5 text-sm font-semibold capitalize text-gray-600 aria-pressed:border-teal-700 aria-pressed:bg-teal-50 aria-pressed:text-teal-800">
+                      {value === 'buyer' ? <ShoppingBag size={17} /> : <Store size={17} />} {value}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <div>
+                <label htmlFor={id + '-name'} className={label}>Full name</label>
+                <input id={id + '-name'} name="name" autoComplete="name" required minLength={2} maxLength={80}
+                  placeholder="Enter your full name" className={field} />
+              </div>
+            </>
+          )}
+          {passwordChanged && mode === 'login' && (
+            <p role="status" className="rounded-md bg-teal-50 p-3 text-sm text-teal-900">Password updated. Sign in with your new password.</p>
+          )}
+          {(mobile || register) && (
+            <div>
+              <label htmlFor={id + '-mobile'} className={label}>Mobile number</label>
+              <PhoneField id={id + '-mobile'} />
+            </div>
+          )}
+          {(!mobile || register) && (
+            <div>
+              <label htmlFor={id + '-email'} className={label}>Email address</label>
+              <input id={id + '-email'} type="email" name="email" required maxLength={254}
+                autoComplete={register ? 'email' : 'username'} className={field} placeholder="Enter your email address" />
+            </div>
+          )}
+          {mode === 'login' && <PasswordField login prefix={id} title="Password" />}
+          {register ? (
+            <p className="text-sm leading-5 text-gray-600">Verify your email and mobile number, then create your password.</p>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onClick={() => { setMobile(!mobile); setMessage(''); }}
+                className={link + ' flex items-center gap-1.5'}>
+                {mobile ? <Mail size={16} /> : <Smartphone size={16} />} {mobile ? 'Use email instead' : 'Use mobile instead'}
+              </button>
+              {!reset && <button type="button" className={link} onClick={() => switchMode('reset')}>Forgot password?</button>}
+            </div>
+          )}
+        </div>
+
+        {message && <p className="mt-4 text-sm text-red-700" role="alert">{message}</p>}
+        <button type="submit" className={primaryButton + ' mt-5'}>
+          {busy ? 'Please wait…' : register ? 'Verify email' : reset ? (mobile ? 'Continue to SMS' : 'Send reset link') : 'Sign in'}
+          {!busy && <ArrowRight size={18} />}
         </button>
-      ) : (
-        <>
-          <button type="submit" className="mt-[9px] flex h-[42px] w-full items-center justify-center gap-1 rounded-md bg-teal-700 text-sm font-bold text-white hover:bg-teal-800">
-            Start Buying <span aria-hidden="true">→</span>
-          </button>
-          <p className="mt-[9px] text-center text-[11.5px] leading-[17px] text-gray-600">Free quotes · Direct supplier contact</p>
-        </>
-      )}
+      </fieldset>
     </form>
   );
 }

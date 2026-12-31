@@ -2,6 +2,9 @@ import { createHash, randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db, LeadError } from './leadStorage';
+import {
+  createBlobSession, deleteBlobSession, findBlobSellerBySession, usesBuyLeadsBlob,
+} from './buyLeadsBlob';
 import { categoryIds } from './maritimeContent';
 import type { SellerProfile } from './leadTypes';
 
@@ -52,8 +55,11 @@ export function throttle(request: NextRequest, action: string, limit: number) {
 
 export async function signIn({ id, email, company, categories }: Seller) {
   const token = randomBytes(32).toString('hex');
-  await db().query('DELETE FROM mm_seller_sessions WHERE expires_at <= now()');
-  await db().query("INSERT INTO mm_seller_sessions (token_hash, seller_id, expires_at) VALUES ($1,$2,now() + interval '7 days')", [digest(token), id]);
+  if (usesBuyLeadsBlob()) await createBlobSession(digest(token), id);
+  else {
+    await db().query('DELETE FROM mm_seller_sessions WHERE expires_at <= now()');
+    await db().query("INSERT INTO mm_seller_sessions (token_hash, seller_id, expires_at) VALUES ($1,$2,now() + interval '7 days')", [digest(token), id]);
+  }
   const res = json({ profile: { email, company, categories } });
   res.cookies.set(cookieName, token, { ...cookie, maxAge: 7 * 86400 });
   return res;
@@ -62,7 +68,10 @@ export async function signIn({ id, email, company, categories }: Seller) {
 export async function signOut(request: NextRequest) {
   checkOrigin(request);
   const token = request.cookies.get(cookieName)?.value;
-  if (token) await db().query('DELETE FROM mm_seller_sessions WHERE token_hash = $1', [digest(token)]);
+  if (token) {
+    if (usesBuyLeadsBlob()) await deleteBlobSession(digest(token));
+    else await db().query('DELETE FROM mm_seller_sessions WHERE token_hash = $1', [digest(token)]);
+  }
   const res = json({ ok: true });
   res.cookies.set(cookieName, '', { ...cookie, maxAge: 0 });
   return res;
@@ -71,6 +80,11 @@ export async function signOut(request: NextRequest) {
 export async function currentSeller(request: NextRequest): Promise<Seller> {
   const token = request.cookies.get(cookieName)?.value;
   if (token) {
+    if (usesBuyLeadsBlob()) {
+      const seller = await findBlobSellerBySession(digest(token));
+      if (seller) return seller;
+      throw new LeadError('Sign in to your seller profile.', 401);
+    }
     const result = await db().query<Seller>(
       'SELECT s.id, s.company, s.email, s.categories FROM mm_seller_sessions t JOIN mm_sellers s ON t.seller_id = s.id WHERE t.token_hash = $1 AND t.expires_at > now()',
       [digest(token)],

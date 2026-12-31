@@ -135,23 +135,18 @@
   margin-bottom: 16px;
 }
 
-.otpBtn {
+.profileBtn {
+  display: block;
+  text-align: center;
+  margin-bottom: 16px;
   width: 100%;
-  background: #00b894;
+  background: #0f766e;
   color: white;
   border: none;
   padding: 12px;
   border-radius: 10px;
   font-weight: 600;
   font-size: 15px;
-}
-
-.switchUser {
-  text-align: center;
-  margin: 12px 0;
-  font-size: 14px;
-  color: #2563eb;
-  cursor: pointer;
 }
 
 .loginCard ul {

@@ -1,11 +1,12 @@
-'use client';
-
+import { cookies } from 'next/headers';
 import Image from 'next/image';
 import Boat from '../../../public/images/boat.png';
 import Link from 'next/link';
 import { ChartLine, CirclePercent, CircleSlash, FileText, Gift, LayoutGrid } from 'lucide-react';
 import { marineCategories } from '../Home/marineCategories';
-import RegistrationFields from '../RegistrationFields';
+import { MarketplaceSignInForm } from '../RegistrationFields';
+import { marketCookie, marketplaceSession } from '../../lib/marketplaceSession';
+import SwitchAccount from './SwitchAccount';
 
 const stats = [
   { value: marineCategories.length, label: 'Marine Categories', icon: LayoutGrid },
@@ -20,7 +21,7 @@ const benefits = [
 ];
 
 const steps = [
-  { title: 'Create Account', description: 'Add your name and phone number or email to get started.' },
+  { title: 'Create Account', description: 'Add your name and verify your email and mobile number.' },
   { title: 'Add Business', description: 'Add name, address and email of your company or business.' },
   { title: 'Add Products / Services', description: 'Minimum 3 listings needed. Vessel supplies, repair, crewing, legal and more.' },
 ];
@@ -98,17 +99,21 @@ export default function SellerPage() {
   );
 }
 
-function SellerRegistration() {
+async function SellerRegistration() {
+  const member = await marketplaceSession((await cookies()).get(marketCookie)?.value);
   return (
     <div className="mx-auto w-full max-w-md rounded-xl bg-white p-4 sm:p-[22px] lg:max-w-none">
-      <h2 className="mb-[9px] text-[19px] font-bold leading-[26px]">Free Registration / Sign In</h2>
-      <RegistrationFields account="seller" />
-      <Link
-        href="/sellerdashboard/gstverifyform"
-        className="mt-[9px] flex h-[42px] items-center justify-center gap-1 rounded-md bg-teal-700 text-sm font-bold text-white hover:bg-teal-800"
-      >
-        Start Selling <span aria-hidden="true">→</span>
-      </Link>
+      <h2 className="mb-4 text-[19px] font-bold leading-[26px]">Sell on MarineMart</h2>
+      {!member && <MarketplaceSignInForm id="seller" initialRole="seller" initialMode="register" next={null} />}
+      {member?.role === 'buyer' && <SwitchAccount />}
+      {member?.role === 'seller' && (
+        <Link
+          href="/sellerdashboard/gstverifyform"
+          className="mt-[9px] flex h-[42px] items-center justify-center gap-1 rounded-md bg-teal-700 text-sm font-bold text-white hover:bg-teal-800"
+        >
+          Start Selling <span aria-hidden="true">→</span>
+        </Link>
+      )}
       <p className="mt-[9px] text-center text-[11.5px] leading-[17px] text-gray-600">No commission · Free listing</p>
     </div>
   );
